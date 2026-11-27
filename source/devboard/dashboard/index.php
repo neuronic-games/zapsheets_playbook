@@ -2059,7 +2059,7 @@ body.btodo-dragging, body.btodo-dragging * { cursor:grabbing !important; user-se
     </div>
 
     <div class="dialog-err" id="sessionErr"></div>
-    <span class="obs-kbd-hint">⌘ / Ctrl + Arrow — move between fields &nbsp;·&nbsp; ⌘ / Ctrl + Enter — save</span>
+    <span class="obs-kbd-hint">⌘ / Ctrl + Arrow — move between fields &nbsp;·&nbsp; ⌘ ⌥ / Ctrl + Alt + = — insert a row &nbsp;·&nbsp; ⌘ / Ctrl + Enter — save</span>
     <div class="dialog-actions">
       <button class="btn-delete" id="deleteSessionBtn" style="display:none" onclick="deleteSession()">Delete</button>
       <button class="btn-cancel" onclick="closeSessionDialog()">Cancel</button>

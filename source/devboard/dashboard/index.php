@@ -847,6 +847,9 @@ body { margin:0; background:#f0f4f8; font-family:'DINRegular',Arial,sans-serif; 
 .session-dialog > h2 { position:sticky; top:-1.5rem; z-index:6; background:#fff; margin:-1.5rem -1rem 0; padding:1.5rem 1rem .7rem; border-radius:12px 12px 0 0; box-shadow:0 1px 0 #eef1f5; }   /* the name, rounds and timer stay in view */
 .session-dialog h2 > span:not(.sw-display) { color:#1a1a2e; }
 .session-dialog-title { flex:1; min-width:0; }
+.sess-x { flex:none; width:2.1rem; height:2.1rem; border:none; border-radius:50%; background:#f1f4f8; color:#667; font-size:1.25rem; line-height:1; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; padding:0; margin-right:.15rem; }
+.sess-x:hover { background:#e3e8ef; color:#1a1a2e; }
+@media (pointer:coarse) { .sess-x { width:2.6rem; height:2.6rem; } }
 .sw-display { margin-left:auto; font-family:'DINBlack',sans-serif; font-size:.85rem; color:#e67e22; letter-spacing:.06em; display:none; }
 .sw-display.sw-active { display:block; }
 .session-dialog-controls { display:flex; align-items:center; gap:.6rem; margin-left:auto; flex-shrink:0; }
@@ -854,7 +857,7 @@ body { margin:0; background:#f0f4f8; font-family:'DINRegular',Arial,sans-serif; 
 .rounds-btn { background:none; border:1.5px solid #d0d8e0; border-radius:5px; width:2.1rem; height:2.1rem; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; color:#999; font-family:Arial,sans-serif; font-size:1.15rem; line-height:0; transition:border-color .15s,color .15s; padding:0; user-select:none; -webkit-user-select:none; }
 .rounds-btn:hover { border-color:#aaa; color:#555; }
 @media (max-width:500px) {
-  .session-dialog-title { flex-basis:100%; width:100%; }
+  .session-dialog-title { flex-basis:calc(100% - 3rem); width:auto; }
   .session-dialog-controls { margin-left:0; width:100%; justify-content:center; }
 }
 .rounds-count { font-family:'DINBlack',sans-serif; font-size:1rem; color:#1a5f7a; min-width:1.6rem; letter-spacing:.02em; display:block; text-align:center; line-height:1; text-box:trim-both cap alphabetic; }
@@ -1970,7 +1973,8 @@ body.btodo-dragging, body.btodo-dragging * { cursor:grabbing !important; user-se
 <div class="overlay" id="sessionOverlay" onclick="if(event.target===this){var _d=this.querySelector('.session-dialog');if(isSessionDirty())shakeDialog(_d);else closeSessionDialog();}">
   <div class="session-dialog">
     <h2>
-      <span class="session-dialog-title"><span id="sessionDialogAction">+ Session</span><span style="color:#1a5f7a"> — </span><span id="sessionGameTitle"></span></span>
+      <button type="button" class="sess-x" onclick="exitSessionDialog()" title="Close" aria-label="Close">×</button>
+      <span class="session-dialog-title"><span id="sessionDialogAction" hidden></span><span id="sessionGameTitle"></span></span>
       <div class="session-dialog-controls">
       <div class="rounds-wrap" id="roundsWrap">
         <button type="button" class="rounds-btn" onclick="_roundsChange(-1)" title="Remove a round" aria-label="Remove a round"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" style="display:block"><path d="M2 6h8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
@@ -2105,7 +2109,7 @@ body.btodo-dragging, body.btodo-dragging * { cursor:grabbing !important; user-se
     <h2 id="confirmTitle" style="margin-bottom:.35rem">Confirm</h2>
     <p id="confirmMessage" style="font-family:'DINRegular',sans-serif;font-size:.88rem;color:#555;margin:.1rem 0 1.1rem;line-height:1.5"></p>
     <div class="sync-dialog-actions">
-      <button class="notes-close" onclick="_closeConfirmDialog()">Cancel</button>
+      <button class="notes-close" id="confirmCancelBtn" onclick="_confirmCancel()">Cancel</button>
       <button class="notes-close" id="confirmOkBtn" onclick="_confirmOk()" style="background:#e53e3e;color:#fff;border-color:#e53e3e">Delete</button>
     </div>
   </div>
@@ -5587,10 +5591,17 @@ function openEditGame(name) {
 }
 // ── Confirm dialog ────────────────────────────────────────────────────────────
 var _confirmCallback = null;
-function _showConfirmDialog(title, message, okLabel, callback) {
+// opts: { cancelLabel, onCancel (Cancel does this, then closes), okColor }
+var _confirmCancelCb = null;
+function _showConfirmDialog(title, message, okLabel, callback, opts) {
+  opts = opts || {};
   document.getElementById('confirmTitle').textContent   = title   || 'Confirm';
   document.getElementById('confirmMessage').textContent = message || 'Are you sure?';
   document.getElementById('confirmOkBtn').textContent   = okLabel || 'OK';
+  var ok = document.getElementById('confirmOkBtn'), c = opts.okColor || '#e53e3e';
+  ok.style.background = c; ok.style.borderColor = c;
+  document.getElementById('confirmCancelBtn').textContent = opts.cancelLabel || 'Cancel';
+  _confirmCancelCb = opts.onCancel || null;
   _confirmCallback = callback || null;
   document.getElementById('confirmOverlay').classList.add('open');
   setTimeout(function() { document.getElementById('confirmOkBtn').focus(); }, 50);
@@ -5598,7 +5609,9 @@ function _showConfirmDialog(title, message, okLabel, callback) {
 function _closeConfirmDialog() {
   document.getElementById('confirmOverlay').classList.remove('open');
   _confirmCallback = null;
+  _confirmCancelCb = null;   // a click outside / Esc only goes back
 }
+function _confirmCancel() { var cb = _confirmCancelCb; _confirmCancelCb = null; _closeConfirmDialog(); if (cb) cb(); }
 function _confirmOk() {
   var cb = _confirmCallback;
   _closeConfirmDialog();
@@ -6501,6 +6514,18 @@ function _swSessionKey(game, date, type, num) {
 function _swDialogKey() {
   return _swSessionKey(_sessionGame, document.getElementById('sDate').value || todayISO(),
     document.getElementById('sType').value, (document.getElementById('sTestNum').value || '').trim());
+}
+
+// ✕ at the top left: only the timer running (or nothing changed) → just close; other changes → Save or Cancel
+function _sessionChangedBesidesTimer() {
+  if (_editSnapshot === null) return !_editMode && hasSessionData();
+  var pick = function(x) { var p = x.split('\n'); return _editMode ? p.slice(0, 6).concat(p[7]).join('\n') : [p[2], p[4], p[5]].join('\n'); };
+  return pick(getSessionSnapshot()) !== pick(_editSnapshot);
+}
+function exitSessionDialog() {
+  if (!_sessionChangedBesidesTimer()) { forceCloseSessionDialog(); return; }
+  _showConfirmDialog('Save your changes?', 'You changed this session. Save keeps your changes; Cancel closes it without saving.', 'Save',
+    function() { submitSession(); }, { cancelLabel: 'Cancel', onCancel: forceCloseSessionDialog, okColor: '#1a5f7a' });
 }
 
 function closeSessionDialog() {

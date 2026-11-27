@@ -999,6 +999,15 @@ select.field-input { height:2.45rem; -webkit-appearance:none; appearance:none; b
 .obs-reorder-btn:hover:not(:disabled) { color:#1a5f7a; border-color:#a0b8c8; background:#f0f7fa; }
 .obs-reorder-btn:disabled { opacity:.25; cursor:default; }
 .obs-pair:last-child .obs-reorder { visibility:hidden; }
+.obs-drag { display:flex; align-items:center; justify-content:center; width:1.1rem; height:1.7rem; margin-top:.1rem; color:#b6bfcc; cursor:grab; border-radius:4px; touch-action:none; user-select:none; }
+.obs-drag:hover { color:#1a5f7a; background:#f0f7fa; }
+.obs-pair.obs-dragging { z-index:20; box-shadow:0 12px 28px rgba(15,23,42,.18); border-radius:8px; background:#fff; }
+.obs-pair.obs-dragging .obs-drag { cursor:grabbing; }
+body.obs-drag-on, body.obs-drag-on * { cursor:grabbing !important; user-select:none !important; -webkit-user-select:none !important; }
+.obs-del-btn { position:absolute; bottom:.3rem; right:.3rem; width:1.55rem; height:1.55rem; background:rgba(255,255,255,.88); border:1px solid #d0d8e4; border-radius:5px; cursor:pointer; color:#a0a8b4; display:flex; align-items:center; justify-content:center; z-index:2; padding:0; transition:color .15s,background .15s,border-color .15s; }
+.obs-del-btn:hover { color:#c0392b; border-color:#e8b4ae; background:#fff5f4; }
+.obs-pair:last-child .obs-del-btn { display:none; }
+.obs-pair:not(:last-child) .obs-pair-inputs { min-height:3.9rem; }   /* room for the light bulb above the trash */
 /* Column labels — flush with dialog left edge */
 .obs-pair-labels {
   display:grid; grid-template-columns:1fr 1fr; gap:.9rem;
@@ -6901,10 +6910,8 @@ function addObsPair() {
             '</button>' +
             '<input type="file" accept="image/*" id="sImgFile-' + idx + '" style="display:none" onchange="handleObsImageFile(' + idx + ', this.files[0])">' +
           '</div>' +
-          '<div class="obs-reorder">' +
-            '<button type="button" class="obs-reorder-btn" title="Move up"   onclick="moveObsPair(' + idx + ',-1)">▲</button>' +
-            '<button type="button" class="obs-reorder-btn" title="Move down" onclick="moveObsPair(' + idx + ', 1)">▼</button>' +
-          '</div>' +
+          '<div class="obs-reorder"><span class="obs-drag" title="Drag to reorder" onpointerdown="obsDragStart(event,' + idx + ')">' +
+            '<svg width="10" height="16" viewBox="0 0 10 16" aria-hidden="true" fill="currentColor"><circle cx="2.5" cy="3" r="1.4"/><circle cx="7.5" cy="3" r="1.4"/><circle cx="2.5" cy="8" r="1.4"/><circle cx="7.5" cy="8" r="1.4"/><circle cx="2.5" cy="13" r="1.4"/><circle cx="7.5" cy="13" r="1.4"/></svg></span></div>' +
         '</div>' +
         '<div class="obs-sol-col">' +
           '<div contenteditable="true" class="field-textarea obs-editable" id="sSol-' + idx + '"' +
@@ -6913,6 +6920,9 @@ function addObsPair() {
             ' onblur="_ceNorm(this)"' +
             ' oninput="_autoBullet(this);_ceNorm(this);syncPairHeight(' + idx + ');onObsInput(' + idx + ');_syncTodoBtn(' + idx + ')"' +
             ' onkeydown="onObsKeydown(event,' + idx + ',1)"></div>' +
+          '<button type="button" class="obs-del-btn" title="Delete this row" onclick="deleteObsPair(' + idx + ')">' +
+            '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="pointer-events:none"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4h6v2"/></svg>' +
+          '</button>' +
           '<button type="button" class="obs-todo-btn" title="Mark as TODO" aria-pressed="false" onclick="toggleObsTodo(' + idx + ')">' +
             '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="pointer-events:none"><path class="bulb-glass" d="M15.09 14c.18-.98.65-1.74 1.41-2.5A4.65 4.65 0 0 0 18 8 6 6 0 0 0 6 8c0 1 .23 2.23 1.5 3.5A4.61 4.61 0 0 1 8.91 14Z"/><path d="M9 18h6"/><path d="M10 22h4"/></svg>' +
           '</button>' +
@@ -6984,6 +6994,41 @@ function _findScroller(el) {
   return document.documentElement;
 }
 
+// Delete a row (the trash button at its bottom right); the trailing empty row always stays
+function deleteObsPair(idx) {
+  var pair = document.querySelector('#obsContainer .obs-pair[data-idx="' + idx + '"]'); if (!pair) return;
+  var all = document.querySelectorAll('#obsContainer .obs-pair');
+  if (pair === all[all.length - 1]) return;
+  pair.remove(); delete _obsImages[idx];
+  _syncReorderBtns();
+}
+// Drag a row by its handle to reorder (the trailing empty row stays last)
+function obsDragStart(ev, idx) {
+  var container = document.getElementById('obsContainer');
+  var pair = container.querySelector('.obs-pair[data-idx="' + idx + '"]'); if (!pair) return;
+  var all = Array.from(container.querySelectorAll('.obs-pair'));
+  if (pair === all[all.length - 1]) return;
+  ev.preventDefault();
+  var startY = ev.clientY, baseTop = pair.getBoundingClientRect().top;
+  pair.classList.add('obs-dragging'); document.body.classList.add('obs-drag-on');
+  function rows() { var a = Array.from(container.querySelectorAll('.obs-pair')); return a.slice(0, a.length - 1); }   // not the trailing empty one
+  function mv(m) {
+    var others = rows().filter(function(p) { return p !== pair; }), y = m.clientY, before = null;
+    for (var i = 0; i < others.length; i++) { var r = others[i].getBoundingClientRect(); if (y < r.top + r.height / 2) { before = others[i]; break; } }
+    var target = before || (others.length ? others[others.length - 1].nextSibling : pair.nextSibling);
+    if (target !== pair && target !== pair.nextSibling) container.insertBefore(pair, target);
+    var natural = pair.getBoundingClientRect().top - (parseFloat(pair.dataset.dy) || 0);   // where it sits without the drag offset
+    var dy = baseTop + (y - startY) - natural;
+    pair.dataset.dy = dy; pair.style.transform = 'translateY(' + dy + 'px)';
+  }
+  function up() {
+    document.removeEventListener('pointermove', mv); document.removeEventListener('pointerup', up); document.removeEventListener('pointercancel', up);
+    pair.classList.remove('obs-dragging'); document.body.classList.remove('obs-drag-on');
+    pair.style.transform = ''; delete pair.dataset.dy;
+    _syncReorderBtns();
+  }
+  document.addEventListener('pointermove', mv); document.addEventListener('pointerup', up); document.addEventListener('pointercancel', up);
+}
 function moveObsPair(idx, dir) {
   // Cancel any in-flight animation and reset all transforms immediately
   if (_moveTimer) {

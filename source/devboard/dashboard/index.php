@@ -2059,7 +2059,7 @@ body.btodo-dragging, body.btodo-dragging * { cursor:grabbing !important; user-se
     </div>
 
     <div class="dialog-err" id="sessionErr"></div>
-    <span class="obs-kbd-hint">⌘ / Ctrl + Arrow — move between fields &nbsp;·&nbsp; ⌘ ⌥ / Ctrl + Alt + = — insert a row &nbsp;·&nbsp; ⌘ / Ctrl + Enter — save</span>
+    <span class="obs-kbd-hint" id="obsKbdHint"></span>
     <div class="dialog-actions">
       <button class="btn-delete" id="deleteSessionBtn" style="display:none" onclick="deleteSession()">Delete</button>
       <button class="btn-cancel" onclick="closeSessionDialog()">Cancel</button>
@@ -5635,7 +5635,7 @@ function _confirmOk() {
 // ── Global keyboard shortcuts ─────────────────────────────────────────────────
 document.addEventListener('keydown', function(ev) {
   // Cmd/Ctrl + Enter → save session dialog
-  if (ev.key === 'Enter' && (ev.metaKey || ev.ctrlKey)) {
+  if (ev.key === 'Enter' && (_isMac ? ev.metaKey : ev.ctrlKey)) {
     var so = document.getElementById('sessionOverlay');
     if (so && so.classList.contains('open')) {
       ev.preventDefault();
@@ -7168,6 +7168,12 @@ function insertObsPairAfter(idx) {
   _syncReorderBtns();
   setTimeout(function() { var o = document.getElementById('sObs-' + n); if (o) o.focus(); }, 0);
 }
+// The shortcut hint under the notes: the Mac keys on a Mac, the Windows keys elsewhere
+(function() {
+  var h = document.getElementById('obsKbdHint'); if (!h) return;
+  h.innerHTML = _isMac ? '⌘ + Arrow — move between fields &nbsp;·&nbsp; ⌘ ⌥ = — insert a row &nbsp;·&nbsp; ⌘ + Enter — save'
+                       : 'Ctrl + Arrow — move between fields &nbsp;·&nbsp; Ctrl + Alt + = — insert a row &nbsp;·&nbsp; Ctrl + Enter — save';
+})();
 document.addEventListener('keydown', function(e) {
   if (!(e.code === 'Equal' || e.key === '=' || e.key === '≠') || !e.altKey || !(_isMac ? e.metaKey : e.ctrlKey)) return;
   var pair = document.activeElement && document.activeElement.closest && document.activeElement.closest('#obsContainer .obs-pair');
@@ -7198,7 +7204,7 @@ function undoObsChange() {
   return true;
 }
 document.addEventListener('keydown', function(e) {
-  if (!(e.metaKey || e.ctrlKey) || e.shiftKey || e.altKey || (e.key || '').toLowerCase() !== 'z') return;
+  if (!(_isMac ? e.metaKey : e.ctrlKey) || e.shiftKey || e.altKey || (e.key || '').toLowerCase() !== 'z') return;
   if (!document.getElementById('sessionOverlay').classList.contains('open') || !_obsUndo.length) return;
   var a = document.activeElement;
   if (a && (a.isContentEditable || /^(INPUT|TEXTAREA)$/.test(a.tagName))) return;   // typing: the note's own undo
@@ -7508,7 +7514,7 @@ function onObsKeydown(e, idx, col) {
     if (_obsMoveCell(idx, col, e.key)) e.preventDefault();
     return;
   }
-  if (!e.metaKey && !e.ctrlKey) return;
+  if (!(_isMac ? e.metaKey : e.ctrlKey)) return;   // ⌘ on a Mac, Ctrl on Windows
   var dir = e.key;
   if (dir !== 'ArrowLeft' && dir !== 'ArrowRight' && dir !== 'ArrowUp' && dir !== 'ArrowDown') return;
   e.preventDefault();

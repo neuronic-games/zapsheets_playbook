@@ -732,6 +732,7 @@ body { margin:0; background:#f0f4f8; font-family:'DINRegular',Arial,sans-serif; 
 .session-sep      { color:#ccc; font-size:.6rem; }
 .session-location { font-family:'DINRegular',sans-serif; font-size:.72rem; color:#777; }
 .session-length   { font-family:'DINRegular',sans-serif; font-size:.72rem; color:#999; }
+.session-by       { font-family:'DINRegular',sans-serif; font-size:.72rem; color:#1a5f7a; }
 .session-count    { font-family:'DINRegular',sans-serif; font-size:.68rem; color:#bbb; margin-left:auto; white-space:nowrap; }
 /* Chevron: absolute so it doesn't affect row height */
 .session-chevron  { position:absolute; right:.3rem; top:50%; transform:translateY(-50%) rotate(-90deg); font-size:.6rem; opacity:.45; transition:transform .22s ease; }
@@ -4586,16 +4587,15 @@ function renderBody(gameName, rows) {
       if (s.date)    html += '<span class="session-sep">·</span><span class="session-date">' + esc(fmtDate(s.date)) + '</span>';
       if (s.location) html += '<span class="session-sep">·</span><span class="session-location">' + esc(s.location) + '</span>';
       if (s.length)   html += '<span class="session-sep">·</span><span class="session-length">' + esc(s.length) + '</span>';
+      // Who made it: a collaborator who submitted it, else the sheet's owner (sessions added here)
+      var _by = s.submittedBy ? (_peopleByEmail[s.submittedBy.toLowerCase()] || s.submittedBy)
+              : ((window.GBAccount && GBAccount.account() && (GBAccount.account().name || GBAccount.account().email)) || '');
+      if (_by) html += '<span class="session-sep">·</span><span class="session-by">' + esc(_by) + '</span>';
       html +=   '<span class="session-count">' + s.obs.length + (s.obs.length === 1 ? ' note' : ' notes') + '</span>';
       html +=   '<span class="session-chevron">▼</span>';
       html +=   '</div>';
       // Testers as comma-separated line in the header
-      if (s.testers.length || s.submittedBy) {
-        html += '<div class="session-testers-line">';
-        if (s.testers.length) html += s.testers.map(esc).join(', ');
-        if (s.submittedBy) { var _sbLabel = _peopleByEmail[s.submittedBy.toLowerCase()] || s.submittedBy; html += (s.testers.length ? ' ' : '') + '(Submitted by ' + esc(_sbLabel) + ')'; }
-        html += '</div>';
-      }
+      if (s.testers.length) html += '<div class="session-testers-line">' + s.testers.map(esc).join(', ') + '</div>';
       if (s.obs.length) html += sessCopyBtn('d-' + blockId, gameName, s);
       html += '</div>';
       // Collapsible body — click anywhere to open edit dialog

@@ -305,6 +305,7 @@ html, body { margin:0; padding:0; background:#f2f5f8; color:#1a1a2e; min-height:
 .session-date     { font-family:'DINRegular',sans-serif; font-size:.72rem; color:#999; }
 .session-sep      { color:#ccc; font-size:.6rem; }
 .session-location { font-family:'DINRegular',sans-serif; font-size:.72rem; color:#777; }
+.session-by       { font-family:'DINRegular',sans-serif; font-size:.72rem; color:#1a5f7a; }
 .session-count    { font-family:'DINRegular',sans-serif; font-size:.68rem; color:#bbb; margin-left:auto; white-space:nowrap; }
 .session-chevron  { position:absolute; right:.3rem; top:50%; transform:translateY(-50%) rotate(-90deg); font-size:.6rem; opacity:.45; transition:transform .22s ease; }
 .session-block.open .session-chevron { transform:translateY(-50%) rotate(0deg); }
@@ -1205,15 +1206,11 @@ function renderSessions() {
     if (s.testnum) html += '<span class="session-type ' + typeClass + '">' + esc(s.testnum) + '</span>';
     if (s.date)    html += '<span class="session-sep">·</span><span class="session-date">' + esc(fmtDate(s.date)) + '</span>';
     if (locationDisplay) html += '<span class="session-sep">·</span><span class="session-location">' + esc(locationDisplay) + '</span>';
+    if (s.submittedBy) html += '<span class="session-sep">·</span><span class="session-by">' + esc(s.submittedBy) + '</span>';   // a collaborator who submitted it
     html += '<span class="session-count">' + s.obs.length + (s.obs.length === 1 ? ' note' : ' notes') + '</span>';
     html += '<span class="session-chevron">▼</span>';
     html += '</div>';
-    if (s.testers.length || s.submittedBy) {
-      html += '<div class="session-testers-line">';
-      if (s.testers.length) html += s.testers.map(esc).join(', ');
-      if (s.submittedBy) html += (s.testers.length ? ' ' : '') + '(Submitted by ' + esc(s.submittedBy) + ')';
-      html += '</div>';
-    }
+    if (s.testers.length) html += '<div class="session-testers-line">' + s.testers.map(esc).join(', ') + '</div>';
     if (s.obs.length && !isTM) html += sessCopyBtn('c-' + i, GAME_NAME, s);
     html += '</div>';  // .session-header
     // Body — clickable to open edit dialog when signed in

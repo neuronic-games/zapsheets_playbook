@@ -750,6 +750,12 @@ body { margin:0; background:#f0f4f8; font-family:'DINRegular',Arial,sans-serif; 
 .obs-table .td-obs { width:50%; color:#222; }
 .obs-table .td-sol { width:50%; color:#1a5f7a; border-left:1px solid #d8eaf2; }
 .obs-table .td-sol:empty::after { content:'—'; color:#e0e0e0; }
+.obs-table .td-todo { width:2rem; padding:.35rem .5rem .35rem 0; }
+.card-todo-btn { width:1.55rem; height:1.55rem; border:1px solid #d0d8e4; border-radius:5px; background:#fff; color:#a0a8b4; cursor:pointer; display:flex; align-items:center; justify-content:center; padding:0; transition:color .15s,background .15s,border-color .15s; }
+.card-todo-btn:hover { color:#6b7280; border-color:#a0b8c8; }
+.card-todo-btn.on { color:#b8860b; background:#fff8db; border-color:#f5c518; }
+.card-todo-btn.on .bulb-glass { fill:#ffd43b; }
+.card-todo-btn:disabled { opacity:.6; cursor:default; }
 .obs-table .obs-line,.obs-table .obs-bul { display:block; }
 .obs-table .obs-bul { padding-left:var(--bul-indent,1.4em); text-indent:calc(-1 * var(--bul-indent,1.4em)); }
 
@@ -4462,6 +4468,40 @@ function onTodoCheck(gameName, i, cb) {
     .then(function() { cb.disabled = false; });
 }
 
+// The light bulb beside each session note in an open game card: make the note a TODO (or clear it) right there
+var BULB_SVG = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="bulb-glass" d="M15.09 14c.18-.98.65-1.74 1.41-2.5A4.65 4.65 0 0 0 18 8 6 6 0 0 0 6 8c0 1 .23 2.23 1.5 3.5A4.61 4.61 0 0 1 8.91 14Z"/><path d="M9 18h6"/><path d="M10 22h4"/></svg>';
+function toggleCardTodo(gameName, sIdx, oIdx, btn) {
+  var sess = (_sessionCache[gameName] || [])[sIdx], o = sess && sess.obs[oIdx]; if (!o) return;
+  var on = !btn.classList.contains('on'), id = o.todoId || (on ? _newTodoId() : '');
+  var tr = _todoFor(gameName, o.obs, o.sol, o.todoId);
+  if (!id && tr) id = tr.ID;
+  function show(v) { btn.classList.toggle('on', v); btn.setAttribute('aria-pressed', v); btn.title = v ? 'A TODO — click to clear' : 'Make this a TODO'; }
+  show(on); btn.disabled = true;
+  var it = { obs: o.obs, sol: o.sol, todoId: id, row: o.row || 0 };
+  var note = on ? 'TODO:' + id : '';
+  var fd = new FormData();
+  fd.append('id', SHEET_ID); fd.append('game', gameName); fd.append('todo_id', id || '');
+  fd.append('row', o.row || 0); fd.append('obs', o.obs); fd.append('sol', o.sol); fd.append('note', note);
+  fetch(APP_BASE + 'push/setDevNote.php', { method: 'POST', body: fd })
+    .then(function(r) { return r.json(); })
+    .then(function(res) {
+      if (res.error) throw new Error(res.error);
+      if (res.row) o.row = res.row;
+      var k = _todoKey(gameName, o.obs, o.sol, id), kt = _todoKey(gameName, o.obs, o.sol);
+      if (on) { delete _todoDone[k]; delete _todoDone[kt]; } 
+      _todoSetCacheNote(gameName, it, note);
+      o.todo = on ? 'TODO' : ''; if (id) o.todoId = id;
+      if (on) {
+        if (tr && (tr.Status || '').toLowerCase() === 'done') _todoSetChecked(tr, false);
+        else if (!tr) _todosPost('add', { items: [{ id: id, game: gameName, obs: o.obs, sol: o.sol,
+          session: [sess.eventType, sess.sessionNum].filter(Boolean).join(' ') + (sess.date ? ' · ' + fmtDate(sess.date) : '') }] }).catch(function() {});
+      } else if (tr) { _todoSetChecked(tr, true); if (_activeTab === 'dash') _renderBoardTodos(); }
+      _refreshTodoSection(gameName);
+    })
+    .catch(function(e) { show(!on); showSaveToast('Couldn\'t update the TODO — ' + _friendlySaveError(e)); })
+    .then(function() { btn.disabled = false; });
+}
+
 function renderBody(gameName, rows) {
   var body = document.getElementById('body-' + safeName(gameName));
   if (!body) return;
@@ -4564,7 +4604,9 @@ function renderBody(gameName, rows) {
       if (visibleObs.length) {
         html += '<table class="obs-table"><tbody>';
         visibleObs.forEach(function(o) {
-          html += '<tr><td class="td-obs">' + obsHtml(o.obs) + '</td><td class="td-sol">' + bulletsHtml(o.sol) + '</td></tr>';
+          var oi = s.obs.indexOf(o), on = o.todo === 'TODO' && !(_todoDone[_todoKey(gameName, o.obs, o.sol, o.todoId)]);
+          html += '<tr><td class="td-obs">' + obsHtml(o.obs) + '</td><td class="td-sol">' + bulletsHtml(o.sol) + '</td>' +
+                  '<td class="td-todo"><button type="button" class="card-todo-btn' + (on ? ' on' : '') + '" title="' + (on ? 'A TODO — click to clear' : 'Make this a TODO') + '" aria-pressed="' + on + '" onclick="event.stopPropagation();toggleCardTodo(' + gnQ + ',' + allIdx + ',' + oi + ',this)">' + BULB_SVG + '</button></td></tr>';
         });
         html += '</tbody></table>';
       }
@@ -4789,6 +4831,7 @@ function copyDevReportUrl() {
   if (msg) { msg.style.display = 'block'; setTimeout(function(){ msg.style.display = 'none'; }, 2000); }
 }
 
+document.addEventListener('keydown', function(e) { if (e.key === 'Escape' && document.getElementById('sharePopupOverlay')) { e.stopPropagation(); closeSharePopup(); } }, true);
 function closeSharePopup() {
   _sharePopupOpen = false;
   var el = document.getElementById('sharePopupOverlay');
@@ -6125,6 +6168,35 @@ function nextSessionLabel(gameName, type) {
 function onTypeChange() {
   var type = document.getElementById('sType').value;
   document.getElementById('sTestNum').value = nextSessionLabel(_sessionGame, type);
+  if (!_editMode && type === 'Reporting') _fillReportFromTodos();
+}
+// A new Reporting session starts with the game's open TODOs as its notes (only while no notes have been written)
+function _fillReportFromTodos() {
+  var empty = true;
+  document.querySelectorAll('#obsContainer .obs-pair').forEach(function(pair) {
+    var i = pair.dataset.idx;
+    if (_ceGet(document.getElementById('sObs-' + i)).trim() || _ceGet(document.getElementById('sSol-' + i)).trim() || (_obsImages && _obsImages[i])) empty = false;
+  });
+  if (!empty) return;
+  var g = String(_sessionGame || '').toLowerCase(), list = [];
+  (TODOS_RAW || []).forEach(function(t) {
+    if (String(t.Game || '').toLowerCase() !== g || (t.Status || '').toLowerCase() === 'done') return;
+    list.push({ obs: t.Observation || '', sol: t.Thoughts || '' });
+  });
+  if (!list.length) (_todoItems[_sessionGame] || []).forEach(function(it) { if (!it.done) list.push({ obs: it.obs, sol: it.sol }); });
+  if (!list.length) return;
+  _obsCount = 0; _obsImages = {};
+  document.getElementById('obsContainer').innerHTML = '';
+  list.forEach(function(p) {
+    var oidx = addObsPair(), v = p.obs, m = v.match(/=IMAGE\("([^"]*)"\)/i);
+    if (m) { setTimeout(function(i, u) { return function() { _showObsImage(i, u); }; }(oidx, m[1]), 0); v = v.replace(/=IMAGE\("[^"]*"\)/gi, '').trim(); }
+    _ceSet(document.getElementById('sObs-' + oidx), v);
+    toggleObsImgBtn(oidx);
+    _ceSet(document.getElementById('sSol-' + oidx), p.sol);
+    _syncTodoBtn(oidx);
+  });
+  addObsPair();
+  showSaveToast(list.length + (list.length === 1 ? ' TODO' : ' TODOs') + ' added as notes — edit them into your report', 'success');
 }
 
 // ── Session dialog ────────────────────────────────────────────────────────────

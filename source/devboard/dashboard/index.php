@@ -6535,11 +6535,13 @@ function _swDialogKey() {
     document.getElementById('sType').value, (document.getElementById('sTestNum').value || '').trim());
 }
 
-// ✕ at the top left: only the timer running (or nothing changed) → just close; other changes → Save or Cancel
+// ✕ at the top left: nothing changed, or only the timer running → just close; other changes (a stopped timer's new time too) → Save or Cancel
 function _sessionChangedBesidesTimer() {
   if (_editSnapshot === null) return !_editMode && hasSessionData();
   var pick = function(x) { var p = x.split('\n'); return _editMode ? p.slice(0, 6).concat(p[7]).join('\n') : [p[2], p[4], p[5]].join('\n'); };
-  return pick(getSessionSnapshot()) !== pick(_editSnapshot);
+  if (pick(getSessionSnapshot()) !== pick(_editSnapshot)) return true;
+  // A stopped timer whose time differs from when the dialog opened is a new length to save (a running one isn't yet)
+  return !_swRunning && getSessionSnapshot().split('\n')[6] !== _editSnapshot.split('\n')[6];
 }
 function exitSessionDialog() {
   if (!_sessionChangedBesidesTimer()) { forceCloseSessionDialog(); return; }

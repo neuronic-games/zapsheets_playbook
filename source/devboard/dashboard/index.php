@@ -287,6 +287,7 @@ body { margin:0; background:#f0f4f8; font-family:'DINRegular',Arial,sans-serif; 
 .sw-chip-name { font-family:'DINRegular',sans-serif; font-size:.68rem; opacity:.9; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:10rem; }
 .sw-chip-open svg { align-self:center; position:relative; top:-1px; }
 .sw-chip-open > span { line-height:1; }
+#swChipTime { font-variant-numeric:tabular-nums; }
 @media (max-width:560px) { .sw-chip { max-width:100%; } .sw-chip-open { min-width:0; } .sw-chip-name { max-width:none; flex:1; min-width:0; } }
 .top-bar-left  { flex:1; min-width:0; display:flex; align-items:center; gap:.65rem; }
 .top-bar h1    { font-family:'DINBlack',sans-serif; font-size:1rem; margin:0; letter-spacing:.03em; cursor:pointer; }
@@ -843,7 +844,7 @@ body { margin:0; background:#f0f4f8; font-family:'DINRegular',Arial,sans-serif; 
   touch-action:pan-y; -webkit-overflow-scrolling:touch;
 }
 .session-dialog h2 { font-family:'DINBlack',sans-serif; font-size:.95rem; text-transform:uppercase; letter-spacing:.07em; color:#1a5f7a; margin:0; display:flex; align-items:center; gap:.5rem; flex-wrap:wrap; }
-.session-dialog > h2 { position:sticky; top:0; z-index:6; background:#fff; margin:-1.5rem -1rem 0; padding:1.5rem 1rem .7rem; border-radius:12px 12px 0 0; box-shadow:0 1px 0 #eef1f5; }   /* the name, rounds and timer stay in view */
+.session-dialog > h2 { position:sticky; top:-1.5rem; z-index:6; background:#fff; margin:-1.5rem -1rem 0; padding:1.5rem 1rem .7rem; border-radius:12px 12px 0 0; box-shadow:0 1px 0 #eef1f5; }   /* the name, rounds and timer stay in view */
 .session-dialog h2 > span:not(.sw-display) { color:#1a1a2e; }
 .session-dialog-title { flex:1; min-width:0; }
 .sw-display { margin-left:auto; font-family:'DINBlack',sans-serif; font-size:.85rem; color:#e67e22; letter-spacing:.06em; display:none; }
@@ -880,7 +881,9 @@ body { margin:0; background:#f0f4f8; font-family:'DINRegular',Arial,sans-serif; 
 .sw-panel-cancel:hover { color:#888; }
 .btn-stopwatch { background:none; border:1.5px solid #d0d8e0; border-radius:6px; height:2.1rem; box-sizing:border-box; padding:0 .65rem; cursor:pointer; display:inline-flex; align-items:center; gap:.35rem; color:#bbb; font-family:'DINBlack',sans-serif; font-size:.78rem; letter-spacing:.04em; transition:border-color .15s, color .15s, background .15s; user-select:none; -webkit-user-select:none; }
 .btn-stopwatch:hover { border-color:#aaa; color:#888; }
-.btn-stopwatch.sw-running { border-color:#e67e22; color:#e67e22; background:#fff8f2; animation:sw-pulse 1.4s ease-out infinite; }
+.btn-stopwatch.sw-running { border-color:#e67e22; color:#e67e22; background:#fff8f2; position:relative; font-variant-numeric:tabular-nums; }
+.btn-stopwatch.sw-running::after { content:''; position:absolute; inset:-2px; border-radius:8px; border:2px solid rgba(230,126,34,.45); animation:sw-ring 1.4s ease-out infinite; pointer-events:none; will-change:transform,opacity; }
+@keyframes sw-ring { 0% { transform:scale(1); opacity:.9; } 70%,100% { transform:scale(1.12,1.25); opacity:0; } }
 @keyframes sw-pulse {
   0%,100% { box-shadow:0 0 0 0 rgba(230,126,34,.35); }
   50%      { box-shadow:0 0 0 5px rgba(230,126,34,0); }
@@ -6430,13 +6433,14 @@ function _swKeyLabel(k) {
 function _swChipRender() {
   var chip = document.getElementById('swChip'); if (!chip) return;
   var e = _swRunningEntry(), open = document.getElementById('sessionOverlay').classList.contains('open');
-  if (!e || (open && e[0] === _swKey)) { chip.hidden = true; return; }
+  if (!e || (open && e[0] === _swKey)) { if (!chip.hidden) chip.hidden = true; return; }
   var secs = (e[1].base || 0) + Math.max(0, Math.floor((Date.now() - e[1].startedAt) / 1000));
   var h = Math.floor(secs / 3600), m = Math.floor(secs / 60) % 60, sec = secs % 60;
-  document.getElementById('swChipTime').textContent = (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(sec).padStart(2, '0');
-  document.getElementById('swChipName').textContent = _swKeyLabel(e[0]);
-  document.getElementById('swChipOpen').title = 'Open ' + _swKeyLabel(e[0]) + ' — stop the timer and save it there';
-  chip.hidden = false;
+  var set = function(id, v) { var el = document.getElementById(id); if (el.textContent !== v) el.textContent = v; };
+  set('swChipTime', (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(sec).padStart(2, '0'));
+  set('swChipName', _swKeyLabel(e[0]));
+  var t = 'Open ' + _swKeyLabel(e[0]) + ' — stop the timer and save it there', o = document.getElementById('swChipOpen'); if (o.title !== t) o.title = t;
+  if (chip.hidden) chip.hidden = false;
 }
 setInterval(_swChipRender, 1000);
 window.addEventListener('storage', function(ev) { if (ev.key === _SW_STORE) _swChipRender(); });

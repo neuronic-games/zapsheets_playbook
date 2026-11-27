@@ -364,7 +364,7 @@ html, body { margin:0; padding:0; background:#f2f5f8; color:#1a1a2e; min-height:
   max-height:92vh; overflow-y:auto;
 }
 .session-dialog h2 { font-family:'DINBlack',sans-serif; font-size:.95rem; text-transform:uppercase; letter-spacing:.07em; color:#1a5f7a; margin:0; display:flex; align-items:center; gap:.5rem; flex-wrap:wrap; }
-.session-dialog > h2 { position:sticky; top:0; z-index:6; background:#fff; margin:-1.5rem -1.5rem 0; padding:1.5rem 1.5rem .7rem; border-radius:12px 12px 0 0; box-shadow:0 1px 0 #eef1f5; }   /* the name, rounds and timer stay in view */
+.session-dialog > h2 { position:sticky; top:-1.5rem; z-index:6; background:#fff; margin:-1.5rem -1.5rem 0; padding:1.5rem 1.5rem .7rem; border-radius:12px 12px 0 0; box-shadow:0 1px 0 #eef1f5; }   /* the name, rounds and timer stay in view */
 .session-dialog h2 > span:not(.sw-display) { color:#1a1a2e; }
 .session-dialog-title { flex:1; min-width:0; }
 .session-dialog-controls { display:flex; align-items:center; gap:.6rem; margin-left:auto; flex-shrink:0; }
@@ -387,7 +387,9 @@ html, body { margin:0; padding:0; background:#f2f5f8; color:#1a1a2e; min-height:
 .sw-panel-cancel:hover { color:#888; }
 .btn-stopwatch { background:none; border:1.5px solid #d0d8e0; border-radius:6px; padding:.35rem .65rem; cursor:pointer; display:inline-flex; align-items:center; gap:.35rem; color:#bbb; font-family:'DINBlack',sans-serif; font-size:.78rem; letter-spacing:.04em; transition:border-color .15s, color .15s, background .15s; user-select:none; -webkit-user-select:none; }
 .btn-stopwatch:hover { border-color:#aaa; color:#888; }
-.btn-stopwatch.sw-running { border-color:#e67e22; color:#e67e22; background:#fff8f2; animation:sw-pulse 1.4s ease-out infinite; }
+.btn-stopwatch.sw-running { border-color:#e67e22; color:#e67e22; background:#fff8f2; position:relative; font-variant-numeric:tabular-nums; }
+.btn-stopwatch.sw-running::after { content:''; position:absolute; inset:-2px; border-radius:8px; border:2px solid rgba(230,126,34,.45); animation:sw-ring 1.4s ease-out infinite; pointer-events:none; will-change:transform,opacity; }
+@keyframes sw-ring { 0% { transform:scale(1); opacity:.9; } 70%,100% { transform:scale(1.12,1.25); opacity:0; } }
 @keyframes sw-pulse { 0%,100% { box-shadow:0 0 0 0 rgba(230,126,34,.35); } 50% { box-shadow:0 0 0 5px rgba(230,126,34,0); } }
 @media (max-width:500px) {
   .session-dialog-title { flex-basis:100%; width:100%; }

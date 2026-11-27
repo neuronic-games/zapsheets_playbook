@@ -339,7 +339,7 @@ function _swFormat(secs) {
 function _swUpdate() {
   var timeStr = _swFormat(_swSeconds);
   var swTime = document.getElementById('swTime');
-  if (swTime) swTime.textContent = timeStr;
+  if (swTime && swTime.textContent !== timeStr) swTime.textContent = timeStr;
   var icon = document.querySelector('#swBtn svg');
   if (icon) icon.style.display = _swRunning ? 'none' : '';
 }

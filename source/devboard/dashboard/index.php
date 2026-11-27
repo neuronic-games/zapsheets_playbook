@@ -1030,7 +1030,7 @@ select.field-input { height:2.45rem; -webkit-appearance:none; appearance:none; b
 .obs-pair:last-child .obs-reorder { visibility:hidden; }
 .obs-drag { display:flex; align-items:center; justify-content:center; width:1.1rem; height:1.7rem; margin-top:.1rem; color:#b6bfcc; cursor:grab; border-radius:4px; touch-action:none; user-select:none; }
 .obs-drag:hover { color:#1a5f7a; background:#f0f7fa; }
-.obs-ins { display:flex; align-items:center; justify-content:center; width:1.15rem; height:1.15rem; margin:.3rem auto 0; padding:0; border:1px solid #d0d8e4; border-radius:50%; background:#fff; color:#9aa6b4; font-family:Arial,sans-serif; font-size:.85rem; line-height:1; cursor:pointer; }
+.obs-ins { display:flex; align-items:center; justify-content:center; width:1.15rem; height:1.15rem; margin:auto auto 0; padding:0; border:1px solid #d0d8e4; border-radius:50%; background:#fff; color:#9aa6b4; font-family:Arial,sans-serif; font-size:.85rem; line-height:1; cursor:pointer; }
 .obs-ins:hover { color:#fff; background:#1a5f7a; border-color:#1a5f7a; }
 @media (pointer:coarse) { .obs-ins { width:1.9rem; height:1.9rem; font-size:1.1rem; } }
 .obs-drop-ph { border:2px dashed #1a5f7a; border-radius:8px; background:rgba(26,95,122,.06); margin-bottom:.75rem; }

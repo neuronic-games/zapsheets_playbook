@@ -6498,10 +6498,24 @@ function swChipOpen() {
   var e = _swRunningEntry(); if (!e) return;
   var p = e[0].split('|');
   if (p[0] === 'new') { openSessionDialog(p.slice(1).join('|')); return; }
-  var game = p[1], list = _sessionCache[game] || [];
-  var idx = list.findIndex(function(s) { return s.date === p[2] && (s.eventType || '') === (p[3] || '') && (s.sessionNum || '') === (p[4] || ''); });
-  if (idx >= 0) openEditSessionDialog(game, idx);
-  else showSaveToast('Open ' + game + '’s card to find this session');
+  var game = p[1];
+  function find() {
+    var list = _sessionCache[game] || [];
+    return list.findIndex(function(s) { return s.date === p[2] && (s.eventType || '') === (p[3] || '') && (s.sessionNum || '') === (p[4] || ''); });
+  }
+  var idx = find();
+  if (idx >= 0) { openEditSessionDialog(game, idx); return; }
+  // The game's card isn't open (its sessions aren't read yet): open it, wait for its sessions, then open the session
+  if (_activeTab !== 'games') switchTab('games');
+  var card = Array.prototype.filter.call(document.querySelectorAll('.game-card'), function(c) { return c.dataset.game === game; })[0];
+  if (!card) { showSaveToast('Couldn’t find ' + game + ' among your games'); return; }
+  if (!card.classList.contains('open')) toggleCard(card);
+  card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  var tries = 0, t = setInterval(function() {
+    var i = find();
+    if (i >= 0) { clearInterval(t); openEditSessionDialog(game, i); }
+    else if (++tries > 75 || (_sessionCache[game] && devCache[game] !== null)) { clearInterval(t); if (find() < 0) showSaveToast('Couldn’t find that session in ' + game + ' — it may have been changed in the sheet'); }
+  }, 200);
 }
 // Only one timer at a time: starting one while another session's is running says so
 var _swToggleOrig = toggleStopwatch;

@@ -994,7 +994,7 @@ select.field-input { height:2.45rem; -webkit-appearance:none; appearance:none; b
 .obs-pair:last-child { margin-bottom:0; }
 .obs-pair-row { display:block; }
 /* Reorder buttons — flex sibling inside obs column, UP at top / DN at bottom */
-.obs-reorder { display:flex; flex-direction:column; justify-content:space-between; padding:.3rem .12rem .3rem 0; align-self:stretch; }
+.obs-reorder { display:flex; flex-direction:column; justify-content:flex-start; padding:.3rem 0 .3rem .2rem; align-self:stretch; }
 .obs-reorder-btn { background:rgba(255,255,255,.92); border:1px solid #d0d8e4; border-radius:4px; padding:.13rem .22rem; cursor:pointer; font-size:.62rem; color:#aab; line-height:1; transition:color .12s,border-color .12s,background .12s; backdrop-filter:blur(2px); }
 .obs-reorder-btn:hover:not(:disabled) { color:#1a5f7a; border-color:#a0b8c8; background:#f0f7fa; }
 .obs-reorder-btn:disabled { opacity:.25; cursor:default; }
@@ -6888,6 +6888,8 @@ function addObsPair() {
     '<div class="obs-pair-row">' +
       '<div class="obs-pair-inputs">' +
         '<div class="obs-obs-col">' +
+          '<div class="obs-reorder"><span class="obs-drag" title="Drag to reorder" onpointerdown="obsDragStart(event,' + idx + ')">' +
+            '<svg width="10" height="16" viewBox="0 0 10 16" aria-hidden="true" fill="currentColor"><circle cx="2.5" cy="3" r="1.4"/><circle cx="7.5" cy="3" r="1.4"/><circle cx="2.5" cy="8" r="1.4"/><circle cx="7.5" cy="8" r="1.4"/><circle cx="2.5" cy="13" r="1.4"/><circle cx="7.5" cy="13" r="1.4"/></svg></span></div>' +
           '<div class="obs-ta-wrap">' +
             '<div contenteditable="true" class="field-textarea obs-editable" id="sObs-' + idx + '"' +
               ' data-ph="What happened…" data-empty="1"' +
@@ -6910,8 +6912,6 @@ function addObsPair() {
             '</button>' +
             '<input type="file" accept="image/*" id="sImgFile-' + idx + '" style="display:none" onchange="handleObsImageFile(' + idx + ', this.files[0])">' +
           '</div>' +
-          '<div class="obs-reorder"><span class="obs-drag" title="Drag to reorder" onpointerdown="obsDragStart(event,' + idx + ')">' +
-            '<svg width="10" height="16" viewBox="0 0 10 16" aria-hidden="true" fill="currentColor"><circle cx="2.5" cy="3" r="1.4"/><circle cx="7.5" cy="3" r="1.4"/><circle cx="2.5" cy="8" r="1.4"/><circle cx="7.5" cy="8" r="1.4"/><circle cx="2.5" cy="13" r="1.4"/><circle cx="7.5" cy="13" r="1.4"/></svg></span></div>' +
         '</div>' +
         '<div class="obs-sol-col">' +
           '<div contenteditable="true" class="field-textarea obs-editable" id="sSol-' + idx + '"' +
@@ -7012,8 +7012,19 @@ function obsDragStart(ev, idx) {
   var startY = ev.clientY, baseTop = pair.getBoundingClientRect().top;
   pair.classList.add('obs-dragging'); document.body.classList.add('obs-drag-on');
   function rows() { var a = Array.from(container.querySelectorAll('.obs-pair')); return a.slice(0, a.length - 1); }   // not the trailing empty one
-  function mv(m) {
-    var others = rows().filter(function(p) { return p !== pair; }), y = m.clientY, before = null;
+  // Near the top or bottom edge of the dialog it scrolls (faster the closer you are), so the row can go further
+  var scroller = _findScroller(container), lastY = startY, raf = 0;
+  function edge() {
+    var r = scroller === document.documentElement ? { top: 0, bottom: window.innerHeight } : scroller.getBoundingClientRect(), z = 60, v = 0;
+    if (lastY < r.top + z) v = -Math.ceil((r.top + z - lastY) / 4);
+    else if (lastY > r.bottom - z) v = Math.ceil((lastY - (r.bottom - z)) / 4);
+    if (v) { var b0 = scroller.scrollTop; scroller.scrollTop += Math.max(-18, Math.min(18, v)); if (scroller.scrollTop !== b0) { baseTop -= scroller.scrollTop - b0; place(lastY); } }
+    raf = requestAnimationFrame(edge);
+  }
+  raf = requestAnimationFrame(edge);
+  function mv(m) { lastY = m.clientY; place(m.clientY); }
+  function place(y) {
+    var others = rows().filter(function(p) { return p !== pair; }), before = null;
     for (var i = 0; i < others.length; i++) { var r = others[i].getBoundingClientRect(); if (y < r.top + r.height / 2) { before = others[i]; break; } }
     var target = before || (others.length ? others[others.length - 1].nextSibling : pair.nextSibling);
     if (target !== pair && target !== pair.nextSibling) container.insertBefore(pair, target);
@@ -7023,6 +7034,7 @@ function obsDragStart(ev, idx) {
   }
   function up() {
     document.removeEventListener('pointermove', mv); document.removeEventListener('pointerup', up); document.removeEventListener('pointercancel', up);
+    cancelAnimationFrame(raf);
     pair.classList.remove('obs-dragging'); document.body.classList.remove('obs-drag-on');
     pair.style.transform = ''; delete pair.dataset.dy;
     _syncReorderBtns();

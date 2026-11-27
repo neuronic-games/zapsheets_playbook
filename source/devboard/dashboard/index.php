@@ -1976,7 +1976,7 @@ body.btodo-dragging, body.btodo-dragging * { cursor:grabbing !important; user-se
 </div>
 
 <!-- Add session dialog -->
-<div class="overlay" id="sessionOverlay" onclick="if(event.target===this){var _d=this.querySelector('.session-dialog');if(isSessionDirty())shakeDialog(_d);else closeSessionDialog();}">
+<div class="overlay" id="sessionOverlay" onclick="if(event.target===this)exitSessionDialog();">
   <div class="session-dialog">
     <h2>
       <button type="button" class="sess-x" onclick="exitSessionDialog()" title="Close" aria-label="Close">×</button>
@@ -5697,9 +5697,8 @@ document.addEventListener('keydown', function(ev) {
   if (el && el.classList.contains('open')) { closeDashTMDialog(); return; }
   el = document.getElementById('sessionOverlay');
   if (el.classList.contains('open')) {
-    var dlg = el.querySelector('.session-dialog');
-    if (isSessionDirty()) shakeDialog(dlg);
-    else closeSessionDialog();
+    if (document.getElementById('confirmOverlay').classList.contains('open')) { _closeConfirmDialog(); return; }   // the Save / Cancel question: back to the session
+    exitSessionDialog();
     return;
   }
   el = document.getElementById('addOverlay');

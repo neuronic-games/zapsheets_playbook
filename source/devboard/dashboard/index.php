@@ -1001,10 +1001,8 @@ select.field-input { height:2.45rem; -webkit-appearance:none; appearance:none; b
 .obs-pair:last-child .obs-reorder { visibility:hidden; }
 .obs-drag { display:flex; align-items:center; justify-content:center; width:1.1rem; height:1.7rem; margin-top:.1rem; color:#b6bfcc; cursor:grab; border-radius:4px; touch-action:none; user-select:none; }
 .obs-drag:hover { color:#1a5f7a; background:#f0f7fa; }
-.obs-drop-bar { position:relative; height:0; }
-.obs-drop-bar::before { content:''; position:absolute; left:0; right:0; top:-.5rem; height:3px; border-radius:3px; background:#1a5f7a; box-shadow:0 0 0 3px rgba(26,95,122,.15); }
-.obs-drop-bar[hidden] { display:none; }
-.obs-pair.obs-dragging { z-index:20; opacity:.92; box-shadow:0 12px 28px rgba(15,23,42,.18); border-radius:8px; background:#fff; }
+.obs-drop-ph { border:2px dashed #1a5f7a; border-radius:8px; background:rgba(26,95,122,.06); margin-bottom:.75rem; }
+.obs-pair.obs-dragging { z-index:20; opacity:.95; pointer-events:none; box-shadow:0 12px 28px rgba(15,23,42,.18); border-radius:8px; background:#fff; }
 .obs-pair.obs-dragging .obs-drag { cursor:grabbing; }
 body.obs-drag-on, body.obs-drag-on * { cursor:grabbing !important; user-select:none !important; -webkit-user-select:none !important; }
 .obs-del-btn { position:absolute; bottom:.3rem; right:.3rem; width:1.55rem; height:1.55rem; background:rgba(255,255,255,.88); border:1px solid #d0d8e4; border-radius:5px; cursor:pointer; color:#a0a8b4; display:flex; align-items:center; justify-content:center; z-index:2; padding:0; transition:color .15s,background .15s,border-color .15s; }
@@ -7005,49 +7003,47 @@ function deleteObsPair(idx) {
   pair.remove(); delete _obsImages[idx];
   _syncReorderBtns();
 }
-// Drag a row by its handle to reorder (the trailing empty row stays last)
+// Drag a row by its handle to reorder (the trailing empty row stays last). The row lifts out of the list and follows the
+// pointer; a dashed outline the size of the row shows where it will go, and the list closes up where it came from.
 function obsDragStart(ev, idx) {
   var container = document.getElementById('obsContainer');
   var pair = container.querySelector('.obs-pair[data-idx="' + idx + '"]'); if (!pair) return;
   var all = Array.from(container.querySelectorAll('.obs-pair'));
   if (pair === all[all.length - 1]) return;
   ev.preventDefault();
-  var startY = ev.clientY, baseTop = pair.getBoundingClientRect().top;
+  if (getComputedStyle(container).position === 'static') container.style.position = 'relative';
+  var r0 = pair.getBoundingClientRect(), c0 = container.getBoundingClientRect(), grab = ev.clientY - r0.top;
+  var ph = document.createElement('div'); ph.className = 'obs-drop-ph'; ph.style.height = r0.height + 'px';
+  container.insertBefore(ph, pair);
   pair.classList.add('obs-dragging'); document.body.classList.add('obs-drag-on');
-  function rows() { var a = Array.from(container.querySelectorAll('.obs-pair')); return a.slice(0, a.length - 1); }   // not the trailing empty one
+  pair.style.position = 'absolute'; pair.style.left = (r0.left - c0.left) + 'px'; pair.style.width = r0.width + 'px'; pair.style.margin = '0';
+  function rows() { return Array.from(container.querySelectorAll('.obs-pair')).filter(function(p) { return p !== pair; }); }
   // Near the top or bottom edge of the dialog it scrolls (faster the closer you are), so the row can go further
-  var scroller = _findScroller(container), lastY = startY, raf = 0;
-  var bar = document.createElement('div'); bar.className = 'obs-drop-bar'; bar.hidden = true; container.insertBefore(bar, pair);
+  var scroller = _findScroller(container), lastY = ev.clientY, raf = 0;
   function edge() {
     var r = scroller === document.documentElement ? { top: 0, bottom: window.innerHeight } : scroller.getBoundingClientRect(), z = 60, v = 0;
     if (lastY < r.top + z) v = -Math.ceil((r.top + z - lastY) / 4);
     else if (lastY > r.bottom - z) v = Math.ceil((lastY - (r.bottom - z)) / 4);
-    if (v) { var b0 = scroller.scrollTop; scroller.scrollTop += Math.max(-18, Math.min(18, v)); if (scroller.scrollTop !== b0) { baseTop -= scroller.scrollTop - b0; place(lastY); } }
+    if (v) { var b0 = scroller.scrollTop; scroller.scrollTop += Math.max(-18, Math.min(18, v)); if (scroller.scrollTop !== b0) place(lastY); }
     raf = requestAnimationFrame(edge);
   }
-  raf = requestAnimationFrame(edge);
-  function mv(m) { lastY = m.clientY; place(m.clientY); }
   function place(y) {
-    var others = rows().filter(function(p) { return p !== pair; }), before = null;
-    for (var i = 0; i < others.length; i++) { var r = others[i].getBoundingClientRect(); if (y < r.top + r.height / 2) { before = others[i]; break; } }
-    // The rows stay put while dragging; a bar between them shows where the row will go
-    var target = before || (others.length ? others[others.length - 1].nextSibling : pair.nextSibling);
-    if (target === bar) target = bar.nextSibling;
-    container.insertBefore(bar, target);
-    bar.hidden = bar.nextSibling === pair || bar.previousSibling === pair;   // right where it already is
-    var natural = pair.getBoundingClientRect().top - (parseFloat(pair.dataset.dy) || 0);   // where it sits without the drag offset
-    var dy = baseTop + (y - startY) - natural;
-    pair.dataset.dy = dy; pair.style.transform = 'translateY(' + dy + 'px)';
+    pair.style.top = (y - grab - container.getBoundingClientRect().top) + 'px';
+    var others = rows(), last = others[others.length - 1], before = null;   // last: the trailing empty row
+    for (var i = 0; i < others.length - 1; i++) { var r = others[i].getBoundingClientRect(); if (y < r.top + r.height / 2) { before = others[i]; break; } }
+    var target = before || last;
+    if (ph.nextSibling !== target) container.insertBefore(ph, target);
   }
+  function mv(m) { lastY = m.clientY; place(m.clientY); }
   function up() {
     document.removeEventListener('pointermove', mv); document.removeEventListener('pointerup', up); document.removeEventListener('pointercancel', up);
     cancelAnimationFrame(raf);
-    if (!bar.hidden) container.insertBefore(pair, bar);
-    bar.remove();
+    container.insertBefore(pair, ph); ph.remove();
     pair.classList.remove('obs-dragging'); document.body.classList.remove('obs-drag-on');
-    pair.style.transform = ''; delete pair.dataset.dy;
+    ['position', 'left', 'top', 'width', 'margin'].forEach(function(k) { pair.style[k] = ''; });
     _syncReorderBtns();
   }
+  place(ev.clientY); raf = requestAnimationFrame(edge);
   document.addEventListener('pointermove', mv); document.addEventListener('pointerup', up); document.addEventListener('pointercancel', up);
 }
 function moveObsPair(idx, dir) {

@@ -592,6 +592,13 @@ img.el-img { -webkit-user-drag:none; user-select:none; }
 #view-print .print-info { align-self:flex-start; margin-top:.2rem; line-height:1.45; }
 #view-print .print-go { margin-left:0; width:100%; }
 #view-print .pages { min-width:0; }
+/* A phone held upright: no side panels in Layout; the card fills the screen and swipes from card to card */
+@media (max-width:760px) and (orientation:portrait) {
+  #view-design .panel-left, #view-design .panel-right { display:none; }
+  #view-design .toolbar { overflow-x:auto; flex-wrap:nowrap; }
+  #view-design .canvas-wrap { touch-action:pan-y; }
+  #view-design .al-dot, #view-design .al-guide, #view-design .fill-btn { display:none; }
+}
 @media (max-width:900px) { #view-print { flex-direction:column; } #view-print .print-bar { width:auto; border-right:none; border-bottom:1px solid #e1e4ee; } }
 #view-export { flex-direction:row; }
 #view-data { flex-direction:column; }

@@ -1523,6 +1523,29 @@ function fitZoom() {
   zoom = clamp(Math.floor(z * 4) / 4, .5, 4) || 1; render();
 }
 window.addEventListener('resize', function() { if (_activeTab === 'design') fitZoom(); });
+// A phone held upright: the side panels are hidden and the card is for looking — swipe left or right for the next or previous card
+var _phoneMQ = window.matchMedia ? matchMedia('(max-width:760px) and (orientation:portrait)') : null;
+function phonePortrait() { return !!(_phoneMQ && _phoneMQ.matches); }
+if (_phoneMQ) { var _pmq = function() { if (phonePortrait()) { selId = null; multi = []; } if (_activeTab === 'design') { fitZoom(); renderAttrs(); } }; if (_phoneMQ.addEventListener) _phoneMQ.addEventListener('change', _pmq); else if (_phoneMQ.addListener) _phoneMQ.addListener(_pmq); }
+(function() {
+  var w = $('canvasWrap'), sx = 0, sy = 0, st = 0, on = false;
+  if (!w) return;
+  w.addEventListener('touchstart', function(e) {
+    on = phonePortrait() && e.touches.length === 1; if (!on) return;
+    sx = e.touches[0].clientX; sy = e.touches[0].clientY; st = Date.now();
+  }, { passive: true });
+  w.addEventListener('touchmove', function(e) { if (on && e.touches.length !== 1) on = false; }, { passive: true });
+  w.addEventListener('touchend', function(e) {
+    if (!on) return; on = false;
+    var t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy;
+    if (Math.abs(dx) < 45 || Math.abs(dx) < Math.abs(dy) * 1.4 || Date.now() - st > 800) return;
+    var d = dx < 0 ? 1 : -1, n = clamp(rowIdx + d, 0, Math.max(0, ROWS.length - 1));
+    if (n === rowIdx) return;
+    stepRow(d);
+    var c = $('cardHolder');   // a little slide in from the side it came from
+    if (c && c.animate) c.animate([{ transform: 'translateX(' + (d * 40) + 'px)', opacity: .4 }, { transform: 'none', opacity: 1 }], { duration: 180, easing: 'ease-out' });
+  }, { passive: true });
+})();
 
 function ptFromEvent(ev) {
   var r = $('cardHolder').getBoundingClientRect();
@@ -1897,6 +1920,7 @@ function setRowCell(e, value, fmt) {   // kept in this browser until Save
 }
 // Move / resize elements on the card
 $('cardHolder').addEventListener('pointerdown', function(ev) {
+  if (phonePortrait()) return;   // a phone held upright only looks through the cards (swipe left / right)
   if (ev.target.closest('.img-btn') || ev.target.closest('.el.editing')) return;
   var elDom = ev.target.closest('.el'); if (!elDom || ev.button > 0) return;
   var e = elById(elDom.dataset.id); if (!e) return;

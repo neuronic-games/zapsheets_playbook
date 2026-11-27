@@ -1918,7 +1918,7 @@ body.btodo-dragging, body.btodo-dragging * { cursor:grabbing !important; user-se
 </div>
 
 <!-- Add session dialog -->
-<div class="overlay" id="sessionOverlay" onclick="if(event.target===this){var _d=this.querySelector('.session-dialog');if(_editMode?isSessionDirty():hasSessionData())shakeDialog(_d);else closeSessionDialog();}">
+<div class="overlay" id="sessionOverlay" onclick="if(event.target===this){var _d=this.querySelector('.session-dialog');if(isSessionDirty())shakeDialog(_d);else closeSessionDialog();}">
   <div class="session-dialog">
     <h2>
       <span class="session-dialog-title"><span id="sessionDialogAction">+ Session</span><span style="color:#1a5f7a"> — </span><span id="sessionGameTitle"></span></span>
@@ -5630,7 +5630,7 @@ document.addEventListener('keydown', function(ev) {
   el = document.getElementById('sessionOverlay');
   if (el.classList.contains('open')) {
     var dlg = el.querySelector('.session-dialog');
-    if (_editMode ? isSessionDirty() : hasSessionData()) shakeDialog(dlg);
+    if (isSessionDirty()) shakeDialog(dlg);
     else closeSessionDialog();
     return;
   }
@@ -5904,10 +5904,13 @@ async function submitDashTM() {
 function hasSessionData() {
   if ((document.getElementById('sLocation').value || '').trim()) return true;
   // any obs/sol input filled
-  var inputs = document.querySelectorAll('#obsContainer input, #obsContainer textarea');
+  var inputs = document.querySelectorAll('#obsContainer input:not([type=file]), #obsContainer textarea');
   for (var i = 0; i < inputs.length; i++) {
     if (inputs[i].value.trim()) return true;
   }
+  var notes = document.querySelectorAll('#obsContainer .obs-editable');
+  for (var j = 0; j < notes.length; j++) { if (_ceGet(notes[j]).trim()) return true; }
+  if (_obsImages && Object.keys(_obsImages).length) return true;
   var testerInputs = document.querySelectorAll('#testersContainer input');
   for (var i = 0; i < testerInputs.length; i++) {
     if (testerInputs[i].value.trim()) return true;
@@ -6206,6 +6209,7 @@ function _fillReportFromTodos() {
     _syncTodoBtn(oidx);
   });
   addObsPair();
+  setTimeout(function() { _editSnapshot = getSessionSnapshot(); }, 0);   // the TODOs as filled in are the starting point: moving or deleting them is a change
   showSaveToast(list.length + (list.length === 1 ? ' TODO' : ' TODOs') + ' added as notes — edit them into your report', 'success');
 }
 
@@ -6230,7 +6234,8 @@ function getSessionSnapshot() {
     var idx = pair.dataset.idx;
     var o = _ceGet(document.getElementById('sObs-' + idx));
     var s = _ceGet(document.getElementById('sSol-' + idx));
-    if (o.trim() || s.trim()) obs.push(o.trim() + '|' + s.trim());
+    var img = _obsImages && _obsImages[idx] ? String(_obsImages[idx]) : '';
+    if (o.trim() || s.trim() || img) obs.push(o.trim() + '|' + s.trim() + (img ? '|' + img : ''));
   });
   return [
     document.getElementById('sDate').value,
@@ -6243,8 +6248,16 @@ function getSessionSnapshot() {
     String(_sessionRounds)
   ].join('\n');
 }
+// Dirty = different from how the dialog opened (a new Reporting session: from its notes as filled in from the TODOs) —
+// any note typed, moved or deleted, testers, place… For a new session only what's written in it counts.
 function isSessionDirty() {
-  return _editSnapshot !== null && getSessionSnapshot() !== _editSnapshot;
+  if (_editSnapshot === null) return _editMode ? false : hasSessionData();
+  var a = getSessionSnapshot(), b = _editSnapshot;
+  if (!_editMode) {   // a new session: what's written in it (place, testers, notes) — not the date, type or timer it starts with
+    var pick = function(x) { var p = x.split('\n'); return [p[2], p[4], p[5]].join('\n'); };
+    a = pick(a); b = pick(b);
+  }
+  return a !== b;
 }
 
 function openSessionDialog(gameName) {
@@ -6276,6 +6289,7 @@ function openSessionDialog(gameName) {
   _swLoad(_swSessionKey(gameName), 0, 0);
   document.body.classList.add('session-dialog-open');
   document.getElementById('sessionOverlay').classList.add('open');
+  _editSnapshot = getSessionSnapshot();   // a new session starts clean
   setTimeout(function() {
     var firstObs = document.getElementById('sObs-0');
     if (firstObs) firstObs.focus();

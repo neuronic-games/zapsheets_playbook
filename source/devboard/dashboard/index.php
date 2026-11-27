@@ -1233,6 +1233,18 @@ body.btodo-dragging, body.btodo-dragging * { cursor:grabbing !important; user-se
   .obs-pair:not(:last-child) .obs-pair-inputs { min-height:5.4rem; }
   .obs-table .td-todo { width:2.8rem; }
 }
+
+/* Narrow screens (notes stacked): every note button in one column on the left of its cell — the drag handle and the
+   picture button beside the observation, the light bulb and trash beside the thoughts */
+@media (max-width:768px) {
+  .obs-reorder { flex:0 0 2.9rem; width:2.9rem; align-items:center; padding:.3rem 0; }
+  .obs-img-btn { right:auto; left:-2.55rem; top:2.7rem; }
+  .obs-img-trash { right:auto; left:.3rem; }
+  .obs-sol-col .obs-todo-btn, .obs-sol-col .obs-del-btn { right:auto; left:.35rem; }
+  .obs-sol-col .field-textarea, .obs-sol-col .obs-editable { padding-left:3.4rem; padding-right:.5rem; }
+  .obs-pair:not(:last-child) .obs-sol-col { min-height:5.4rem; }
+  .obs-pair:not(:last-child) .obs-pair-inputs { min-height:0; }
+}
 </style>
 <link rel="stylesheet" href="css/gameboard-ui.css?v=6" />
 </head>

@@ -1231,6 +1231,7 @@ body.btodo-dragging, body.btodo-dragging * { cursor:grabbing !important; user-se
         <button class="account-menu-item" onclick="accountMenuFetch()">Fetch</button>
         <button class="account-menu-item" onclick="accountMenuRelease()">Releases</button>
         <button class="account-menu-item" onclick="accountMenuHelp()">Help</button>
+        <button class="account-menu-item" onclick="closeAccountMenu();GBFeedback.open('DevBoard')">Feedback</button>
         <hr class="account-menu-divider" />
         <button class="account-menu-item" id="dbDonateBtn" onclick="closeAccountMenu();startDonation()" style="color:#e2557a">Donate</button>
         <button class="account-menu-item" id="dbUpgradeBtn" onclick="closeAccountMenu();openUpgradeDialog()" style="color:#f5a623">Subscribe</button>
@@ -8402,5 +8403,6 @@ function _dbStartCheckout(type, btn, btnLabel, plan) {
   document.head.appendChild(s);
 })();
 </script>
+<script src="js/gb-feedback.js?v=1" defer></script>
 </body>
 </html>

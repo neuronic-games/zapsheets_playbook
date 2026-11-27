@@ -1748,6 +1748,7 @@ if ($_sheet_id && is_dir($_sheets_root)) {
         <button class="account-menu-item" onclick="accountMenuRelease()">Releases</button>
         <button class="account-menu-item" onclick="accountMenuFeedback()">Feedback</button>
         <button class="account-menu-item" onclick="accountMenuHelp()">Help</button>
+        <button class="account-menu-item" onclick="closeAccountMenu();GBFeedback.open('PitchBoard')">Feedback</button>
         <hr class="account-menu-divider" />
         <button class="account-menu-item" id="pbDonateBtn" onclick="closeAccountMenu();pbStartDonation()" style="color:#e2557a">Donate</button>
         <button class="account-menu-item" id="pbUpgradeBtn" onclick="closeAccountMenu();openPbUpgradeDialog()" style="color:#f5a623">Subscribe</button>
@@ -9139,5 +9140,6 @@ function startPbUpgradeCheckout() {
   document.head.appendChild(s);
 })();
 </script>
+<script src="js/gb-feedback.js?v=1" defer></script>
 </body>
 </html>

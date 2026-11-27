@@ -430,6 +430,7 @@ body.designs .app { display:flex; flex-direction:column; }
       <div class="main-menu" id="mainMenu">
         <div class="mm-who" id="mmWho"></div>
         <a class="mm-item" href="cardboard/help" target="_blank">Help</a>
+        <button type="button" class="mm-item" onclick="document.getElementById('mainMenu').classList.remove('open');GBFeedback.open('CardBoard')">Feedback</button>
         <a class="mm-item" href="cardboard/features">Features</a>
         <a class="mm-item" href="gameboard">GameBoard</a>
         <hr class="mm-div">
@@ -1019,5 +1020,6 @@ body.designs .app { display:flex; flex-direction:column; }
   };
 })();
 </script>
+<script src="js/gb-feedback.js?v=1" defer></script>
 </body>
 </html>

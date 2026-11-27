@@ -1037,7 +1037,7 @@ footer a:hover { color:var(--navy); }
         <div class="my-sheets" id="meSheets" hidden></div>
         <div class="my-sheets" id="meShared" hidden></div>
         <button type="button" class="go" id="meGo" onclick="location.href='<?= e($_hp) ?>#pricing'">See apps &amp; pricing</button>
-        <div class="foot"><button type="button" class="link" onclick="signOut()">Sign out</button></div>
+        <div class="foot"><button type="button" class="link" onclick="GBFeedback.open('GameBoard')">Feedback</button> · <button type="button" class="link" onclick="signOut()">Sign out</button></div>
       </div>
     </div>
   </div>
@@ -1439,5 +1439,6 @@ footer a:hover { color:var(--navy); }
   }
 })();
 </script>
+<script src="js/gb-feedback.js?v=1" defer></script>
 </body>
 </html>

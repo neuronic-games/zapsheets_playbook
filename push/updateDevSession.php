@@ -44,12 +44,12 @@ $obsPairs = json_decode($obsPairsRaw, true) ?: [];
 
 // Build tester-name → email map from people.json
 $peopleFile = dirname(__DIR__) . '/sheets/' . $sheetId . '/people.json';
-$emailMap   = [];
+$emailMap   = []; $nameOf = [];
 if (file_exists($peopleFile)) {
     $people = json_decode(file_get_contents($peopleFile), true) ?: [];
     foreach ($people as $p) {
         $n = trim($p['Name'] ?? '');
-        if ($n) $emailMap[strtolower($n)] = trim($p['Email'] ?? $p['email'] ?? '');
+        if ($n) { $emailMap[strtolower($n)] = trim($p['Email'] ?? $p['email'] ?? ''); $nameOf[strtolower($n)] = $n; }
     }
 }
 
@@ -63,12 +63,13 @@ $rows[] = [$date, $event, $sessionNum, $location, $length];
 foreach ($testers as $t) {
     $t = trim((string)$t);
     if ($t === '') continue;
-    $email    = $emailMap[strtolower($t)] ?? '';
-    $combined = $t . ($email !== '' ? ' ' . $email : '');
-    $rows[] = ['', '', $combined, '', ''];
+    $rows[] = ['', '', $t, '', ''];   // the name only (emails stay in the People tab)
 }
 
-// Submitter attribution row
+// Submitter attribution row — their name, not their email
+if (strpos($submitter, '@') !== false) {
+    foreach ($emailMap as $n => $em) if ($em !== '' && strcasecmp($em, $submitter) === 0) { $submitter = $nameOf[$n] ?? $submitter; break; }
+}
 if ($submitter !== '') {
     $rows[] = ['', '', '[sub:' . $submitter . ']', '', ''];
 }

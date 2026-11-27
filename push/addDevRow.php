@@ -51,6 +51,14 @@ if ($isTesterRow) {
     //   John Doe john@acme.com
     //   John Doe, john@acme.com
     //   John Doe <john@acme.com>
+    // The submitter row "[sub:email]": their name instead (from the People tab), when it's known
+    if (preg_match('/^\[sub:\s*([^\]\s]+@[^\]\s]+)\s*\]$/', $observation, $sm)) {
+        $pf = dirname(__DIR__) . '/sheets/' . $sheetId . '/people.json';
+        foreach ((file_exists($pf) ? (json_decode(file_get_contents($pf), true) ?: []) : []) as $p) {
+            $pe = trim($p['Email'] ?? $p['email'] ?? ''); $pn = trim($p['Name'] ?? '');
+            if ($pn !== '' && strcasecmp($pe, $sm[1]) === 0) { $observation = '[sub:' . $pn . ']'; break; }
+        }
+    }
     $emailPattern = '/^(.+?)(?:\s*<|\s*,\s*|\s+)([a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,})>?\s*$/i';
     $inlineEmail  = '';
     if (preg_match($emailPattern, $observation, $em)) {

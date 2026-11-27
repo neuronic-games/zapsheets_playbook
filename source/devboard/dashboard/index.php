@@ -278,11 +278,14 @@ body { margin:0; background:#f0f4f8; font-family:'DINRegular',Arial,sans-serif; 
 }
 .top-bar-inner { max-width:860px; margin:0 auto; display:flex; align-items:center; gap:.75rem; }
 /* A session timer that's running while its dialog is closed: in the title bar, with a stop button */
-.sw-chip { display:flex; align-items:center; flex-shrink:0; background:#e67e22; border-radius:999px; box-shadow:0 2px 8px rgba(0,0,0,.18); overflow:hidden; }
+.top-tab-btns { position:relative; }
+/* …a small drawer hanging from the main tabs */
+.sw-chip { position:absolute; top:calc(100% + 3px); left:50%; transform:translateX(-50%); z-index:120; display:flex; align-items:center; white-space:nowrap; background:#e67e22; border-radius:0 0 12px 12px; box-shadow:0 6px 16px rgba(0,0,0,.25); overflow:hidden; animation:swDrop .2s ease-out; }
+@keyframes swDrop { from { transform:translate(-50%,-8px); opacity:0; } }
 .sw-chip[hidden] { display:none; }
-.sw-chip-open { display:flex; align-items:center; gap:.4rem; background:none; border:none; color:#fff; cursor:pointer; padding:.35rem .4rem .35rem .7rem; font-family:'DINBlack',sans-serif; font-size:.8rem; letter-spacing:.04em; max-width:15rem; }
-.sw-chip-name { font-family:'DINRegular',sans-serif; font-size:.72rem; opacity:.9; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:9rem; }
-.sw-chip-stop { display:flex; align-items:center; justify-content:center; width:1.9rem; height:1.9rem; margin-right:.15rem; border:none; border-radius:50%; background:rgba(255,255,255,.22); color:#fff; cursor:pointer; }
+.sw-chip-open { display:flex; align-items:center; gap:.35rem; background:none; border:none; color:#fff; cursor:pointer; padding:.22rem .3rem .25rem .6rem; font-family:'DINBlack',sans-serif; font-size:.72rem; letter-spacing:.04em; }
+.sw-chip-name { font-family:'DINRegular',sans-serif; font-size:.68rem; opacity:.9; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:10rem; }
+.sw-chip-stop { display:flex; align-items:center; justify-content:center; width:1.45rem; height:1.45rem; margin-right:.2rem; border:none; border-radius:50%; background:rgba(255,255,255,.22); color:#fff; cursor:pointer; }
 .sw-chip-stop:hover { background:rgba(255,255,255,.38); }
 @media (max-width:560px) { .sw-chip-name { display:none; } }
 .top-bar-left  { flex:1; min-width:0; display:flex; align-items:center; gap:.65rem; }
@@ -1226,9 +1229,9 @@ body.btodo-dragging, body.btodo-dragging * { cursor:grabbing !important; user-se
       <button class="top-tab"        id="tabDash"       onclick="switchTab('dash')">Summary</button>
       <button class="top-tab active" id="tabGames"      onclick="switchTab('games')">Games</button>
       <button class="top-tab"        id="tabPublishers" onclick="switchTab('publishers')">Contracts</button>
+      <div class="sw-chip" id="swChip" hidden><button type="button" class="sw-chip-open" id="swChipOpen" onclick="swChipOpen()" title="Open the session"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M10 2h4"/></svg><span id="swChipTime">0:00</span><span class="sw-chip-name" id="swChipName"></span></button><button type="button" class="sw-chip-stop" onclick="swChipStop()" title="Stop the timer" aria-label="Stop the timer"><svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><rect width="10" height="10" rx="2" fill="currentColor"/></svg></button></div>
     </div>
 
-    <div class="sw-chip" id="swChip" hidden><button type="button" class="sw-chip-open" id="swChipOpen" onclick="swChipOpen()" title="Open the session"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M10 2h4"/></svg><span id="swChipTime">0:00</span><span class="sw-chip-name" id="swChipName"></span></button><button type="button" class="sw-chip-stop" onclick="swChipStop()" title="Stop the timer" aria-label="Stop the timer"><svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><rect width="10" height="10" rx="2" fill="currentColor"/></svg></button></div>
     <div class="account-menu-wrap">
       <button class="top-btn top-menu-btn" id="accountBtn" onclick="toggleAccountMenu()" title="Menu">
         <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">

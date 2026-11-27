@@ -7054,7 +7054,7 @@ function addObsPair() {
         '<div class="obs-obs-col">' +
           '<div class="obs-reorder"><span class="obs-drag" title="Drag to reorder" onpointerdown="obsDragStart(event,' + idx + ')">' +
             '<svg width="10" height="16" viewBox="0 0 10 16" aria-hidden="true" fill="currentColor"><circle cx="2.5" cy="3" r="1.4"/><circle cx="7.5" cy="3" r="1.4"/><circle cx="2.5" cy="8" r="1.4"/><circle cx="7.5" cy="8" r="1.4"/><circle cx="2.5" cy="13" r="1.4"/><circle cx="7.5" cy="13" r="1.4"/></svg></span>' +
-            '<button type="button" class="obs-ins" title="Insert a row below (' + (_isMac ? '⌘⌥=' : 'Ctrl+Alt+=') + ')" aria-label="Insert a row below" onclick="insertObsPairAfter(' + idx + ')">+</button></div>' +
+            '<button type="button" class="obs-ins" title="Insert a row below (' + (_isMac ? '⌘ ⌥ =' : 'Ctrl Alt =') + ')" aria-label="Insert a row below" onclick="insertObsPairAfter(' + idx + ')">+</button></div>' +
           '<div class="obs-ta-wrap">' +
             '<div contenteditable="true" class="field-textarea obs-editable" id="sObs-' + idx + '"' +
               ' data-ph="What happened…" data-empty="1"' +
@@ -7171,8 +7171,8 @@ function insertObsPairAfter(idx) {
 // The shortcut hint under the notes: the Mac keys on a Mac, the Windows keys elsewhere
 (function() {
   var h = document.getElementById('obsKbdHint'); if (!h) return;
-  h.innerHTML = _isMac ? '⌘ + Arrow — move between fields &nbsp;·&nbsp; ⌘ ⌥ = — insert a row &nbsp;·&nbsp; ⌘ + Enter — save'
-                       : 'Ctrl + Arrow — move between fields &nbsp;·&nbsp; Ctrl + Alt + = — insert a row &nbsp;·&nbsp; Ctrl + Enter — save';
+  h.innerHTML = _isMac ? '⌘ Arrow — move between fields &nbsp;·&nbsp; ⌘ ⌥ = — insert a row &nbsp;·&nbsp; ⌘ Enter — save'
+                       : 'Ctrl Arrow — move between fields &nbsp;·&nbsp; Ctrl Alt = — insert a row &nbsp;·&nbsp; Ctrl Enter — save';
 })();
 document.addEventListener('keydown', function(e) {
   if (!(e.code === 'Equal' || e.key === '=' || e.key === '≠') || !e.altKey || !(_isMac ? e.metaKey : e.ctrlKey)) return;

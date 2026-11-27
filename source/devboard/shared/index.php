@@ -1001,7 +1001,7 @@ input[type="date"].field-input { -webkit-appearance:none; appearance:none; min-h
     </div>
 
     <div class="dialog-err" id="sessionErr"></div>
-    <span class="obs-kbd-hint"><script>document.write(/Mac|iP(hone|ad|od)/.test(navigator.platform || navigator.userAgent || '') ? '⌘ + Arrow — move between fields &nbsp;·&nbsp; ⌘ + Enter — save' : 'Ctrl + Arrow — move between fields &nbsp;·&nbsp; Ctrl + Enter — save');</script></span>
+    <span class="obs-kbd-hint"><script>document.write(/Mac|iP(hone|ad|od)/.test(navigator.platform || navigator.userAgent || '') ? '⌘ Arrow — move between fields &nbsp;·&nbsp; ⌘ Enter — save' : 'Ctrl Arrow — move between fields &nbsp;·&nbsp; Ctrl Enter — save');</script></span>
     <div class="dialog-actions">
       <button class="btn-delete" id="deleteSessionBtn" style="display:none" onclick="deleteSession()">Delete</button>
       <button class="btn-cancel" onclick="closeSessionDialog()">Cancel</button>

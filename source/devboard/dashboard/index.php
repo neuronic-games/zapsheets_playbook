@@ -1222,7 +1222,9 @@ body.btodo-dragging, body.btodo-dragging * { cursor:grabbing !important; user-se
   .btn-cancel, .btn-primary, .btn-submit { min-height:2.75rem; }
   .rounds-btn { width:2.6rem; height:2.6rem; }
   .btn-stopwatch { height:2.6rem; padding:0 .9rem; }
-  .obs-todo-btn, .obs-del-btn, .obs-img-btn, .card-todo-btn { width:2.2rem; height:2.2rem; }
+  .obs-todo-btn, .obs-del-btn, .obs-img-btn, .obs-img-trash, .card-todo-btn { width:2.2rem; height:2.2rem; }
+  .obs-img-trash svg { width:17px; height:17px; }
+  .obs-img-trash::before { content:''; position:absolute; inset:-6px; }
   .obs-todo-btn::before, .obs-del-btn::before, .obs-img-btn::before, .card-todo-btn::before, .btodo-ic::before, .obs-drag::before { content:''; position:absolute; inset:-6px; }
   .card-todo-btn, .btodo-ic { position:relative; }
   .btodo-ic { width:2.3rem; height:2.3rem; }

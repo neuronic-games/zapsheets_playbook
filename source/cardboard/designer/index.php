@@ -592,8 +592,9 @@ img.el-img { -webkit-user-drag:none; user-select:none; }
 #view-print .print-info { align-self:flex-start; margin-top:.2rem; line-height:1.45; }
 #view-print .print-go { margin-left:0; width:100%; }
 #view-print .pages { min-width:0; }
-/* A phone held upright: no side panels in Layout; the card fills the screen and swipes from card to card */
-@media (max-width:760px) and (orientation:portrait) {
+/* Too narrow for the side panels beside the card (a phone, an iPad held upright): no panels in Layout — never stacked
+   above or below; the card fills the screen and swipes from card to card */
+@media (max-width:900px) {
   #view-design .panel-left, #view-design .panel-right { display:none; }
   #view-design .toolbar { overflow-x:auto; flex-wrap:nowrap; }
   #view-design .canvas-wrap { touch-action:pan-y; }
@@ -915,11 +916,6 @@ table.grid.grid-preview { pointer-events:none; opacity:.7; }   /* the cards, sho
 .spin { width:20px; height:20px; border:2.5px solid #d6d9e6; border-top-color:#4b3fa8; border-radius:50%; animation:spin .8s linear infinite; }
 @keyframes spin { to { transform:rotate(360deg); } }
 
-@media (max-width:900px) {
-  #view-design { flex-direction:column; overflow:auto; }
-  .panel-left, .panel-right { width:auto; border:none; border-bottom:1px solid #e1e4ee; }
-  .stage { min-height:70vh; }
-}
 @media (max-width:560px) {
   .top-bar { padding:.5rem 1rem; }
   .top-bar-inner { flex-wrap:wrap; gap:.4rem; padding-bottom:.4rem; }

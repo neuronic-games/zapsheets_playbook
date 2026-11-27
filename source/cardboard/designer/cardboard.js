@@ -1523,8 +1523,8 @@ function fitZoom() {
   zoom = clamp(Math.floor(z * 4) / 4, .5, 4) || 1; render();
 }
 window.addEventListener('resize', function() { if (_activeTab === 'design') fitZoom(); });
-// A phone held upright: the side panels are hidden and the card is for looking — swipe left or right for the next or previous card
-var _phoneMQ = window.matchMedia ? matchMedia('(max-width:760px) and (orientation:portrait)') : null;
+// Too narrow for the side panels (a phone, an iPad held upright): they're hidden and the card is for looking — swipe left or right for the next or previous card
+var _phoneMQ = window.matchMedia ? matchMedia('(max-width:900px)') : null;   // the side panels don't fit beside the card
 function phonePortrait() { return !!(_phoneMQ && _phoneMQ.matches); }
 if (_phoneMQ) { var _pmq = function() { if (phonePortrait()) { selId = null; multi = []; } if (_activeTab === 'design') { fitZoom(); renderAttrs(); } }; if (_phoneMQ.addEventListener) _phoneMQ.addEventListener('change', _pmq); else if (_phoneMQ.addListener) _phoneMQ.addListener(_pmq); }
 (function() {
@@ -1920,7 +1920,7 @@ function setRowCell(e, value, fmt) {   // kept in this browser until Save
 }
 // Move / resize elements on the card
 $('cardHolder').addEventListener('pointerdown', function(ev) {
-  if (phonePortrait()) return;   // a phone held upright only looks through the cards (swipe left / right)
+  if (phonePortrait()) return;   // too narrow for the panels (phone, iPad upright): only look through the cards (swipe left / right)
   if (ev.target.closest('.img-btn') || ev.target.closest('.el.editing')) return;
   var elDom = ev.target.closest('.el'); if (!elDom || ev.button > 0) return;
   var e = elById(elDom.dataset.id); if (!e) return;

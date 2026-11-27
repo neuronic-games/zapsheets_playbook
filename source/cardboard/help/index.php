@@ -299,7 +299,7 @@ table.keys tr.h td { background:#f6f5fd; font-family:'DINBlack',sans-serif; font
     <li><b>Left panel</b> — the <b>Deck</b> list, then everything you can put on a card: <b>Fixed</b> (Text and Image — the same on every card), <b>Card</b> fields, Shapes and Generated values. Fold a section by clicking its heading.</li>
     <li><b>Middle</b> — the card, with the card navigator, zoom (<b>−</b>, <b>+</b>, <b>Fit</b>) and undo/redo above it. The round button at its top left flips to the <a href="cardboard/help#backs">back</a>.</li>
     <li><b>Right panel</b> — the settings of whatever is selected; with nothing selected, the card's size, background, corners and border. The layers button at its top opens <a href="cardboard/help#layers">Layers</a>.</li>
-    <li><b>On a phone held upright</b>, Layout shows just the card: the side panels are hidden, and you swipe left or right for the next or previous card. Turn the phone sideways (or use a bigger screen) to edit.</li>
+    <li><b>On a phone or an iPad held upright</b> (when the side panels don’t fit beside the card), Layout shows just the card: the panels are hidden, and you swipe left or right for the next or previous card. Turn it sideways (or use a bigger screen) to edit.</li>
   </ul>
 </section>
 

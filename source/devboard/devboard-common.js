@@ -152,7 +152,10 @@ function copySessionNotes(key, btn) {
     '.session-block.open > .session-header:has(.sess-copy-btn) .session-count{visibility:hidden}' +
     '.sess-copy-btn{font-family:DINBlack,sans-serif;font-size:.62rem;text-transform:uppercase;letter-spacing:.07em;display:inline-flex;align-items:center;gap:.3rem;' +
     'background:transparent;color:#1a5f7a;border:1.5px solid #1a5f7a;border-radius:6px;padding:.25rem .6rem;cursor:pointer;transition:background .15s,color .15s}' +
-    '.sess-copy-btn:hover{background:#1a5f7a;color:#fff}.sess-copy-btn.done{background:#2e7a52;border-color:#2e7a52;color:#fff}';
+    '.sess-copy-btn:hover{background:#1a5f7a;color:#fff}.sess-copy-btn.done{background:#2e7a52;border-color:#2e7a52;color:#fff}' +
+    // Phones: Copy on a second row of the session's title bar (not over the date and length)
+    '@media (max-width:560px){.session-header .sess-copy-btn{position:static;transform:none;margin-top:.45rem}' +
+    '.session-block.open > .session-header:has(.sess-copy-btn) .session-count{visibility:visible}}';
   (document.head || document.documentElement).appendChild(st);
 })();
 

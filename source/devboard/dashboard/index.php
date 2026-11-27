@@ -670,7 +670,12 @@ body { margin:0; background:#f0f4f8; font-family:'DINRegular',Arial,sans-serif; 
 .tm-summary-con.none { color:#aaa; font-style:italic; font-family:'DINRegular',sans-serif; }
 .stat-active   { box-shadow:0 0 0 2.5px #fff, 0 0 0 4.5px rgba(0,0,0,.25); }
 .subtitle-right { margin-left:auto; display:flex; align-items:stretch; gap:.45rem; flex-wrap:wrap; }
-@media (max-width:560px) { .subtitle-right { margin-left:0; width:100%; } }
+@media (max-width:560px) {
+  .subtitle-right { margin-left:0; width:100%; flex-wrap:nowrap; gap:.35rem; }   /* the card's buttons on one row */
+  .subtitle-right .subtitle-btn { padding-left:.5rem; padding-right:.5rem; letter-spacing:.04em; flex:0 1 auto; min-width:0; }
+  .subtitle-right .subtitle-btn .sb-txt { display:none; }   /* Share: just its icon */
+  .subtitle-right .subtitle-btn-primary { flex:1 1 auto; }
+}
 .subtitle-btn {
   font-family:'DINBlack',sans-serif; font-size:.7rem;
   text-transform:uppercase; letter-spacing:.07em;
@@ -4616,9 +4621,9 @@ function renderBody(gameName, rows) {
   if (nReport) html += '<div class="' + chipClass('Reporting', 'stat-reporting') + '" onclick="filterSessions(\'' + gnJ + '\',\'Reporting\')">' + nReport + ' <span>' + (nReport === 1 ? 'Report'    : 'Reports')    + '</span></div>';
   if (!nPlay && !nMeet && !nIdea && !nEdit && !nReport) html += '<div class="card-stat stat-playtest">0 <span>Sessions</span></div>';
   html += '<div class="subtitle-right">';
-  html += '<button class="subtitle-btn" onclick="shareGame(\'' + gnJ + '\')">' +
+  html += '<button class="subtitle-btn" onclick="shareGame(\'' + gnJ + '\')" title="Share" aria-label="Share">' +
     '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>' +
-    'Share</button>';
+    '<span class="sb-txt">Share</span></button>';
   html += '<button class="subtitle-btn" onclick="openEditGame(\'' + gnJ + '\')">Edit</button>';
   html += '<button class="subtitle-btn subtitle-btn-primary" onclick="openSessionDialog(\'' + gnJ + '\')">+ Session</button>';
   html += '<button class="subtitle-btn" onclick="openDashTMDialog(\'' + gnJ + '\')">+ T&amp;M</button>';

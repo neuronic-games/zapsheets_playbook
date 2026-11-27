@@ -26,6 +26,7 @@ Last updated: 2026-11-26.
   - `js/gb-queue.js` (now **v=3**): dashboard/index.php, devboard/dashboard/index.php
   - `js/gb-acctdlg.js` (v=2) is loaded by gb-account.js, cardboard.js and gameboard/index.php
   - `js/gb-uninvited.js` (v=1) is loaded on demand by gb-account.js and CardBoard
+  - `js/gb-feedback.js` (v=1): the menu's **Feedback** in every app (Db owner + shared, Pb, Bb ×2, Cb designer + Designs page, GameBoard home). It posts to `push/feedback.php`, which saves the note the NoteBoard way (`gsubmitnote.py`) in the Admin sheet's `[App] notes` tab and lists the app in the Admin sheet's NoteBoard (`/{admin sheet id}/noteboard`). 10 notes an hour per IP.
 - **Writing style** in the apps: plain words, short sentences, no jargon (the person is the user).
 - **Help pages** (`source/{app}/help/index.php`) are kept in step with features; screenshots live in
   `images/help/{app}/`.

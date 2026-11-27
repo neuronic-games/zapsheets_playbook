@@ -277,6 +277,14 @@ body { margin:0; background:#f0f4f8; font-family:'DINRegular',Arial,sans-serif; 
   position:sticky; top:0; z-index:100;
 }
 .top-bar-inner { max-width:860px; margin:0 auto; display:flex; align-items:center; gap:.75rem; }
+/* A session timer that's running while its dialog is closed: in the title bar, with a stop button */
+.sw-chip { display:flex; align-items:center; flex-shrink:0; background:#e67e22; border-radius:999px; box-shadow:0 2px 8px rgba(0,0,0,.18); overflow:hidden; }
+.sw-chip[hidden] { display:none; }
+.sw-chip-open { display:flex; align-items:center; gap:.4rem; background:none; border:none; color:#fff; cursor:pointer; padding:.35rem .4rem .35rem .7rem; font-family:'DINBlack',sans-serif; font-size:.8rem; letter-spacing:.04em; max-width:15rem; }
+.sw-chip-name { font-family:'DINRegular',sans-serif; font-size:.72rem; opacity:.9; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:9rem; }
+.sw-chip-stop { display:flex; align-items:center; justify-content:center; width:1.9rem; height:1.9rem; margin-right:.15rem; border:none; border-radius:50%; background:rgba(255,255,255,.22); color:#fff; cursor:pointer; }
+.sw-chip-stop:hover { background:rgba(255,255,255,.38); }
+@media (max-width:560px) { .sw-chip-name { display:none; } }
 .top-bar-left  { flex:1; min-width:0; display:flex; align-items:center; gap:.65rem; }
 .top-bar h1    { font-family:'DINBlack',sans-serif; font-size:1rem; margin:0; letter-spacing:.03em; cursor:pointer; }
 .top-bar h1:hover { opacity:.8; }
@@ -832,6 +840,7 @@ body { margin:0; background:#f0f4f8; font-family:'DINRegular',Arial,sans-serif; 
   touch-action:pan-y; -webkit-overflow-scrolling:touch;
 }
 .session-dialog h2 { font-family:'DINBlack',sans-serif; font-size:.95rem; text-transform:uppercase; letter-spacing:.07em; color:#1a5f7a; margin:0; display:flex; align-items:center; gap:.5rem; flex-wrap:wrap; }
+.session-dialog > h2 { position:sticky; top:0; z-index:6; background:#fff; margin:-1.5rem -1rem 0; padding:1.5rem 1rem .7rem; border-radius:12px 12px 0 0; box-shadow:0 1px 0 #eef1f5; }   /* the name, rounds and timer stay in view */
 .session-dialog h2 > span:not(.sw-display) { color:#1a1a2e; }
 .session-dialog-title { flex:1; min-width:0; }
 .sw-display { margin-left:auto; font-family:'DINBlack',sans-serif; font-size:.85rem; color:#e67e22; letter-spacing:.06em; display:none; }
@@ -1006,6 +1015,7 @@ select.field-input { height:2.45rem; -webkit-appearance:none; appearance:none; b
 .obs-pair.obs-dragging .obs-drag { cursor:grabbing; }
 body.obs-drag-on, body.obs-drag-on * { cursor:grabbing !important; user-select:none !important; -webkit-user-select:none !important; }
 .obs-del-btn { position:absolute; bottom:.3rem; right:.3rem; width:1.55rem; height:1.55rem; background:rgba(255,255,255,.88); border:1px solid #d0d8e4; border-radius:5px; cursor:pointer; color:#a0a8b4; display:flex; align-items:center; justify-content:center; z-index:2; padding:0; transition:color .15s,background .15s,border-color .15s; }
+.obs-pair.obs-undone .obs-pair-inputs { box-shadow:0 0 0 3px rgba(26,95,122,.25); transition:box-shadow .3s; }
 .obs-del-btn:hover { color:#c0392b; border-color:#e8b4ae; background:#fff5f4; }
 .obs-pair:last-child .obs-del-btn { display:none; }
 .obs-pair:not(:last-child) .obs-pair-inputs { min-height:3.9rem; }   /* room for the light bulb above the trash */
@@ -1218,6 +1228,7 @@ body.btodo-dragging, body.btodo-dragging * { cursor:grabbing !important; user-se
       <button class="top-tab"        id="tabPublishers" onclick="switchTab('publishers')">Contracts</button>
     </div>
 
+    <div class="sw-chip" id="swChip" hidden><button type="button" class="sw-chip-open" id="swChipOpen" onclick="swChipOpen()" title="Open the session"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M10 2h4"/></svg><span id="swChipTime">0:00</span><span class="sw-chip-name" id="swChipName"></span></button><button type="button" class="sw-chip-stop" onclick="swChipStop()" title="Stop the timer" aria-label="Stop the timer"><svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><rect width="10" height="10" rx="2" fill="currentColor"/></svg></button></div>
     <div class="account-menu-wrap">
       <button class="top-btn top-menu-btn" id="accountBtn" onclick="toggleAccountMenu()" title="Menu">
         <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
@@ -6262,7 +6273,7 @@ function isSessionDirty() {
 }
 
 function openSessionDialog(gameName) {
-  _editMode = false;
+  _editMode = false; _obsUndo = [];
   _sessionGame = gameName;
   document.getElementById('sessionDialogAction').textContent = '+ Session';
   document.getElementById('sessionGameTitle').textContent    = gameName;
@@ -6291,6 +6302,7 @@ function openSessionDialog(gameName) {
   document.body.classList.add('session-dialog-open');
   document.getElementById('sessionOverlay').classList.add('open');
   _editSnapshot = getSessionSnapshot();   // a new session starts clean
+  setTimeout(_swChipRender, 0);
   setTimeout(function() {
     var firstObs = document.getElementById('sObs-0');
     if (firstObs) firstObs.focus();
@@ -6302,7 +6314,7 @@ function openEditSessionDialog(gameName, idx) {
   var session = cache && cache[idx];
   if (!session) return;
 
-  _editMode      = true;
+  _editMode      = true; _obsUndo = [];
   _editOrigDate  = session.date;
   _sessionGame   = gameName;
 
@@ -6401,6 +6413,58 @@ function _friendlySaveError(e) {
 }
 
 // Key identifying a session's timer: a game's new (unsaved) session, or a saved session
+// ── The running timer in the title bar (when its session dialog is closed) ──
+// Timers are kept per session in this browser (devboard-common.js); only one may run at a time.
+function _swRunningEntry() {   // [key, saved] of the timer that's running, if any
+  var map = _swStoreRead(), k = Object.keys(map).filter(function(x) { return map[x] && map[x].startedAt; })[0];
+  return k ? [k, map[k]] : null;
+}
+function _swKeyLabel(k) {
+  var p = String(k).split('|');
+  if (p[0] === 'new') return p.slice(1).join('|') + ' · new session';
+  return p[1] + ' · ' + [p[3], p[4]].filter(Boolean).join(' ');
+}
+function _swChipRender() {
+  var chip = document.getElementById('swChip'); if (!chip) return;
+  var e = _swRunningEntry(), open = document.getElementById('sessionOverlay').classList.contains('open');
+  if (!e || (open && e[0] === _swKey)) { chip.hidden = true; return; }
+  var secs = (e[1].base || 0) + Math.max(0, Math.floor((Date.now() - e[1].startedAt) / 1000));
+  var h = Math.floor(secs / 3600), m = Math.floor(secs / 60) % 60, sec = secs % 60;
+  document.getElementById('swChipTime').textContent = (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(sec).padStart(2, '0');
+  document.getElementById('swChipName').textContent = _swKeyLabel(e[0]);
+  document.getElementById('swChipOpen').title = 'Open ' + _swKeyLabel(e[0]);
+  chip.hidden = false;
+}
+setInterval(_swChipRender, 1000);
+window.addEventListener('storage', function(ev) { if (ev.key === _SW_STORE) _swChipRender(); });
+function swChipStop() {
+  var e = _swRunningEntry(); if (!e) return;
+  var map = _swStoreRead(), t = map[e[0]];
+  t.base = (t.base || 0) + Math.max(0, Math.floor((Date.now() - t.startedAt) / 1000)); t.startedAt = null;
+  _swStoreWrite(map);
+  if (e[0] === _swKey) { _swLoad(_swKey, 0, 0); }   // the dialog has it loaded (closed): keep it in step
+  _swChipRender();
+  showSaveToast('Timer stopped at ' + Math.round(t.base / 60) + (Math.round(t.base / 60) === 1 ? ' minute' : ' minutes') + ' — open the session to save its length', 'success');
+}
+function swChipOpen() {
+  var e = _swRunningEntry(); if (!e) return;
+  var p = e[0].split('|');
+  if (p[0] === 'new') { openSessionDialog(p.slice(1).join('|')); return; }
+  var game = p[1], list = _sessionCache[game] || [];
+  var idx = list.findIndex(function(s) { return s.date === p[2] && (s.eventType || '') === (p[3] || '') && (s.sessionNum || '') === (p[4] || ''); });
+  if (idx >= 0) openEditSessionDialog(game, idx);
+  else showSaveToast('Open ' + game + '’s card to find this session');
+}
+// Only one timer at a time: starting one while another session's is running says so
+var _swToggleOrig = toggleStopwatch;
+toggleStopwatch = function() {
+  if (!_swRunning) {
+    var e = _swRunningEntry();
+    if (e && e[0] !== _swKey) { showSaveToast('Only one session timer can run at a time — stop the one for ' + _swKeyLabel(e[0]) + ' first (the timer in the title bar).'); return; }
+  }
+  _swToggleOrig(); _swChipRender();
+};
+
 function _swSessionKey(game, date, type, num) {
   return date ? ['edit', game, date, type || '', num || ''].join('|') : 'new|' + game;
 }
@@ -6412,6 +6476,7 @@ function _swDialogKey() {
 
 function closeSessionDialog() {
   document.getElementById('sessionOverlay').classList.remove('open');
+  _obsUndo = []; setTimeout(_swChipRender, 0);
   _editMode = false;
   _editSnapshot = null;
   document.body.classList.remove('session-dialog-open');
@@ -7011,13 +7076,33 @@ function _findScroller(el) {
 }
 
 // Delete a row (the trash button at its bottom right); the trailing empty row always stays
+// Moves and deletes can be undone with ⌘Z (while you're not typing in a note — the note has its own undo)
+var _obsUndo = [];
 function deleteObsPair(idx) {
   var pair = document.querySelector('#obsContainer .obs-pair[data-idx="' + idx + '"]'); if (!pair) return;
   var all = document.querySelectorAll('#obsContainer .obs-pair');
   if (pair === all[all.length - 1]) return;
+  _obsUndo.push({ el: pair, next: pair.nextSibling, img: _obsImages[idx], idx: idx });
   pair.remove(); delete _obsImages[idx];
   _syncReorderBtns();
 }
+function undoObsChange() {
+  var u = _obsUndo.pop(); if (!u) return false;
+  var c = document.getElementById('obsContainer'), all = c.querySelectorAll('.obs-pair');
+  var next = u.next && u.next.parentNode === c ? u.next : all[all.length - 1];   // where it was (else before the empty row)
+  c.insertBefore(u.el, next);
+  if (u.img !== undefined) _obsImages[u.idx] = u.img;
+  _syncReorderBtns();
+  u.el.classList.add('obs-undone'); setTimeout(function() { u.el.classList.remove('obs-undone'); }, 600);
+  return true;
+}
+document.addEventListener('keydown', function(e) {
+  if (!(e.metaKey || e.ctrlKey) || e.shiftKey || e.altKey || (e.key || '').toLowerCase() !== 'z') return;
+  if (!document.getElementById('sessionOverlay').classList.contains('open') || !_obsUndo.length) return;
+  var a = document.activeElement;
+  if (a && (a.isContentEditable || /^(INPUT|TEXTAREA)$/.test(a.tagName))) return;   // typing: the note's own undo
+  e.preventDefault(); e.stopPropagation(); undoObsChange();
+}, true);
 // Drag a row by its handle to reorder (the trailing empty row stays last). The row lifts out of the list and follows the
 // pointer; a dashed outline the size of the row shows where it will go, and the list closes up where it came from.
 function obsDragStart(ev, idx) {
@@ -7026,6 +7111,8 @@ function obsDragStart(ev, idx) {
   var all = Array.from(container.querySelectorAll('.obs-pair'));
   if (pair === all[all.length - 1]) return;
   ev.preventDefault();
+  if (document.activeElement && document.activeElement.blur) document.activeElement.blur();   // so ⌘Z afterwards undoes the move
+  var fromNext = pair.nextSibling;
   if (getComputedStyle(container).position === 'static') container.style.position = 'relative';
   var r0 = pair.getBoundingClientRect(), c0 = container.getBoundingClientRect(), grab = ev.clientY - r0.top;
   var ph = document.createElement('div'); ph.className = 'obs-drop-ph'; ph.style.height = r0.height + 'px';
@@ -7053,7 +7140,9 @@ function obsDragStart(ev, idx) {
   function up() {
     document.removeEventListener('pointermove', mv); document.removeEventListener('pointerup', up); document.removeEventListener('pointercancel', up);
     cancelAnimationFrame(raf);
+    var moved = ph.nextSibling !== fromNext && ph.nextSibling !== pair && ph.previousSibling !== pair;
     container.insertBefore(pair, ph); ph.remove();
+    if (moved) _obsUndo.push({ el: pair, next: fromNext });
     pair.classList.remove('obs-dragging'); document.body.classList.remove('obs-drag-on');
     ['position', 'left', 'top', 'width', 'margin'].forEach(function(k) { pair.style[k] = ''; });
     _syncReorderBtns();

@@ -364,6 +364,7 @@ html, body { margin:0; padding:0; background:#f2f5f8; color:#1a1a2e; min-height:
   max-height:92vh; overflow-y:auto;
 }
 .session-dialog h2 { font-family:'DINBlack',sans-serif; font-size:.95rem; text-transform:uppercase; letter-spacing:.07em; color:#1a5f7a; margin:0; display:flex; align-items:center; gap:.5rem; flex-wrap:wrap; }
+.session-dialog > h2 { position:sticky; top:0; z-index:6; background:#fff; margin:-1.5rem -1.5rem 0; padding:1.5rem 1.5rem .7rem; border-radius:12px 12px 0 0; box-shadow:0 1px 0 #eef1f5; }   /* the name, rounds and timer stay in view */
 .session-dialog h2 > span:not(.sw-display) { color:#1a1a2e; }
 .session-dialog-title { flex:1; min-width:0; }
 .session-dialog-controls { display:flex; align-items:center; gap:.6rem; margin-left:auto; flex-shrink:0; }

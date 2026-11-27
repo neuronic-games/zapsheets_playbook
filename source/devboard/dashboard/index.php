@@ -864,7 +864,7 @@ body { margin:0; background:#f0f4f8; font-family:'DINRegular',Arial,sans-serif; 
 .session-dialog > h2 { flex-wrap:wrap; row-gap:.55rem; }
 .session-dialog > h2 .sess-x { order:0; }
 .session-dialog > h2 .session-dialog-controls { order:1; margin-left:auto; flex-wrap:nowrap; }
-.session-dialog > h2 .session-dialog-title { order:2; flex:0 0 calc(100% + 2rem); margin:0 -1rem -.7rem; padding:.42rem 1rem .4rem; background:#eef5f8; border-top:1px solid #dde8ee; color:#1a5f7a; font-size:.78rem; letter-spacing:.08em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.session-dialog > h2 .session-dialog-title { order:2; flex:0 0 calc(100% + 2rem); margin:0 -1rem -.7rem; padding:.22rem 1rem .2rem; background:#eef5f8; border-top:1px solid #dde8ee; color:#1a5f7a; font-size:.64rem; line-height:1.3; letter-spacing:.09em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .session-dialog > h2 .session-dialog-title > span { color:#1a5f7a; }
 .rounds-count { font-family:'DINBlack',sans-serif; font-size:1rem; color:#1a5f7a; min-width:1.6rem; letter-spacing:.02em; display:block; text-align:center; line-height:1; text-box:trim-both cap alphabetic; }
 .rounds-label { font-family:'DINRegular',sans-serif; font-size:.72rem; color:#999; letter-spacing:.04em; text-transform:uppercase; display:block; line-height:1; margin-right:.6rem; text-box:trim-both cap alphabetic; }

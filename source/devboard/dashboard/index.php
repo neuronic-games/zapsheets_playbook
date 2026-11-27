@@ -857,9 +857,15 @@ body { margin:0; background:#f0f4f8; font-family:'DINRegular',Arial,sans-serif; 
 .rounds-btn { background:none; border:1.5px solid #d0d8e0; border-radius:5px; width:2.1rem; height:2.1rem; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; color:#999; font-family:Arial,sans-serif; font-size:1.15rem; line-height:0; transition:border-color .15s,color .15s; padding:0; user-select:none; -webkit-user-select:none; }
 .rounds-btn:hover { border-color:#aaa; color:#555; }
 @media (max-width:500px) {
-  .session-dialog-title { flex-basis:calc(100% - 3rem); width:auto; }
-  .session-dialog-controls { margin-left:0; width:100%; justify-content:center; }
+  .session-dialog-controls { gap:.4rem; }
+  .rounds-label { margin-right:.2rem; font-size:.62rem; }
 }
+/* The header: ✕ and the controls in one row, the game's name in a thin bar across below them */
+.session-dialog > h2 { flex-wrap:wrap; row-gap:.55rem; }
+.session-dialog > h2 .sess-x { order:0; }
+.session-dialog > h2 .session-dialog-controls { order:1; margin-left:auto; flex-wrap:nowrap; }
+.session-dialog > h2 .session-dialog-title { order:2; flex:0 0 calc(100% + 2rem); margin:0 -1rem -.7rem; padding:.42rem 1rem .4rem; background:#eef5f8; border-top:1px solid #dde8ee; color:#1a5f7a; font-size:.78rem; letter-spacing:.08em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.session-dialog > h2 .session-dialog-title > span { color:#1a5f7a; }
 .rounds-count { font-family:'DINBlack',sans-serif; font-size:1rem; color:#1a5f7a; min-width:1.6rem; letter-spacing:.02em; display:block; text-align:center; line-height:1; text-box:trim-both cap alphabetic; }
 .rounds-label { font-family:'DINRegular',sans-serif; font-size:.72rem; color:#999; letter-spacing:.04em; text-transform:uppercase; display:block; line-height:1; margin-right:.6rem; text-box:trim-both cap alphabetic; }
 /* Trim the DIN font's extra space above capitals so digits centre on the icon */

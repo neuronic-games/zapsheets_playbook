@@ -625,6 +625,25 @@ input[type="date"].field-input { -webkit-appearance:none; appearance:none; min-h
   80%      { transform:translateX(5px); }
 }
 .dialog-shake { animation:dialog-shake .35s ease; }
+
+/* Touch screens: every button big enough to tap (about 40–44 px), small icon buttons with a larger invisible hit area */
+@media (pointer:coarse) {
+  .top-btn { min-width:2.75rem; min-height:2.75rem; }
+  .top-tab { min-height:2.5rem; padding-left:.9rem; padding-right:.9rem; }
+  .account-menu-item { min-height:2.75rem; }
+  .subtitle-btn, .btn-card-subtitle, .btn-contract-action, .estimate-del-btn, .est-nocancel-btn, .est-confirm-btn, .pf-acct-btn, .plan-btn { min-height:2.5rem; min-width:2.5rem; }
+  .btn-cancel, .btn-primary, .btn-submit { min-height:2.75rem; }
+  .rounds-btn { width:2.6rem; height:2.6rem; }
+  .btn-stopwatch { height:2.6rem; padding:0 .9rem; }
+  .obs-todo-btn, .obs-del-btn, .obs-img-btn, .card-todo-btn { width:2.2rem; height:2.2rem; }
+  .obs-todo-btn::before, .obs-del-btn::before, .obs-img-btn::before, .card-todo-btn::before, .btodo-ic::before, .obs-drag::before { content:''; position:absolute; inset:-6px; }
+  .card-todo-btn, .btodo-ic { position:relative; }
+  .btodo-ic { width:2.3rem; height:2.3rem; }
+  .obs-drag { position:relative; width:1.7rem; height:2.4rem; }
+  .obs-sol-col .field-textarea, .obs-sol-col .obs-editable { padding-right:2.9rem; }
+  .obs-pair:not(:last-child) .obs-pair-inputs { min-height:5.4rem; }
+  .obs-table .td-todo { width:2.8rem; }
+}
 </style>
 <link rel="stylesheet" href="<?= htmlspecialchars($_base, ENT_QUOTES) ?>css/gameboard-ui.css?v=6" />
 </head>

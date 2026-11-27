@@ -283,9 +283,11 @@ body { margin:0; background:#f0f4f8; font-family:'DINRegular',Arial,sans-serif; 
 .sw-chip { position:absolute; top:calc(100% + 3px); left:50%; transform:translateX(-50%); z-index:120; display:flex; align-items:center; white-space:nowrap; background:#e67e22; border-radius:0 0 12px 12px; box-shadow:0 6px 16px rgba(0,0,0,.25); overflow:hidden; animation:swDrop .2s ease-out; }
 @keyframes swDrop { from { transform:translate(-50%,-8px); opacity:0; } }
 .sw-chip[hidden] { display:none; }
-.sw-chip-open { display:flex; align-items:center; gap:.35rem; background:none; border:none; color:#fff; cursor:pointer; padding:.22rem .3rem .25rem .6rem; font-family:'DINBlack',sans-serif; font-size:.72rem; letter-spacing:.04em; }
+.sw-chip-open { display:flex; align-items:baseline; line-height:1; gap:.35rem; background:none; border:none; color:#fff; cursor:pointer; padding:.22rem .3rem .25rem .6rem; font-family:'DINBlack',sans-serif; font-size:.72rem; letter-spacing:.04em; }
 .sw-chip-name { font-family:'DINRegular',sans-serif; font-size:.68rem; opacity:.9; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:10rem; }
 .sw-chip-stop { display:flex; align-items:center; justify-content:center; width:1.45rem; height:1.45rem; margin-right:.2rem; border:none; border-radius:50%; background:rgba(255,255,255,.22); color:#fff; cursor:pointer; }
+.sw-chip-open svg { align-self:center; position:relative; top:-1px; }
+.sw-chip-open > span { line-height:1; }
 .sw-chip-stop:hover { background:rgba(255,255,255,.38); }
 @media (max-width:560px) { .sw-chip-name { display:none; } }
 .top-bar-left  { flex:1; min-width:0; display:flex; align-items:center; gap:.65rem; }

@@ -1030,6 +1030,9 @@ select.field-input { height:2.45rem; -webkit-appearance:none; appearance:none; b
 .obs-pair:last-child .obs-reorder { visibility:hidden; }
 .obs-drag { display:flex; align-items:center; justify-content:center; width:1.1rem; height:1.7rem; margin-top:.1rem; color:#b6bfcc; cursor:grab; border-radius:4px; touch-action:none; user-select:none; }
 .obs-drag:hover { color:#1a5f7a; background:#f0f7fa; }
+.obs-ins { display:flex; align-items:center; justify-content:center; width:1.15rem; height:1.15rem; margin:.3rem auto 0; padding:0; border:1px solid #d0d8e4; border-radius:50%; background:#fff; color:#9aa6b4; font-family:Arial,sans-serif; font-size:.85rem; line-height:1; cursor:pointer; }
+.obs-ins:hover { color:#fff; background:#1a5f7a; border-color:#1a5f7a; }
+@media (pointer:coarse) { .obs-ins { width:1.9rem; height:1.9rem; font-size:1.1rem; } }
 .obs-drop-ph { border:2px dashed #1a5f7a; border-radius:8px; background:rgba(26,95,122,.06); margin-bottom:.75rem; }
 .obs-pair.obs-dragging { z-index:20; opacity:.95; pointer-events:none; box-shadow:0 12px 28px rgba(15,23,42,.18); border-radius:8px; background:#fff; }
 .obs-pair.obs-dragging .obs-drag { cursor:grabbing; }
@@ -7050,7 +7053,8 @@ function addObsPair() {
       '<div class="obs-pair-inputs">' +
         '<div class="obs-obs-col">' +
           '<div class="obs-reorder"><span class="obs-drag" title="Drag to reorder" onpointerdown="obsDragStart(event,' + idx + ')">' +
-            '<svg width="10" height="16" viewBox="0 0 10 16" aria-hidden="true" fill="currentColor"><circle cx="2.5" cy="3" r="1.4"/><circle cx="7.5" cy="3" r="1.4"/><circle cx="2.5" cy="8" r="1.4"/><circle cx="7.5" cy="8" r="1.4"/><circle cx="2.5" cy="13" r="1.4"/><circle cx="7.5" cy="13" r="1.4"/></svg></span></div>' +
+            '<svg width="10" height="16" viewBox="0 0 10 16" aria-hidden="true" fill="currentColor"><circle cx="2.5" cy="3" r="1.4"/><circle cx="7.5" cy="3" r="1.4"/><circle cx="2.5" cy="8" r="1.4"/><circle cx="7.5" cy="8" r="1.4"/><circle cx="2.5" cy="13" r="1.4"/><circle cx="7.5" cy="13" r="1.4"/></svg></span>' +
+            '<button type="button" class="obs-ins" title="Insert a row below (' + (_isMac ? '⌘⌥=' : 'Ctrl+Alt+=') + ')" aria-label="Insert a row below" onclick="insertObsPairAfter(' + idx + ')">+</button></div>' +
           '<div class="obs-ta-wrap">' +
             '<div contenteditable="true" class="field-textarea obs-editable" id="sObs-' + idx + '"' +
               ' data-ph="What happened…" data-empty="1"' +
@@ -7154,6 +7158,23 @@ function _findScroller(el) {
   }
   return document.documentElement;
 }
+
+// Insert an empty row below a row (the + under its drag handle, or ⌘⌥= / Ctrl+Alt+= in one of its cells)
+var _isMac = /Mac|iP(hone|ad|od)/.test(navigator.platform || navigator.userAgent || '');
+function insertObsPairAfter(idx) {
+  var c = document.getElementById('obsContainer'), at = c.querySelector('.obs-pair[data-idx="' + idx + '"]'); if (!at) return;
+  var n = addObsPair(), el = c.querySelector('.obs-pair[data-idx="' + n + '"]');
+  c.insertBefore(el, at.nextSibling);
+  _syncReorderBtns();
+  setTimeout(function() { var o = document.getElementById('sObs-' + n); if (o) o.focus(); }, 0);
+}
+document.addEventListener('keydown', function(e) {
+  if (!(e.code === 'Equal' || e.key === '=' || e.key === '≠') || !e.altKey || !(_isMac ? e.metaKey : e.ctrlKey)) return;
+  var pair = document.activeElement && document.activeElement.closest && document.activeElement.closest('#obsContainer .obs-pair');
+  if (!pair) return;
+  e.preventDefault(); e.stopPropagation();
+  insertObsPairAfter(parseInt(pair.dataset.idx, 10));
+}, true);
 
 // Delete a row (the trash button at its bottom right); the trailing empty row always stays
 // Moves and deletes can be undone with ⌘Z (while you're not typing in a note — the note has its own undo)

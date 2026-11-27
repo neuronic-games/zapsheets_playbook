@@ -280,16 +280,14 @@ body { margin:0; background:#f0f4f8; font-family:'DINRegular',Arial,sans-serif; 
 /* A session timer that's running while its dialog is closed: in the title bar, with a stop button */
 .top-tab-btns { position:relative; }
 /* …a small drawer hanging from the main tabs */
-.sw-chip { position:absolute; top:calc(100% + 3px); left:50%; transform:translateX(-50%); z-index:120; display:flex; align-items:center; white-space:nowrap; background:#e67e22; border-radius:0 0 12px 12px; box-shadow:0 6px 16px rgba(0,0,0,.25); overflow:hidden; animation:swDrop .2s ease-out; }
+.sw-chip { position:absolute; top:calc(100% + 3px); left:50%; transform:translateX(-50%); max-width:100%; z-index:120; display:flex; align-items:center; white-space:nowrap; background:#e67e22; border-radius:0 0 12px 12px; box-shadow:0 6px 16px rgba(0,0,0,.25); overflow:hidden; animation:swDrop .2s ease-out; }
 @keyframes swDrop { from { transform:translate(-50%,-8px); opacity:0; } }
 .sw-chip[hidden] { display:none; }
-.sw-chip-open { display:flex; align-items:baseline; line-height:1; gap:.35rem; background:none; border:none; color:#fff; cursor:pointer; padding:.22rem .3rem .25rem .6rem; font-family:'DINBlack',sans-serif; font-size:.72rem; letter-spacing:.04em; }
+.sw-chip-open { display:flex; align-items:baseline; line-height:1; gap:.35rem; background:none; border:none; color:#fff; cursor:pointer; padding:.32rem .75rem .36rem .65rem; font-family:'DINBlack',sans-serif; font-size:.72rem; letter-spacing:.04em; }
 .sw-chip-name { font-family:'DINRegular',sans-serif; font-size:.68rem; opacity:.9; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:10rem; }
-.sw-chip-stop { display:flex; align-items:center; justify-content:center; width:1.45rem; height:1.45rem; margin-right:.2rem; border:none; border-radius:50%; background:rgba(255,255,255,.22); color:#fff; cursor:pointer; }
 .sw-chip-open svg { align-self:center; position:relative; top:-1px; }
 .sw-chip-open > span { line-height:1; }
-.sw-chip-stop:hover { background:rgba(255,255,255,.38); }
-@media (max-width:560px) { .sw-chip-name { display:none; } }
+@media (max-width:560px) { .sw-chip { max-width:100%; } .sw-chip-open { min-width:0; } .sw-chip-name { max-width:none; flex:1; min-width:0; } }
 .top-bar-left  { flex:1; min-width:0; display:flex; align-items:center; gap:.65rem; }
 .top-bar h1    { font-family:'DINBlack',sans-serif; font-size:1rem; margin:0; letter-spacing:.03em; cursor:pointer; }
 .top-bar h1:hover { opacity:.8; }
@@ -1231,7 +1229,7 @@ body.btodo-dragging, body.btodo-dragging * { cursor:grabbing !important; user-se
       <button class="top-tab"        id="tabDash"       onclick="switchTab('dash')">Summary</button>
       <button class="top-tab active" id="tabGames"      onclick="switchTab('games')">Games</button>
       <button class="top-tab"        id="tabPublishers" onclick="switchTab('publishers')">Contracts</button>
-      <div class="sw-chip" id="swChip" hidden><button type="button" class="sw-chip-open" id="swChipOpen" onclick="swChipOpen()" title="Open the session"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M10 2h4"/></svg><span id="swChipTime">0:00</span><span class="sw-chip-name" id="swChipName"></span></button><button type="button" class="sw-chip-stop" onclick="swChipStop()" title="Stop the timer" aria-label="Stop the timer"><svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><rect width="10" height="10" rx="2" fill="currentColor"/></svg></button></div>
+      <div class="sw-chip" id="swChip" hidden><button type="button" class="sw-chip-open" id="swChipOpen" onclick="swChipOpen()" title="Open the session to stop the timer and save"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M10 2h4"/></svg><span id="swChipTime">0:00</span><span class="sw-chip-name" id="swChipName"></span></button></div>
     </div>
 
     <div class="account-menu-wrap">
@@ -6418,7 +6416,7 @@ function _friendlySaveError(e) {
 }
 
 // Key identifying a session's timer: a game's new (unsaved) session, or a saved session
-// ── The running timer in the title bar (when its session dialog is closed) ──
+// ── The running timer: a drawer under the main tabs (when its session dialog is closed); click it to open the session ──
 // Timers are kept per session in this browser (devboard-common.js); only one may run at a time.
 function _swRunningEntry() {   // [key, saved] of the timer that's running, if any
   var map = _swStoreRead(), k = Object.keys(map).filter(function(x) { return map[x] && map[x].startedAt; })[0];
@@ -6437,20 +6435,11 @@ function _swChipRender() {
   var h = Math.floor(secs / 3600), m = Math.floor(secs / 60) % 60, sec = secs % 60;
   document.getElementById('swChipTime').textContent = (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(sec).padStart(2, '0');
   document.getElementById('swChipName').textContent = _swKeyLabel(e[0]);
-  document.getElementById('swChipOpen').title = 'Open ' + _swKeyLabel(e[0]);
+  document.getElementById('swChipOpen').title = 'Open ' + _swKeyLabel(e[0]) + ' — stop the timer and save it there';
   chip.hidden = false;
 }
 setInterval(_swChipRender, 1000);
 window.addEventListener('storage', function(ev) { if (ev.key === _SW_STORE) _swChipRender(); });
-function swChipStop() {
-  var e = _swRunningEntry(); if (!e) return;
-  var map = _swStoreRead(), t = map[e[0]];
-  t.base = (t.base || 0) + Math.max(0, Math.floor((Date.now() - t.startedAt) / 1000)); t.startedAt = null;
-  _swStoreWrite(map);
-  if (e[0] === _swKey) { _swLoad(_swKey, 0, 0); }   // the dialog has it loaded (closed): keep it in step
-  _swChipRender();
-  showSaveToast('Timer stopped at ' + Math.round(t.base / 60) + (Math.round(t.base / 60) === 1 ? ' minute' : ' minutes') + ' — open the session to save its length', 'success');
-}
 function swChipOpen() {
   var e = _swRunningEntry(); if (!e) return;
   var p = e[0].split('|');

@@ -4228,6 +4228,20 @@ function gridColWidth(name, i) {
   return _gridAutoW[key] = Math.round(Math.max(90, Math.min(320, m)));
 }
 var _gridPrefsTimer = null;
+// The pinned column of a deck: kept with the sheet's settings (saved like column widths, for everyone) and in this
+// browser too, so it stays put even before Save — or for someone who only views the sheet
+function gridPin(tab) {
+  tab = tab || (GRID && GRID.tab) || curTab;
+  var p = ((SETTINGS.grid || {})[tab] || {}).pin;
+  if (p !== undefined) return p || '';
+  try { return localStorage.getItem('cb_pin:' + SHEET_ID + ':' + tab) || ''; } catch (e) { return ''; }
+}
+function setGridPin(name) {
+  var tab = (GRID && GRID.tab) || curTab, p = gridPrefs(tab);
+  p.pin = name || '';   // '' = unpinned (kept, so an older pin in this browser doesn't come back)
+  try { if (name) localStorage.setItem('cb_pin:' + SHEET_ID + ':' + tab, name); else localStorage.removeItem('cb_pin:' + SHEET_ID + ':' + tab); } catch (e) {}
+  if (hasAccess()) markSettings();
+}
 function saveGridPrefs() {
   clearTimeout(_gridPrefsTimer);
   _gridPrefsTimer = setTimeout(function() { if (hasAccess()) markSettings(); }, 300);
@@ -4264,7 +4278,7 @@ function renderGrid() {
   cols.forEach(function(c) { imgCols[c.i] = FIELDS.indexOf(c.name) >= 0 && looksLikeImage(c.name); });
   var widths = cols.map(function(c) { return c.ghost ? 130 : gridColWidth(c.name, c.i); }), total = 42 + widths.reduce(function(a, b) { return a + b; }, 0);
   // Pinned: the columns up to the pinned one stay at the left when you scroll right (gridPrefs().pin = its name)
-  var pinName = gridPrefs().pin, pinAt = pinName ? cols.findIndex(function(c) { return !c.ghost && c.name === pinName; }) : -1, pinLeft = {}, x0 = 42;
+  var pinName = gridPin(), pinAt = pinName ? cols.findIndex(function(c) { return !c.ghost && c.name === pinName; }) : -1, pinLeft = {}, x0 = 42;
   for (var pk = 0; pk <= pinAt; pk++) { pinLeft[cols[pk].i] = x0; x0 += widths[pk]; }
   var pinCss = function(c, th) { return c.i in pinLeft ? ' style="position:sticky;left:' + pinLeft[c.i] + 'px;z-index:' + (th ? 5 : 2) + '"' : ''; };
   var pinCls = function(c) { return c.i in pinLeft ? ' pin' + (c.i === cols[pinAt].i ? ' pin-edge' : '') : ''; };
@@ -4652,15 +4666,14 @@ function openColumnMenu(th) {
   var name = GRID.header[+th.dataset.c]; if (!name) return;
   var used = layout && layout.els.concat(layout.back.els).some(function(e) { return e.field === name || (e.kind === 'text' && (e.text || '').indexOf('{' + name + '}') >= 0); });
   var m = document.createElement('div'); m.id = 'colMenu'; m.className = 'field-menu col-menu';
-  var pinned = gridPrefs().pin === name;
+  var pinned = gridPin() === name;
   m.innerHTML = '<div class="col-menu-name">' + esc(name) + '</div><button type="button" class="cm-pin"><span class="fm-ico">📌</span> ' + (pinned ? 'Unpin' : 'Pin') + '</button><button type="button" class="cm-rename"><span class="fm-ico">✎</span> Rename</button><button type="button" class="cm-hide"><span class="fm-ico">⊘</span> Hide field</button><button type="button" class="cm-del danger"><span class="fm-ico">🗑</span> Delete column</button>' +
     '<p>Hides the column here and in the Design list. It stays in the sheet' + (used ? ', and still shows on the card.' : '.') + ' “Show all” above brings it back.</p>';
   m.querySelector('.cm-hide').onclick = function() { closeColumnMenu(); setFieldHidden(name, true); toast('Hid “' + name + '”'); };
   m.querySelector('.cm-rename').onclick = function() { closeColumnMenu(); startColumnRename(+th.dataset.c); };
   m.querySelector('.cm-pin').onclick = function() {   // this column and the ones before it stay at the left when you scroll right
     closeColumnMenu();
-    var p = gridPrefs(); if (pinned) delete p.pin; else p.pin = name;
-    saveGridPrefs(); renderGrid();
+    setGridPin(pinned ? '' : name); renderGrid();
     toast(pinned ? 'Unpinned' : 'Pinned “' + name + '” and the columns before it');
   };
   m.querySelector('.cm-del').onclick = function() { closeColumnMenu(); deleteGridColumn(name); };

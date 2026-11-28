@@ -1770,11 +1770,7 @@ function submitSession() {
     if (obs || sol) obsPairs.push({ obs:obs, sol:sol });
   });
 
-  if (!obsPairs.length) {
-    err.textContent = 'At least one observation is required.';
-    err.style.display = 'block';
-    return;
-  }
+  // (A session can be saved without notes or testers — just its date, type, place and length.)
 
   btn.disabled = true; btn.textContent = 'Saving…'; err.style.display = 'none';
 

@@ -6764,12 +6764,7 @@ function submitSession() {
     return;
   }
 
-  // ── Add mode: require at least one observation ───────────────────────────────
-  if (!obsPairs.length) {
-    err.textContent = 'At least one observation is required.';
-    err.style.display = 'block';
-    return;
-  }
+  // (A session can be saved without notes or testers — just its date, type, place and length.)
 
   // ── Add mode: show saving state, post rows to server, then close on success ──
   addNewPeople(testerRaws);

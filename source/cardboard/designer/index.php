@@ -651,7 +651,8 @@ img.el-img { -webkit-user-drag:none; user-select:none; }
 .tag-del:hover:not(:disabled) { background:#fff1f2; color:#c0392b; }
 .tag-row :disabled { opacity:.6; cursor:default; }
 .tag-empty { background:#fff; border:1.5px dashed #d6d1f5; border-radius:12px; padding:1.6rem; text-align:center; font-size:.86rem; color:#6b7090; line-height:1.6; }
-.tag-dlg { width:min(470px,94vw); }
+.tag-dlg { width:min(470px,94vw); display:flex; flex-direction:column; }
+.tag-dlg > .dlg-actions { margin-top:auto; padding-top:.6rem; }   /* same size on every tab and search: the buttons stay at the bottom */
 .tag-tabs { margin:.6rem 0 .2rem; }
 .icon-color { display:flex; align-items:center; gap:.5rem; margin:.7rem 0 .5rem; }
 .icon-recent { display:flex; flex-wrap:wrap; gap:4px; margin-left:.2rem; }
@@ -665,7 +666,7 @@ img.el-img { -webkit-user-drag:none; user-select:none; }
 .icon-findwrap.has .icon-clear { display:block; }
 .dlg-actions.icon-actions { justify-content:space-between; }
 .icon-actions .print-go:disabled { opacity:.45; cursor:default; }
-.icon-pv { display:flex; align-items:center; gap:.8rem; margin-top:.6rem; padding:.6rem; border:1px solid #e3e0f0; border-radius:10px; background:#faf9fd; min-height:72px; box-sizing:border-box; }
+.icon-pv { display:flex; align-items:center; gap:.8rem; margin-top:.6rem; padding:.6rem; border:1px solid #e3e0f0; border-radius:10px; background:#faf9fd; height:94px; overflow:hidden; box-sizing:border-box; flex:none; }
 .icon-pv.empty { justify-content:center; font-size:.8rem; }
 .icon-pv-img { flex:none; width:72px; height:72px; border-radius:8px; background:#fff; border:1px solid #e3e0f0; display:flex; align-items:center; justify-content:center; }
 .icon-pv-img.dark { background:#2e2763; border-color:#2e2763; }
@@ -674,7 +675,7 @@ img.el-img { -webkit-user-drag:none; user-select:none; }
 .icon-pv-txt b { font-size:.95rem; text-transform:capitalize; }
 .icon-pv-txt a { color:#5b4bd6; }
 .icon-pv .print-go { flex:none; }
-.icon-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(44px,1fr)); gap:.35rem; max-height:260px; overflow:auto; }
+.icon-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(44px,1fr)); gap:.35rem; height:260px; align-content:start; overflow:auto; }
 .icon-cell { height:44px; border:1.5px solid #e5e3f0; border-radius:8px; background:#fff; cursor:pointer; display:flex; align-items:center; justify-content:center; }
 .icon-cell img { width:24px; height:24px; }
 .icon-cell:hover { border-color:#a99cff; background:#f7f5ff; }

@@ -5480,6 +5480,10 @@ function pickTagImage(i) {
     if (fi) fi.oninput = function() { find = fi.value; more = 0; fi.parentNode.classList.toggle('has', !!find); var g = ov.querySelector('.icon-grid'); if (g) g.innerHTML = iconCells(); };
     var cin = ov.querySelector('[data-color]');
     if (cin) { cin.oninput = function() { setIconColor(cin.value); }; cin.onchange = function() { rememberColor(cin.value); }; }
+    // the Upload and Link tabs keep the Icons tab's height, so the dialog doesn't jump
+    var dl = ov.querySelector('.dlg');
+    if (tab === 'icons') requestAnimationFrame(function() { if (dl.offsetHeight) pickTagImage._h = dl.offsetHeight; });
+    else if (pickTagImage._h) dl.style.minHeight = pickTagImage._h + 'px';
     var u = ov.querySelector('[data-url]'); if (u) setTimeout(function() { u.focus(); }, 30);
     if (fi && !find) setTimeout(function() { fi.focus(); }, 30);
   }

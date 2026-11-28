@@ -26,7 +26,7 @@ Last updated: 2026-11-26.
   - `js/gb-queue.js` (now **v=3**): dashboard/index.php, devboard/dashboard/index.php
   - `js/gb-acctdlg.js` (v=3) is loaded by gb-account.js, cardboard.js and gameboard/index.php
   - `js/gb-uninvited.js` (v=1) is loaded on demand by gb-account.js and CardBoard
-  - `js/gb-releases.js` (v=1): **Releases** in the menu (`GBReleases.open(app, name)`) — the app's entries from `changelog.json`. CardBoard (Designs page + designer); Db has its own dialog.
+  - `js/gb-releases.js` (v=1): **Releases** in the menu (`GBReleases.open(app, name)`) — the app's entries from `changelog.json`. CardBoard (Designs page + designer) and BillBoard (both menus); Db and Pb have their own dialogs.
   - `js/gb-feedback.js` (v=1): the menu's **Feedback** in every app (Db owner + shared, Pb, Bb ×2, Cb designer + Designs page, GameBoard home). It posts to `push/feedback.php`, which saves the note the NoteBoard way (`gsubmitnote.py`) in the Admin sheet's `[App] notes` tab and lists the app in the Admin sheet's NoteBoard (`/{admin sheet id}/noteboard`). 10 notes an hour per IP.
 - **Version in the menus**: every app's menu ends with "DevBoard 1.5 · build 1612" (`push/gbVersion.php` →
   `gbVersionHtml($app)`, reading `version.json`). The build number and date are set on each commit by

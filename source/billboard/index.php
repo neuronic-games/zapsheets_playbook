@@ -540,6 +540,7 @@ body.bb-admin-mode .bb-add-game-card { display:flex; }
           <button class="user-menu-item" id="bbMenuPublish" onclick="bbMenuAction('publish')" style="display:none">🌐 Publish Site</button>
           <a class="user-menu-item" href="<?= h($_appRoot) ?>billboard/help" target="_blank" rel="noopener" style="display:block;text-decoration:none">Help</a>
           <button class="user-menu-item" onclick="closeBbMenu();GBFeedback.open('BillBoard')">Feedback</button>
+          <button class="user-menu-item" onclick="closeBbMenu();GBReleases.open('billboard','BillBoard')">Releases</button>
           <hr class="user-menu-divider" />
           <button class="user-menu-item" id="bbDonateBtn" onclick="bbMenuAction('donate')" style="color:#e2557a">Donate</button>
           <button class="user-menu-item" id="bbUpgradeBtn" onclick="bbMenuAction('upgrade')" style="color:#f5a623">Subscribe</button>
@@ -2700,6 +2701,7 @@ function _bbStartCheckout(type, btn, btnLabel) {
 </script>
 <?php endif; ?>
 <script src="<?= h($_appRoot) ?>js/gb-feedback.js?v=1" defer></script>
+<script src="<?= h($_appRoot) ?>js/gb-releases.js?v=1" defer></script>
 </body>
 </html>
 <?php
@@ -3551,6 +3553,7 @@ body.bb-admin-mode .bb-hero.bb-drag-over .bb-cover-btn { display: flex; }
         <button class="user-menu-item" onclick="bbMenuAction('publish')">🌐 Publish Site</button>
         <a class="user-menu-item" href="<?= h($_appRoot) ?>billboard/help" target="_blank" rel="noopener" style="display:block;text-decoration:none">Help</a>
           <button class="user-menu-item" onclick="closeBbMenu();GBFeedback.open('BillBoard')">Feedback</button>
+          <button class="user-menu-item" onclick="closeBbMenu();GBReleases.open('billboard','BillBoard')">Releases</button>
         <hr class="user-menu-divider" />
         <button class="user-menu-item" id="bbMenuSignInOut" onclick="bbMenuAction('signout')">Sign Out</button>
         <?php require_once __DIR__ . '/../../push/gbVersion.php'; echo gbVersionHtml('billboard'); ?>
@@ -6237,5 +6240,6 @@ function bbSubscribeSubmit(e) {
 </script>
 <?php endif; ?>
 <script src="<?= h($_appRoot) ?>js/gb-feedback.js?v=1" defer></script>
+<script src="<?= h($_appRoot) ?>js/gb-releases.js?v=1" defer></script>
 </body>
 </html>

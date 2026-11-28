@@ -1,6 +1,18 @@
 [
   {
     "version": "Nov 2026",
+    "apps": ["billboard"],
+    "features": [
+      "Your games online, no website needed — a catalog of all your games and a page for each one, made from your Google Sheet, with carousel hero images, price and buy links, social links and shareable public links",
+      "Edit pages in place — change the logo, banner colours, text and pictures right on the page, add reviews and game details, and Publish when you're ready",
+      "Saves like CardBoard — your changes are kept in this browser as you work and saved together, so nothing is lost if the connection drops",
+      "GameBoard account — sign in once for every app; your first week is free with every feature, and plans, codes and your profile live in one Account dialog",
+      "A cleaner look — one top bar like the other apps, a three-step Link to your sheet, link previews when you share, a Home Screen icon for phones, and a new help page",
+      "In the menu — GameBoard to go back home, Feedback straight to us, Releases, and the version you're running"
+    ]
+  },
+  {
+    "version": "Nov 2026",
     "apps": ["pitchboard"],
     "features": [
       "GameBoard account — sign in once with your GameBoard account and you're signed in to every app; your first week is free with every feature, and plans, codes and your profile live in one Account dialog",

@@ -104,7 +104,10 @@ function sessionNotesFormatted(game, s) {
   var obs = s.obs || [];
   if (obs.length) {
     h += '<table style="border-collapse:collapse;width:100%;margin-top:8px"><thead><tr><th style="' + th + ';width:50%">Observations</th><th style="' + th + '">Solutions</th></tr></thead><tbody>' +
-      obs.map(function(o) { return '<tr><td style="' + td + '">' + _sessCellHtml(o.obs) + '</td><td style="' + td + ';color:#1a5f7a">' + _sessCellHtml(o.sol) + '</td></tr>'; }).join('') +
+      obs.map(function(o) {   // an empty cell gets a space, so the pasted table keeps its box
+        var c = function(v) { var x = _sessCellHtml(v); return x.replace(/<br>/g, '').trim() ? x : '&nbsp;'; };
+        return '<tr><td style="' + td + '">' + c(o.obs) + '</td><td style="' + td + ';color:#1a5f7a">' + c(o.sol) + '</td></tr>';
+      }).join('') +
       '</tbody></table>';
     t.push('');
     obs.forEach(function(o) {

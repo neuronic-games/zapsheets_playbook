@@ -636,8 +636,8 @@ img.el-img { -webkit-user-drag:none; user-select:none; }
 .tag-row { background:#fff; border:1px solid #e5e3f0; border-radius:10px; padding:.55rem .8rem; margin-bottom:.45rem; }
 .tag-row.draft { border-color:#a99cff; box-shadow:0 0 0 3px rgba(123,108,246,.12); }
 .tag-name { font-family:ui-monospace,Menlo,monospace; font-size:.8rem; color:#4b3fa8; }
-.tag-kind { width:100%; height:2.1rem; }
-.tag-imgbtn { width:2.6rem; height:2.6rem; display:inline-flex; align-items:center; justify-content:center; padding:0; border:1.5px dashed #c9cce0; border-radius:8px; background:#faf9fd; color:#8a8fa8; cursor:pointer; vertical-align:middle; }
+.tag-kind { width:100%; }
+.tag-imgbtn { width:2.05rem; height:2.05rem; box-sizing:border-box; display:inline-flex; align-items:center; justify-content:center; padding:0; border:1.5px dashed #c9cce0; border-radius:8px; background:#faf9fd; color:#8a8fa8; cursor:pointer; vertical-align:middle; }
 .tag-imgbtn svg { width:20px; height:20px; }
 .tag-imgbtn.has { border-style:solid; border-color:#e3e0f0; background:#f4f3fa; }
 .tag-imgbtn img { width:80%; height:80%; object-fit:contain; }

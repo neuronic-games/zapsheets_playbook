@@ -107,7 +107,7 @@ def fmt_to_tfr(text, fmt):
     if tfr and tfr[0]['startIndex'] != 0: tfr.insert(0, {'startIndex': 0, 'format': {}})
     return tfr
 
-def grid_cells(wb, rng):
+def grid_cells(wb, rng, fields='formattedValue,textFormatRuns'):
     # The cells of a range with their formatting runs (one call), or None when that call fails
     try:
         from google.auth.transport.requests import Request as GoogleAuthRequest
@@ -116,7 +116,7 @@ def grid_cells(wb, rng):
         if not auth.valid: auth.refresh(GoogleAuthRequest())
         url = ('https://sheets.googleapis.com/v4/spreadsheets/' + urllib.parse.quote(wb.id, safe='') +
                '?includeGridData=true&ranges=' + urllib.parse.quote(rng, safe='') +
-               '&fields=' + urllib.parse.quote('sheets.data.rowData.values(formattedValue,textFormatRuns)', safe=''))
+               '&fields=' + urllib.parse.quote('sheets.data.rowData.values(' + fields + ')', safe=''))
         r = requests_lib.get(url, headers={'Authorization': f'Bearer {auth.token}'}, timeout=30)
         r.raise_for_status()
         return ((r.json().get('sheets') or [{}])[0].get('data') or [{}])[0].get('rowData', [])
@@ -290,7 +290,8 @@ def main():
             if tws is None: out({'ok': True, 'tags': []})
             vals = rows_of(tws); tags = []
             # Formatting inside a text tag's value (bold, italic, colour…): read with its cell
-            rd = grid_cells(wb, q(tws.title) + '!B1:B' + str(max(1, len(vals)))) or []
+            # Formatting on the whole text is kept by Sheets as the cell's own text format, not as runs: read both
+            rd = grid_cells(wb, q(tws.title) + '!B1:B' + str(max(1, len(vals))), 'formattedValue,textFormatRuns,userEnteredFormat.textFormat') or []
             seen = {}
             for i, r in enumerate(vals[1:]):
                 t = brace(r[0] if r else '')
@@ -300,6 +301,9 @@ def main():
                 seen[t.lower()] = len(tags)
                 cell = ((rd[i + 1].get('values') or [{}])[0]) if i + 1 < len(rd) else {}
                 f = cell_fmt(cell) if cell else None
+                if not f and cell and cell.get('formattedValue') and not cell.get('textFormatRuns'):
+                    tf = (cell.get('userEnteredFormat') or {}).get('textFormat') or {}
+                    f = cell_fmt({'formattedValue': cell['formattedValue'], 'textFormatRuns': [{'startIndex': 0, 'format': tf}]}) if tf else None
                 if f and f['t'] == rec['value']: rec['fmt'] = f['r']
                 tags.append(rec)
             out({'ok': True, 'tags': tags})
@@ -363,8 +367,9 @@ def main():
             try:
                 wb.batch_update({'requests': [{'updateCells': {
                     'range': {'sheetId': tws.id, 'startRowIndex': row - 1, 'endRowIndex': row, 'startColumnIndex': 1, 'endColumnIndex': 2},
-                    'rows': [{'values': [{'userEnteredValue': {'stringValue': value}, 'textFormatRuns': fmt_to_tfr(value, data['fmt'])}]}],
-                    'fields': 'userEnteredValue,textFormatRuns'}}]})
+                    'rows': [{'values': [{'userEnteredValue': {'stringValue': value}, 'textFormatRuns': fmt_to_tfr(value, data['fmt']),
+                                          'userEnteredFormat': {'textFormat': {}}}]}],   # the runs say it all: no whole-cell bold etc. left over
+                    'fields': 'userEnteredValue,textFormatRuns,userEnteredFormat.textFormat'}}]})
             except Exception:
                 pass   # the text is in; only its formatting didn't go
         out({'ok': True, 'tag': tag, 'value': value})

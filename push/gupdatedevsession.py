@@ -94,37 +94,57 @@ if len(all_values) < 2:
     print(json.dumps({"error": "Sheet has no data rows"}))
     sys.exit(1)
 
-# Find the session header row.
-# all_values[0] = sheet row 1 (header). Data rows start at all_values[1] = sheet row 2.
-# enumerate(..., start=2) maps list index i → sheet row i (1-indexed).
-header_sheet_row = None
-for i, row in enumerate(all_values[1:], start=2):
-    row_date       = clean(row[0] if len(row) > 0 else '')
-    row_event      = clean(row[1] if len(row) > 1 else '')
-    row_people     = clean(row[2] if len(row) > 2 else '')
-    if row_date == orig_date:
-        # New schema: Event = type, People = number
-        if row_event == orig_event:
-            if not orig_session_num or row_people == orig_session_num:
+def find_header(all_values, loose=False):   # loose: also a lone session on that date (last resort)
+    # Find the session header row.
+    # all_values[0] = sheet row 1 (header). Data rows start at all_values[1] = sheet row 2.
+    # enumerate(..., start=2) maps list index i → sheet row i (1-indexed).
+    header_sheet_row = None
+    for i, row in enumerate(all_values[1:], start=2):
+        row_date       = clean(row[0] if len(row) > 0 else '')
+        row_event      = clean(row[1] if len(row) > 1 else '')
+        row_people     = clean(row[2] if len(row) > 2 else '')
+        if row_date == orig_date:
+            # New schema: Event = type, People = number
+            if row_event == orig_event:
+                if not orig_session_num or row_people == orig_session_num:
+                    header_sheet_row = i
+                    break
+            # Legacy schema: Event = "Playtest 2", People = blank
+            elif orig_session_num and row_event == (orig_event + ' ' + orig_session_num):
                 header_sheet_row = i
                 break
-        # Legacy schema: Event = "Playtest 2", People = blank
-        elif orig_session_num and row_event == (orig_event + ' ' + orig_session_num):
-            header_sheet_row = i
-            break
 
+    if header_sheet_row is None and loose:
+        # Last-resort: match on date alone when there is exactly one session on that date.
+        # This handles cases where the Event or People column was stored in a different
+        # format than the lookup keys (e.g. old schema, manual edits, date-format drift).
+        date_matches = []
+        for i, row in enumerate(all_values[1:], start=2):
+            rd = clean(row[0] if len(row) > 0 else '')
+            re = clean(row[1] if len(row) > 1 else '')
+            if rd == orig_date and (rd or re):
+                date_matches.append(i)
+        if len(date_matches) == 1:
+            header_sheet_row = date_matches[0]
+
+
+    return header_sheet_row
+
+header_sheet_row = find_header(all_values)
+# A session added a moment ago is written to the sheet in the background (addDevRows): if it isn't there yet,
+# wait for it — read again every few seconds for up to half a minute
+import time
+for _try in range(10):
+    if header_sheet_row is not None: break
+    time.sleep(3)
+    try:
+        try: all_values = ws.get_all_values(value_render_option='FORMULA')
+        except TypeError: all_values = ws.get_all_values()
+    except Exception:
+        continue
+    header_sheet_row = find_header(all_values)
 if header_sheet_row is None:
-    # Last-resort: match on date alone when there is exactly one session on that date.
-    # This handles cases where the Event or People column was stored in a different
-    # format than the lookup keys (e.g. old schema, manual edits, date-format drift).
-    date_matches = []
-    for i, row in enumerate(all_values[1:], start=2):
-        rd = clean(row[0] if len(row) > 0 else '')
-        re = clean(row[1] if len(row) > 1 else '')
-        if rd == orig_date and (rd or re):
-            date_matches.append(i)
-    if len(date_matches) == 1:
-        header_sheet_row = date_matches[0]
+    header_sheet_row = find_header(all_values, True)   # still not there: the old last resort
 
 if header_sheet_row is None:
     # Still not found — collect all header rows to show in the error message

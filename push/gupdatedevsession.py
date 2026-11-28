@@ -38,6 +38,20 @@ def clean(v):
         return ''
     return str(v).strip().lstrip("'").strip()
 
+def norm_date(v):
+    """A Date cell as YYYY-MM-DD. Read with FORMULA rendering, a real date comes back as a serial number (46266);
+    typed text may be 9/1/2026 or 2026-09-01."""
+    import datetime, re as _re
+    t = clean(v)
+    if _re.fullmatch(r'\d{4,6}(\.\d+)?', t):
+        n = float(t)
+        if 20000 < n < 80000: return (datetime.date(1899, 12, 30) + datetime.timedelta(days=int(n))).isoformat()
+    m = _re.fullmatch(r'(\d{1,2})/(\d{1,2})/(\d{4})', t)
+    if m: return '%s-%02d-%02d' % (m.group(3), int(m.group(1)), int(m.group(2)))
+    m = _re.fullmatch(r'(\d{4})-(\d{1,2})-(\d{1,2})', t)
+    if m: return '%s-%02d-%02d' % (m.group(1), int(m.group(2)), int(m.group(3)))
+    return t
+
 if not os.path.exists(credFileName):
     print(json.dumps({"error": "credentials.json not found"}))
     sys.exit(1)
@@ -62,7 +76,7 @@ except Exception as e:
     print(json.dumps({"error": f"Could not decode payload: {str(e)}"}))
     sys.exit(1)
 
-orig_date        = data.get('orig_date',        '').strip()
+orig_date        = norm_date(data.get('orig_date', ''))   # the same form as the sheet's dates are read in
 orig_event       = data.get('orig_event',       '').strip()
 orig_session_num = data.get('orig_session_num', '').strip()
 new_rows         = data.get('rows', [])   # list of [date, event, people, observation, solution]
@@ -100,7 +114,7 @@ def find_header(all_values, loose=False):   # loose: also a lone session on that
     # enumerate(..., start=2) maps list index i → sheet row i (1-indexed).
     header_sheet_row = None
     for i, row in enumerate(all_values[1:], start=2):
-        row_date       = clean(row[0] if len(row) > 0 else '')
+        row_date       = norm_date(row[0] if len(row) > 0 else '')
         row_event      = clean(row[1] if len(row) > 1 else '')
         row_people     = clean(row[2] if len(row) > 2 else '')
         if row_date == orig_date:
@@ -120,7 +134,7 @@ def find_header(all_values, loose=False):   # loose: also a lone session on that
         # format than the lookup keys (e.g. old schema, manual edits, date-format drift).
         date_matches = []
         for i, row in enumerate(all_values[1:], start=2):
-            rd = clean(row[0] if len(row) > 0 else '')
+            rd = norm_date(row[0] if len(row) > 0 else '')
             re = clean(row[1] if len(row) > 1 else '')
             if rd == orig_date and (rd or re):
                 date_matches.append(i)
@@ -150,7 +164,7 @@ if header_sheet_row is None:
     # Still not found — collect all header rows to show in the error message
     candidates = []
     for row in all_values[1:]:
-        rd = clean(row[0] if len(row) > 0 else '')
+        rd = norm_date(row[0] if len(row) > 0 else '')
         if rd:
             candidates.append(f"{rd}|{clean(row[1] if len(row) > 1 else '')}|{clean(row[2] if len(row) > 2 else '')}")
     hint = ('; sheet has: ' + ', '.join(candidates[:10])) if candidates else ' (no header rows found)'

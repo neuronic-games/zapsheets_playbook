@@ -5423,11 +5423,11 @@ function pickTagImage(i) {
              ' · <a href="https://game-icons.net" target="_blank" rel="noopener">game-icons.net</a> · ' + esc(l.license) : 'CardBoard icon';
     return '<div class="icon-pv"><div class="icon-pv-img' + (isLight(color) ? ' dark' : '') + '"><img src="' + esc(iconUri(pick, color)) + '" alt="' + esc(pick) + '" data-pv></div>' +
       '<div class="icon-pv-txt"><b>' + esc(label) + '</b><span>' + by + '</span>' +
-      (l && l.license !== 'CC0' ? '<span class="muted">Credited on your print pages.</span>' : '') + '</div>' +
-      '<button type="button" class="print-go" data-useicon>Use</button></div>';
+      (l && l.license !== 'CC0' ? '<span class="muted">Credited on your print pages.</span>' : '') + '</div></div>';
   }
   function showPv() { var pv = ov.querySelector('.icon-pv'); if (pv) pv.outerHTML = iconPv();
-    ov.querySelectorAll('.icon-cell').forEach(function(b) { b.classList.toggle('on', b.dataset.icon === pick); }); }
+    ov.querySelectorAll('.icon-cell').forEach(function(b) { b.classList.toggle('on', b.dataset.icon === pick); });
+    var ub = ov.querySelector('[data-useicon]'); if (ub) ub.disabled = !pick; }
   // every icon (CardBoard's own, then all of game-icons.net), or the ones matching the search — a few hundred at a time
   function iconCells() {
     // Icon names are keywords joined by dashes ("crossed-swords"): every search word has to start one of them
@@ -5456,7 +5456,8 @@ function pickTagImage(i) {
       var rec = recentColors().filter(function(c) { return /^#[0-9a-f]{6}$/i.test(c); }), sw = (rec.length ? rec : PALETTE.slice(0, 12)).slice(0, 12);
       h += '<div class="icon-color"><span class="mini">Color</span><input type="color" value="' + esc(color.length === 7 ? color : '#2e2763') + '" data-color title="Any color">' +
         '<div class="icon-recent" title="' + (rec.length ? 'Recent colors' : 'Colors') + '">' + sw.map(function(c) { return '<button type="button" class="cp-tile' + (c.toLowerCase() === String(color).toLowerCase() ? ' on' : '') + '" style="--c:' + c + '" data-pc="' + c + '" title="' + c + '"></button>'; }).join('') + '</div></div>' +
-        '<input class="inp icon-find" data-find placeholder="Search ' + ((ICON_LIBS || []).reduce(function(a, l) { return a + l.icons.length; }, Object.keys(ICONS).length)).toLocaleString() + ' icons: sword, fire skull…" value="' + esc(find) + '">' +
+        '<div class="icon-findwrap' + (find ? ' has' : '') + '"><input class="inp icon-find" data-find placeholder="Search ' + ((ICON_LIBS || []).reduce(function(a, l) { return a + l.icons.length; }, Object.keys(ICONS).length)).toLocaleString() + ' icons: sword, fire skull…" value="' + esc(find) + '">' +
+          '<button type="button" class="icon-clear" data-clear title="Clear">×</button></div>' +
         '<div class="icon-grid' + (isLight(color) ? ' dark' : '') + '">' + iconCells() + '</div>' + iconPv();
     } else if (tab === 'upload') {
       h += '<label class="ip-drop tag-drop" data-drop>' + IMG_ICON + '<b>Drop a picture here</b><span>or click to choose a file</span>' +
@@ -5465,7 +5466,8 @@ function pickTagImage(i) {
       h += '<span class="mini" style="margin-top:.8rem">Picture link</span><input class="inp" data-url value="' + esc(parseIcon(t.value) ? '' : t.value) + '" placeholder="Dropbox, Google Drive or web link">' +
            '<p class="dlg-sub" style="margin-top:.35rem">Shown straight from the source, so changing the picture there changes your cards.</p>';
     }
-    h += '<div class="dlg-actions"><button type="button" class="attr-btn" data-close>Cancel</button>' + (tab === 'link' ? '<button type="button" class="print-go" data-use>Use link</button>' : '') + '</div></div>';
+    h += '<div class="dlg-actions icon-actions"><button type="button" class="attr-btn" data-close>Cancel</button>' +
+      (tab === 'link' ? '<button type="button" class="print-go" data-use>Use link</button>' : tab === 'icons' ? '<button type="button" class="print-go" data-useicon' + (pick ? '' : ' disabled') + '>Use</button>' : '') + '</div></div>';
     ov.innerHTML = h;
     var file = ov.querySelector('[data-file]'), drop = ov.querySelector('[data-drop]');
     if (file) file.onchange = function() { if (file.files[0]) upload(file.files[0]); };
@@ -5475,7 +5477,7 @@ function pickTagImage(i) {
       drop.addEventListener('drop', function(e) { e.preventDefault(); drop.classList.remove('over'); var f = droppedFile(e.dataTransfer); if (f) upload(f); });
     }
     var fi = ov.querySelector('[data-find]');
-    if (fi) fi.oninput = function() { find = fi.value; more = 0; var g = ov.querySelector('.icon-grid'); if (g) g.innerHTML = iconCells(); };
+    if (fi) fi.oninput = function() { find = fi.value; more = 0; fi.parentNode.classList.toggle('has', !!find); var g = ov.querySelector('.icon-grid'); if (g) g.innerHTML = iconCells(); };
     var cin = ov.querySelector('[data-color]');
     if (cin) { cin.oninput = function() { setIconColor(cin.value); }; cin.onchange = function() { rememberColor(cin.value); }; }
     var u = ov.querySelector('[data-url]'); if (u) setTimeout(function() { u.focus(); }, 30);
@@ -5508,6 +5510,7 @@ function pickTagImage(i) {
     var pc = e.target.closest('[data-pc]'); if (pc) { setIconColor(pc.dataset.pc); return; }
     if (e.target.closest('[data-more]')) { more += 480; var gg = ov.querySelector('.icon-grid'); if (gg) gg.innerHTML = iconCells(); return; }
     if (e.target.closest('[data-useicon]')) { useIcon(); return; }
+    if (e.target.closest('[data-clear]')) { var f = ov.querySelector('[data-find]'); f.value = ''; f.oninput(); f.focus(); return; }
     var ic = e.target.closest('[data-icon]'); if (ic) { pick = ic.dataset.icon; showPv(); return; }
     if (e.target.closest('[data-use]')) done(ov.querySelector('[data-url]').value.trim());
   });

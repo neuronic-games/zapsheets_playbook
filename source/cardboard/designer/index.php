@@ -658,7 +658,13 @@ img.el-img { -webkit-user-drag:none; user-select:none; }
 .icon-recent .cp-tile { width:22px; height:22px; min-width:0; aspect-ratio:auto; }
 .icon-color .mini { margin:0; }
 .icon-color input { width:2.2rem; height:1.8rem; border:1.5px solid #d6d9e6; border-radius:6px; padding:2px; background:#fff; cursor:pointer; }
-.icon-find { width:100%; box-sizing:border-box; margin:0 0 .5rem; }
+.icon-findwrap { position:relative; margin:0 0 .5rem; }
+.icon-find { width:100%; box-sizing:border-box; margin:0; padding-right:2.4rem; }
+.icon-clear { display:none; position:absolute; right:.4rem; top:50%; transform:translateY(-50%); width:26px; height:26px; border:none; border-radius:50%; background:#eceaf4; color:#6b6790; font-size:1.05rem; line-height:1; cursor:pointer; }
+.icon-clear:hover { background:#dcd8ee; color:#2e2763; }
+.icon-findwrap.has .icon-clear { display:block; }
+.dlg-actions.icon-actions { justify-content:space-between; }
+.icon-actions .print-go:disabled { opacity:.45; cursor:default; }
 .icon-pv { display:flex; align-items:center; gap:.8rem; margin-top:.6rem; padding:.6rem; border:1px solid #e3e0f0; border-radius:10px; background:#faf9fd; min-height:72px; box-sizing:border-box; }
 .icon-pv.empty { justify-content:center; font-size:.8rem; }
 .icon-pv-img { flex:none; width:72px; height:72px; border-radius:8px; background:#fff; border:1px solid #e3e0f0; display:flex; align-items:center; justify-content:center; }

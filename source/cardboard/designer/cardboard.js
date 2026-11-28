@@ -3679,6 +3679,9 @@ function renderPrint(forPdf) {   // forPdf: don't draw — answer {pw, ph, sides
                 renderCardHTML(sq, it.row, false, { card: p * per + i, row: it.ri, side: isBack ? 'back' : 'front', proxy: !!forPdf }) + '</div>';
       });
       if (!isBack) html += cropMarks(cards.length);
+      // Whose icons this page uses (game-icons.net, CC BY 3.0: the license asks for the credit)
+      var cr = creditLine(iconCredits(html.slice(side0)));
+      if (cr) html += '<div class="page-credit">' + esc(cr) + '</div>';
       html += '</div></div>';
       if (forPdf) { var hs = html.slice(side0), pi = hs.indexOf('<div class="page"'); sides.push(hs.slice(pi, hs.length - 6).replace(/transform:scale\([^)]*\)/, 'transform:none')); }
     });
@@ -3702,6 +3705,7 @@ function renderPrint(forPdf) {   // forPdf: don't draw — answer {pw, ph, sides
     return out;
   }
   if (forPdf) return { pw: pw, ph: ph, land: land, sides: sides };
+  if (!ICON_LIBS && /icon\.php\?i=/.test(html)) iconLibs().then(function(l) { if (l.length) renderPrint(); });   // names for the credit line
   pages.innerHTML = list.length ? html : '<div class="muted">No cards to print.</div>';
 }
 // Download the print pages as a PDF (the same pages, fronts and backs in order), drawn in the browser
@@ -3709,6 +3713,7 @@ var _pdfBusy = false;
 function runPrintPdf() {
   if (_pdfBusy || !layout) return;
   if (!requirePro('print', runPrintPdf)) return;
+  if (!ICON_LIBS && !runPrintPdf._libs) { runPrintPdf._libs = 1; iconLibs().then(runPrintPdf); return; }   // icon credits need the library names
   var d = renderPrint(true); if (!d || !d.sides.length) { toast('No cards to print', true); return; }
   var btn = $('pdfGo'), info = $('printInfo'), was = info.textContent, DPI = 220, ratio = DPI / 72 / PX;
   _pdfBusy = true; btn.disabled = true;
@@ -5178,8 +5183,30 @@ var ICONS = {
 function iconSvg(name, color) {
   return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="' + (color || '#2e2763') + '">' + (ICONS[name] || ICONS.star) + '</svg>';
 }
-function iconUri(name, color) { return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(iconSvg(name, color)); }
-function parseIcon(v) { var m = /^icon:([a-z]+)(?::(#[0-9a-f]{3,8}))?$/i.exec(String(v || '').trim()); return m ? { name: m[1].toLowerCase(), color: m[2] || '#2e2763' } : null; }
+// Icons: CardBoard's own (ICONS above, "bolt") or from a library — icons/{license holder}/{name}.svg from game-icons.net,
+// written "lorc/sword" and served in any colour by push/icon.php. Library icons are credited on the print sheets.
+function iconUri(name, color) {
+  if (name.indexOf('/') > 0) return APP_BASE + 'push/icon.php?i=' + encodeURIComponent(name).replace('%2F', '/') + '&c=' + String(color || '#2e2763').replace('#', '');
+  return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(iconSvg(name, color));
+}
+function parseIcon(v) { var m = /^icon:([a-z0-9\-]+(?:\/[a-z0-9\-]+)?)(?::(#[0-9a-f]{3,8}))?$/i.exec(String(v || '').trim()); return m ? { name: m[1].toLowerCase(), color: m[2] || '#2e2763' } : null; }
+// The icon libraries (loaded once, when the icon picker or a print sheet needs them)
+var ICON_LIBS = null, _iconLibsP = null;
+function iconLibs() {
+  if (ICON_LIBS) return Promise.resolve(ICON_LIBS);
+  return _iconLibsP || (_iconLibsP = fetch(APP_BASE + 'push/icon.php?list=1').then(function(r) { return r.json(); })
+    .then(function(j) { ICON_LIBS = (j && j.libs) || []; return ICON_LIBS; }).catch(function() { _iconLibsP = null; return []; }));
+}
+function iconLib(id) { return (ICON_LIBS || []).filter(function(l) { return l.id === id; })[0]; }
+// Whose icons a piece of card HTML uses: the license holders' names (CC BY ones — CC0 needs no credit)
+function iconCredits(html) {
+  var ids = {}, re = /icon\.php\?i=([a-z0-9\-]+)(?:\/|%2F)/gi, m;
+  while ((m = re.exec(html))) ids[m[1].toLowerCase()] = 1;
+  return Object.keys(ids).map(function(id) { var l = iconLib(id); return l ? (l.license === 'CC0' ? '' : l.name) : id; }).filter(Boolean).sort();
+}
+function creditLine(names) {
+  return names.length ? 'Icons by ' + (names.length > 1 ? names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1] : names[0]) + ' · game-icons.net · CC BY 3.0' : '';
+}
 function tagKey(n) { return String(n || '').trim().replace(/^[{\[]+|[}\]]+$/g, '').trim().toLowerCase(); }
 function braced(n) { n = String(n || '').trim().replace(/^[{\[]+|[}\]]+$/g, '').trim(); return n ? '[' + n + ']' : ''; }   // tag names are written [energy]
 function tagPicture(v) {   // the picture address for an image tag, or '' for a text tag
@@ -5386,6 +5413,26 @@ function uploadPicture(file) {
 function pickTagImage(i) {
   var t = tagAt(i); if (!t) return;
   var cur = parseIcon(t.value) || { name: '', color: '#2e2763' }, color = cur.color, tab = parseIcon(t.value) || !t.value ? 'icons' : 'link';
+  var lib = cur.name.indexOf('/') > 0 ? cur.name.split('/')[0] : '', find = '', more = 0;
+  if (!ICON_LIBS) iconLibs().then(function() { if (document.body.contains(ov) && tab === 'icons') body(); });
+  // the icons to show: the chosen library, or every icon whose name has the search words (up to a few hundred at a time)
+  function iconCells() {
+    // Icon names are keywords joined by dashes ("crossed-swords"): every search word has to start one of them
+    var all = [], words = find.toLowerCase().split(/[\s,\-]+/).filter(Boolean), q = words.length, LIMIT = 240 + more;
+    function hit(n) { var k = n.split('-'); return words.every(function(w) { return k.some(function(x) { return x.indexOf(w) === 0; }); }); }
+    if (q) {
+      Object.keys(ICONS).forEach(function(n) { if (!lib && hit(n)) all.push(n); });
+      (ICON_LIBS || []).forEach(function(l) { if (lib && l.id !== lib) return; l.icons.forEach(function(n) { if (hit(n)) all.push(l.id + '/' + n); }); });
+    } else if (lib && iconLib(lib)) all = iconLib(lib).icons.map(function(n) { return lib + '/' + n; });
+    else all = Object.keys(ICONS);
+    var h = all.slice(0, LIMIT).map(function(n) {
+      var label = n.split('/').pop().replace(/-/g, ' ');
+      return '<button type="button" class="icon-cell' + (cur.name === n ? ' on' : '') + '" data-icon="' + esc(n) + '" title="' + esc(label + (n.indexOf('/') > 0 ? ' — ' + (iconLib(n.split('/')[0]) || {}).name : '')) + '"><img src="' + esc(iconUri(n, color)) + '" alt="' + esc(n) + '" loading="lazy"></button>';
+    }).join('');
+    if (!all.length) h = '<p class="muted" style="grid-column:1/-1;padding:.6rem">No icons ' + (q ? 'match “' + esc(find) + '”' : 'here') + '.</p>';
+    if (all.length > LIMIT) h += '<button type="button" class="attr-btn icon-more" data-more style="grid-column:1/-1">Show more (' + (all.length - LIMIT) + ' left)</button>';
+    return h;
+  }
   var ov = document.createElement('div'); ov.className = 'overlay open ask-overlay';
   function body() {
     var h = '<div class="dlg tag-dlg"><h2 class="dlg-title">Picture for ' + esc(t.tag || 'this tag') + '</h2>' +
@@ -5394,8 +5441,11 @@ function pickTagImage(i) {
       var rec = recentColors().filter(function(c) { return /^#[0-9a-f]{6}$/i.test(c); }), sw = (rec.length ? rec : PALETTE.slice(0, 12)).slice(0, 12);
       h += '<div class="icon-color"><span class="mini">Color</span><input type="color" value="' + esc(color.length === 7 ? color : '#2e2763') + '" data-color title="Any color">' +
         '<div class="icon-recent" title="' + (rec.length ? 'Recent colors' : 'Colors') + '">' + sw.map(function(c) { return '<button type="button" class="cp-tile' + (c.toLowerCase() === String(color).toLowerCase() ? ' on' : '') + '" style="--c:' + c + '" data-pc="' + c + '" title="' + c + '"></button>'; }).join('') + '</div></div>' +
-        '<div class="icon-grid' + (isLight(color) ? ' dark' : '') + '">' +
-        Object.keys(ICONS).map(function(n) { return '<button type="button" class="icon-cell' + (cur.name === n ? ' on' : '') + '" data-icon="' + n + '" title="' + n + '"><img src="' + iconUri(n, color) + '" alt="' + n + '"></button>'; }).join('') + '</div>';
+        '<div class="icon-libbar"><select class="sel" data-lib><option value="">CardBoard basics (' + Object.keys(ICONS).length + ')</option>' +
+          (ICON_LIBS || []).map(function(l) { return '<option value="' + esc(l.id) + '"' + (lib === l.id ? ' selected' : '') + '>' + esc(l.name) + ' (' + l.icons.length + ')' + (l.license === 'CC0' ? ' · CC0' : '') + '</option>'; }).join('') +
+          '</select><input class="inp" data-find placeholder="Search by keyword: sword, fire, skull…" value="' + esc(find) + '"></div>' +
+        '<div class="icon-grid' + (isLight(color) ? ' dark' : '') + '">' + iconCells() + '</div>' +
+        (lib && iconLib(lib) ? '<p class="dlg-sub icon-credit">Icons by ' + esc(iconLib(lib).name) + ' from game-icons.net (' + iconLib(lib).license + ') — credited on your print sheets when you use them.</p>' : '');
     } else if (tab === 'upload') {
       h += '<label class="ip-drop tag-drop" data-drop>' + IMG_ICON + '<b>Drop a picture here</b><span>or click to choose a file</span>' +
            '<input type="file" accept="image/png,image/jpeg,image/gif,image/webp" style="display:none" data-file></label><p class="dlg-sub">Saved on zapsheets.com.</p><div class="dlg-err" data-err></div>';
@@ -5412,6 +5462,9 @@ function pickTagImage(i) {
       drop.addEventListener('dragleave', function() { drop.classList.remove('over'); });
       drop.addEventListener('drop', function(e) { e.preventDefault(); drop.classList.remove('over'); var f = droppedFile(e.dataTransfer); if (f) upload(f); });
     }
+    var ls = ov.querySelector('[data-lib]'); if (ls) ls.onchange = function() { lib = ls.value; find = ''; more = 0; body(); };
+    var fi = ov.querySelector('[data-find]');
+    if (fi) fi.oninput = function() { find = fi.value; more = 0; var g = ov.querySelector('.icon-grid'); if (g) g.innerHTML = iconCells(); };
     var cin = ov.querySelector('[data-color]');
     if (cin) { cin.oninput = function() { setIconColor(cin.value); }; cin.onchange = function() { rememberColor(cin.value); }; }
     var u = ov.querySelector('[data-url]'); if (u) setTimeout(function() { u.focus(); }, 30);
@@ -5435,6 +5488,7 @@ function pickTagImage(i) {
     if (e.target === ov || e.target.closest('[data-close]')) { done(null); return; }
     var tb = e.target.closest('[data-tab]'); if (tb) { tab = tb.dataset.tab; body(); return; }
     var pc = e.target.closest('[data-pc]'); if (pc) { setIconColor(pc.dataset.pc); return; }
+    if (e.target.closest('[data-more]')) { more += 480; var gg = ov.querySelector('.icon-grid'); if (gg) gg.innerHTML = iconCells(); return; }
     var ic = e.target.closest('[data-icon]'); if (ic) { rememberColor(color); done('icon:' + ic.dataset.icon + ':' + color); return; }
     if (e.target.closest('[data-use]')) done(ov.querySelector('[data-url]').value.trim());
   });

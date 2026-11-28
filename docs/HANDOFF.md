@@ -131,6 +131,12 @@ Last updated: 2026-11-26.
   (Designs thumbnails, the Print PDF).
 - **Print**: whole page fits with Zoom (−/+/Fit, pinch); double-sided pairs side by side; download as PDF
   (`runPrintPdf`, jsPDF from cdnjs, ~220 dpi).
+- **Icon libraries**: `icons/{artist}/{name}.svg` (game-icons.net, one folder per license holder; names are
+  dash-joined keywords). `icons/index.json` lists them (rebuild with `python3 icons/build-index.py` after adding
+  icons; names and CC0/CC BY from `icons/license.txt`). `push/icon.php?list=1` → the index; `?i=lib/name&c=hex` →
+  the SVG in that colour. A tag value `icon:lib/name:#color` (built-in icons stay `icon:name:#color`). The picker
+  has a library select + keyword search (every word must start a keyword). Print pages / PDF get a `.page-credit`
+  line naming the CC BY artists whose icons are on that page (`iconCredits` scans the page HTML for icon.php URLs).
 
 ## 6. DevBoard — newer parts
 

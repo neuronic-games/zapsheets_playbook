@@ -535,7 +535,8 @@ table.keys tr.h td { background:#f6f5fd; font-family:'DINBlack',sans-serif; font
   <?= shot('tags', 'The Tags view: each tag becomes an icon, a picture or text. The preview shows how it looks.') ?>
   <ol>
     <li>Open <b>Tags</b> and type a name (with or without brackets) in the empty row at the bottom — a new empty row appears below it.</li>
-    <li>Choose <b>Text</b> to replace it with words, or <b>Image</b> for a picture: <b>Choose</b> an icon from the library (with a color — your recent colors are there too), upload one, or paste a link.</li>
+    <li>Choose <b>Text</b> to replace it with words, or <b>Image</b> for a picture: <b>Choose</b> an icon (with a color — your recent colors are there too), upload one, or paste a link. Besides CardBoard’s basic icons there are over 4,000 from <a href="https://game-icons.net" target="_blank" rel="noopener">game-icons.net</a>, one library per artist: pick a library from the list, or search by keyword (<em>sword</em>, <em>fire skull</em>) across all of them.</li>
+    <li>Those icons are free to use under CC BY 3.0, which asks you to credit the artist. CardBoard does that for you: each print page (and the PDF) gets a small line at the bottom naming whose icons are on it.</li>
   </ol>
   <p>Text tags can be formatted: click into the words and the formatting bar appears — bold, italic, underline, strikethrough and colour. In any text you edit, <b>[ Tag ]</b> on the formatting bar inserts a tag from your list.</p>
   <p>Adding, changing and deleting tags is kept in this browser and saved with everything else. Tags live in your spreadsheet's <b>tags</b> tab (one row per tag, under a <em>Tag / Value</em> heading), so you can edit them there too and click <b>Reload</b>. Curly braces stay for fields: <em>“Gain {Amount} [mana]”</em> uses both.</p>

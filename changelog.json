@@ -1,6 +1,19 @@
 [
   {
     "version": "Nov 2026",
+    "apps": ["pitchboard"],
+    "features": [
+      "GameBoard account — sign in once with your GameBoard account and you're signed in to every app; your first week is free with every feature, and plans, codes and your profile live in one Account dialog",
+      "Saves like CardBoard — your changes are kept in this browser as you work and saved together with Save (or ⌘S, or by themselves after a pause), so nothing is lost if the connection drops",
+      "A new slideshow — swipe through your games in a continuous loop, drag a game's name up to see its stats and components, tap for the spec box with an email button, and pull down to choose which games show and in what order",
+      "Pitches and contacts — a Planned status for pitches, Add Contact on publisher cards (people without an email are listed too), and the game's own sell sheet used when it has one",
+      "Collaborators — a collaborator link lets others sign in, add pitches and edit them in the same dialogs as yours, with Remember me and their name shown in the menu",
+      "A cleaner look — one top bar with the app, the sheet and your profile picture; Overview is the first tab; a three-step Link to your sheet; link previews when you share; and the help pages rewritten with new pictures",
+      "In the menu — GameBoard to go back home, Feedback straight to us, Releases, and the version you're running"
+    ]
+  },
+  {
+    "version": "Nov 2026",
     "apps": ["cardboard"],
     "features": [
       "Templates — start a new design from ready-made layouts (Classic, Hero, Event, Resource, Location, Tarot, and the square Tile, round Token and Hex), each with sample cards and art; link a new or existing sheet and the deck is set up for you",

@@ -4280,6 +4280,7 @@ function renderGrid() {
   // Pinned: the columns up to the pinned one stay at the left when you scroll right (gridPrefs().pin = its name)
   var pinName = gridPin(), pinAt = pinName ? cols.findIndex(function(c) { return !c.ghost && c.name === pinName; }) : -1, pinLeft = {}, x0 = 42;
   for (var pk = 0; pk <= pinAt; pk++) { pinLeft[cols[pk].i] = x0; x0 += widths[pk]; }
+  box.style.scrollPaddingLeft = x0 + 'px';   // a cell scrolled to comes out from under the pinned columns (and the card numbers)
   var pinCss = function(c, th) { return c.i in pinLeft ? ' style="position:sticky;left:' + pinLeft[c.i] + 'px;z-index:' + (th ? 5 : 2) + '"' : ''; };
   var pinCls = function(c) { return c.i in pinLeft ? ' pin' + (c.i === cols[pinAt].i ? ' pin-edge' : '') : ''; };
   var h = '<table class="grid" style="width:' + total + 'px"><colgroup><col style="width:42px">' + widths.map(function(w, k) { return '<col data-c="' + cols[k].i + '" style="width:' + w + 'px">'; }).join('') + '</colgroup>' +
@@ -4311,7 +4312,17 @@ function gridCell(r, c) { return $('gridWrap').querySelector('td[data-r="' + r +
 function markGridSel() {
   var old = $('gridWrap').querySelector('td.sel'); if (old) old.classList.remove('sel');
   var oldRow = $('gridWrap').querySelector('tr.row-sel'); if (oldRow) oldRow.classList.remove('row-sel');
-  var td = _gridSel && gridCell(_gridSel.r, _gridSel.c); if (td) { td.classList.add('sel'); td.parentNode.classList.add('row-sel'); td.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
+  var td = _gridSel && gridCell(_gridSel.r, _gridSel.c);
+  if (td) {
+    td.classList.add('sel'); td.parentNode.classList.add('row-sel');
+    td.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    // a cell partly under the pinned columns: scroll so it's all in view (older browsers ignore scroll-padding)
+    var w = $('gridWrap'), edge = parseFloat(w.style.scrollPaddingLeft) || 42;
+    if (!td.classList.contains('pin') && !td.classList.contains('rn')) {
+      var hid = (w.getBoundingClientRect().left + edge) - td.getBoundingClientRect().left;
+      if (hid > 0) w.scrollLeft -= hid;
+    }
+  }
   if (_gridSel && ROWS.length) { var k = gridPvCard(); if (k < ROWS.length) rowIdx = k; }   // the selected row is the Layout's card
   gridPvUpdate();
 }

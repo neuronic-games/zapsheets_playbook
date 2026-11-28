@@ -737,6 +737,8 @@ table.grid thead th { position:sticky; top:0; z-index:3; background:#f3f1ff; col
 table.grid .rn { position:sticky; left:0; z-index:2; min-width:2.6rem; width:2.6rem; text-align:center; background:#f7f8fc; color:#9aa0b8; font-size:.7rem; }
 table.grid thead .rn { z-index:4; background:#ece9ff; }
 table.grid td { cursor:cell; background:#fff; }
+table.grid td.pin { background:#f7f8fc; }   /* pinned columns: the card-number column's shade */
+table.grid thead th.pin { background:#ece9ff; }
 table.grid .pin-edge { box-shadow:6px 0 6px -4px rgba(46,39,99,.18); border-right:1.5px solid #c9c3f2; }
 table.grid td.pin.sel { box-shadow:inset 0 0 0 2px #4b3fa8, 6px 0 6px -4px rgba(46,39,99,.18); }
 table.grid .th-pin { font-size:.65rem; margin-right:.25rem; }

@@ -5275,20 +5275,21 @@ function renderTags() {
   if (!_tagsLoaded) { $('tagsInfo').textContent = ''; box.innerHTML = '<div class="loading grid-loading"><span class="spin"></span>Loading tags…</div>'; return; }
   $('tagsInfo').textContent = TAGS.length + (TAGS.length === 1 ? ' tag' : ' tags');
   // A new tag is typed into the empty row at the bottom; once it has a name, a fresh empty row appears below it
-  if (pro && !_tagDraft) _tagDraft = { tag: '', value: '', kind: 'text' };
+  if (pro && !_tagDraft) _tagDraft = { tag: '', value: '', kind: 'image' };
   var list = TAGS.concat(pro && _tagDraft ? [_tagDraft] : []);
   if (!list.length) { box.innerHTML = '<div class="tag-empty">No tags yet.</div>'; return; }
   box.innerHTML = (TAGS.length ? '' : '<div class="tag-empty">No tags yet. Type a name in the row below (like <code>energy</code>) and give it a word or a picture. Then write <code>[energy]</code> in any text or data on your cards.</div>') + list.map(function(t, i) {
     var draft = t === _tagDraft, img = draft ? t.kind === 'image' : (t.kind || (tagPicture(t.value) ? 'image' : 'text')) === 'image';
     var idx = draft ? -1 : TAGS.indexOf(t);
+    // An image tag: a picture button — the picture itself once it has one; click it to choose another
+    var pic = img && tagPicture(t.value);
     var val = img
-      ? '<div class="tag-img-box">' + (tagPicture(t.value) ? '<img src="' + esc(tagPicture(t.value)) + '" alt="" referrerpolicy="no-referrer">' : '<span class="muted">No picture</span>') +
-        '<button type="button" class="tag-pick" onclick="pickTagImage(' + idx + ')" title="Choose a picture"' + (pro ? '' : ' disabled') + '>' + IMG_ICON + ' Choose</button>' +
-        '<input class="inp" value="' + esc(parseIcon(t.value) ? '' : t.value) + '" placeholder="or paste a picture link" onchange="setTagValue(' + idx + ',this.value.trim())"' + (pro ? '' : ' disabled') + '></div>'
+      ? '<button type="button" class="tag-imgbtn' + (pic ? ' has' : '') + '" onclick="pickTagImage(' + idx + ')" title="' + (pic ? 'Change the picture' : 'Choose a picture') + '"' + (pro ? '' : ' disabled') + '>' +
+          (pic ? '<img src="' + esc(pic) + '" alt="" referrerpolicy="no-referrer">' : IMG_ICON) + '</button>'
       : '<div class="inp tag-text" contenteditable="' + (pro ? 'true' : 'false') + '" spellcheck="true" data-ph="What [tag] becomes" onfocus="tagEdFocus(this,' + idx + ')" onpaste="fmtPaste(event)">' + tagTextHtml(t) + '</div>';
     return '<div class="tag-row' + (draft ? ' draft' : '') + '">' +
       '<input class="inp tag-name" value="' + esc(draft ? t.tag : t.tag) + '" placeholder="' + (draft ? 'New tag…' : '[name]') + '" onchange="renameTag(' + idx + ',this.value,this)"' + (draft ? ' id="tagDraftName"' : '') + (pro ? '' : ' disabled') + '>' +
-      '<div class="seg tag-kind"><button type="button" class="' + (img ? '' : 'on') + '" onclick="setTagKind(' + idx + ',\'text\')"' + (pro ? '' : ' disabled') + '>Text</button><button type="button" class="' + (img ? 'on' : '') + '" onclick="setTagKind(' + idx + ',\'image\')"' + (pro ? '' : ' disabled') + '>Image</button></div>' +
+      '<select class="sel tag-kind" onchange="setTagKind(' + idx + ',this.value)"' + (pro ? '' : ' disabled') + '><option value="image"' + (img ? ' selected' : '') + '>Image</option><option value="text"' + (img ? '' : ' selected') + '>Text</option></select>' +
       '<div class="tag-val">' + val + '</div>' +
       '<div class="tag-prev" title="How it looks on a card">Gain 1 ' + (draft && !t.value ? '<span class="muted">' + esc(t.tag || '[…]') + '</span>' : tagPreview(t)) + '</div>' +
       (draft ? '<span class="tag-del"></span>' : '<button type="button" class="tag-del" onclick="deleteTag(' + idx + ')" title="Delete this tag"' + (pro ? '' : ' disabled') + '>✕</button>') + '</div>';
@@ -5297,7 +5298,7 @@ function renderTags() {
 function addTag() {
   if (!requirePro('tags', addTag)) return;
   if (_tagDraft) { var d = $('tagDraftName'); if (d) d.focus(); return; }
-  _tagDraft = { tag: '', value: '', kind: 'text' }; _lastDraft = null; renderTags();
+  _tagDraft = { tag: '', value: '', kind: 'image' }; _lastDraft = null; renderTags();
   var n = $('tagDraftName'); if (n) n.focus();
 }
 var _lastDraft = null;   // a new tag that was just saved: clicks on its old row still find it
@@ -5361,7 +5362,6 @@ function setTagKind(i, kind) {
   t.kind = kind;
   if ((kind === 'image') !== isImg && t.value) { t.value = ''; if (t.tag && t !== _tagDraft) saveTag(t, ''); }
   renderTags();
-  if (kind === 'image' && !t.value) pickTagImage(i);
 }
 function deleteTag(i) {
   var t = tagAt(i); if (!t) return;

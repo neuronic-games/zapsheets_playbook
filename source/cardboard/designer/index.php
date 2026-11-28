@@ -631,12 +631,17 @@ img.el-img { -webkit-user-drag:none; user-select:none; }
 .tags-sub code, .tag-empty code { background:#ece9ff; color:#4b3fa8; border-radius:4px; padding:0 .3rem; font-size:.78rem; }
 .tags-pro { display:flex; align-items:center; gap:.8rem; background:#fdf6e3; border:1px solid #f5d98c; border-radius:10px; padding:.6rem .8rem; font-size:.8rem; color:#5c4a12; margin-bottom:.9rem; }
 .tags-pro .plan-btn { margin-left:auto; flex-shrink:0; }
-.tag-cols, .tag-row { display:grid; grid-template-columns:170px 132px minmax(0,1fr) 150px 2rem; gap:.6rem; align-items:center; }
+.tag-cols, .tag-row { display:grid; grid-template-columns:170px 110px 280px minmax(0,1fr) 2rem; gap:.6rem; align-items:center; }
 .tag-cols { padding:0 .8rem .35rem; font-family:'DINBlack',sans-serif; font-size:.6rem; letter-spacing:.09em; text-transform:uppercase; color:#8a8fa8; }
 .tag-row { background:#fff; border:1px solid #e5e3f0; border-radius:10px; padding:.55rem .8rem; margin-bottom:.45rem; }
 .tag-row.draft { border-color:#a99cff; box-shadow:0 0 0 3px rgba(123,108,246,.12); }
 .tag-name { font-family:ui-monospace,Menlo,monospace; font-size:.8rem; color:#4b3fa8; }
-.tag-kind button { height:1.9rem; }
+.tag-kind { width:100%; height:2.1rem; }
+.tag-imgbtn { width:2.6rem; height:2.6rem; display:inline-flex; align-items:center; justify-content:center; padding:0; border:1.5px dashed #c9cce0; border-radius:8px; background:#faf9fd; color:#8a8fa8; cursor:pointer; vertical-align:middle; }
+.tag-imgbtn svg { width:20px; height:20px; }
+.tag-imgbtn.has { border-style:solid; border-color:#e3e0f0; background:#f4f3fa; }
+.tag-imgbtn img { width:80%; height:80%; object-fit:contain; }
+.tag-imgbtn:hover:not(:disabled) { border-color:#a99cff; background:#f7f5ff; }
 .tag-val .inp { width:100%; }
 .tag-img-box { display:flex; align-items:center; gap:.45rem; }
 .tag-img-box > img { width:30px; height:30px; object-fit:contain; border-radius:5px; background:#f4f3fa; flex-shrink:0; }
@@ -1092,7 +1097,7 @@ table.grid.grid-preview { pointer-events:none; opacity:.7; }   /* the cards, sho
     <div class="tags-head">
       <div>
         <h2 class="tags-title">Tags</h2>
-        <p class="tags-sub">Type <code>[energy]</code> in any text and cards show its word or picture.</p>
+        <p class="tags-sub">Type <code>[tag]</code> in any text and cards show its word or picture.</p>
       </div>
       <div class="e-actions"><span class="print-info" id="tagsInfo"></span>
         <button class="print-go ghost" onclick="loadTags()">Reload</button>

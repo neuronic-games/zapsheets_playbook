@@ -5414,8 +5414,10 @@ function picDialog(o) {
   // the Image tab's big preview: the link being typed, else the picture it has now
   function imgPv() {
     var v = String(link || '').trim(), src = v ? imageUrl(o.tags ? picRef(v.replace(/^\{(.*)\}$/, '$1')) : v) : (parseIcon(o.value) ? '' : imageUrl(o.value || ''));
-    if (!src) return '<span class="muted">' + (v ? 'That doesn’t look like a picture link yet.' : 'Your picture shows here.') + '</span>';
-    return '<img src="' + esc(src) + '" alt="" onerror="this.outerHTML=\'<span class=&quot;muted&quot;>Couldn’t load that picture.</span>\'">';
+    var empty = IMG_ICON + '<b>Drop a picture here</b><span>or click to choose a file</span>';
+    if (!src) return empty + (v ? '<span class="pic-warn">That doesn’t look like a picture link yet.</span>' : '');
+    return '<img src="' + esc(src) + '" alt="" onerror="this.parentNode.innerHTML=this.nextSibling.innerHTML"><span hidden>' + empty + '<span class="pic-warn">Couldn’t load that picture.</span></span>' +
+      '<span class="pic-hint">Drop or click to replace</span>';
   }
   function showPv() {
     var pv = ov.querySelector('.icon-pv'); if (pv) pv.outerHTML = iconPv();
@@ -5448,11 +5450,12 @@ function picDialog(o) {
           '<button type="button" class="icon-clear" data-clear title="Clear">×</button></div>' +
         '<div class="icon-grid' + (isLight(color) ? ' dark' : '') + '">' + iconCells() + '</div>' + iconPv();
     } else {
-      h += '<label class="ip-drop tag-drop" data-drop>' + IMG_ICON + '<b>Drop a picture here</b><span>or click to choose a file</span>' +
+      // one big box: drop or click to upload; it shows the picture (the link being typed, or the one it has now)
+      h += '<label class="ip-drop tag-drop pic-box" data-drop><span class="pic-in" data-imgpv>' + imgPv() + '</span>' +
            '<input type="file" accept="image/png,image/jpeg,image/gif,image/webp" style="display:none" data-file></label><p class="dlg-sub">Uploads are saved on zapsheets.com.</p>' +
            '<span class="mini" style="margin-top:.9rem">Or a picture link</span><input class="inp" data-url value="' + esc(link) + '" placeholder="Dropbox, Google Drive or web link' + (o.tags ? ', or a tag like [fire]' : '') + '">' +
            '<p class="dlg-sub" style="margin-top:.35rem">' + esc(o.linkNote || 'Shown straight from the source, so changing the picture there changes it here too. In Drive, share it as “Anyone with the link”.') + '</p>' +
-           '<div class="dlg-err" data-err></div><div class="pic-pv" data-imgpv>' + imgPv() + '</div>';
+           '<div class="dlg-err" data-err></div>';
     }
     h += (o.note ? '<p class="dlg-sub pic-note">' + o.note + '</p>' : '') +
       '<div class="dlg-actions icon-actions"><button type="button" class="attr-btn" data-close>Cancel</button><span class="pic-right">' +

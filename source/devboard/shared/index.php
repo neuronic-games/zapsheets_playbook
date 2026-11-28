@@ -70,7 +70,7 @@ foreach ($_people_raw as $_p) {
 // Game image (strip =IMAGE("url") formula if present)
 $_gamesFile    = __DIR__ . '/../../../sheets/' . $_sheetId . '/games.json';
 $_gameImage    = '';
-$_sellsheetUrl = '';
+$_gameLinks    = [];   // Rules / Print / Play / Video → url
 $_designers    = '';
 if (file_exists($_gamesFile)) {
     $_games = json_decode(file_get_contents($_gamesFile), true) ?: [];
@@ -83,9 +83,15 @@ if (file_exists($_gamesFile)) {
                 $_gameImage = $_raw;
             }
             $_designers = implode(', ', array_filter(array_map(function ($k) use ($_g) { return trim((string) ($_g['Designer' . $k] ?? $_g['Designer ' . $k] ?? '')); }, [1, 2, 3, 4])));
-            foreach (['Sell Sheet', 'Sell Sheet URL', 'Sellsheet URL', 'Sellsheet', 'SellsheetURL'] as $_sk) {
-                $_sellsheetUrl = trim(ltrim(trim((string)($_g[$_sk] ?? '')), "'"));
-                if ($_sellsheetUrl !== '') break;
+            // The game's own links (Edit Game): a button for each one it has
+            foreach (['Rules' => ['Rules URL', 'RulesURL', 'Rules'], 'Print' => ['Print URL', 'PrintURL', 'Print'], 'Play' => ['Play URL', 'PlayURL', 'Play', 'Link Play'], 'Video' => ['Video URL', 'VideoURL', 'Video']] as $_lbl => $_keys) {
+                foreach ($_keys as $_k) {
+                    $_u = trim(ltrim(trim((string) ($_g[$_k] ?? '')), "'"));
+                    if (preg_match('/^\[.*?\]\((.+)\)\s*$/', $_u, $_mm)) $_u = trim($_mm[1]);   // [text](url)
+                    if ($_u === '') continue;
+                    if (!preg_match('#^https?://#i', $_u)) $_u = 'https://' . $_u;
+                    $_gameLinks[$_lbl] = $_u; break;
+                }
             }
             break;
         }
@@ -96,9 +102,6 @@ if (file_exists($_gamesFile)) {
 $_gameToken    = substr(md5($_sheetId . '|game|' . $_gameName), 0, 24);
 $_gameViewFile = __DIR__ . '/../../../shares/pitch-game-view/' . $_gameToken . '.json';
 $_gameUrl      = file_exists($_gameViewFile) ? ($_base . 'game/' . $_gameToken) : '';
-// No Sellsheet set in Edit Game → use the generated sellsheet (needs the game page)
-$_sellsheetIsOwn = $_sellsheetUrl !== '';
-if (!$_sellsheetIsOwn && $_gameUrl) $_sellsheetUrl = $_gameUrl . '/sellsheet';
 
 function _ds_e(string $s): string { return htmlspecialchars($s, ENT_QUOTES); }
 
@@ -710,9 +713,9 @@ input[type="date"].field-input { -webkit-appearance:none; appearance:none; min-h
   <div class="cur-body">
   <div class="cur-toolbar">
     <div class="header-btns">
-<?php if ($_sellsheetUrl): ?>
-      <a class="page-link-btn" href="<?= _ds_e($_sellsheetUrl) ?>"<?= $_sellsheetIsOwn ? ' target="_blank" rel="noopener"' : '' ?>>Sellsheet</a>
-<?php endif; ?>
+<?php foreach ($_gameLinks as $_lbl => $_u): ?>
+      <a class="page-link-btn" href="<?= _ds_e($_u) ?>" target="_blank" rel="noopener"><?= _ds_e($_lbl) ?></a>
+<?php endforeach; ?>
 <?php if ($_gameUrl): ?>
       <a class="page-link-btn" href="<?= _ds_e($_gameUrl) ?>" target="_blank" rel="noopener">
         <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>

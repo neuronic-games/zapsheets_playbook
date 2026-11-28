@@ -7082,7 +7082,7 @@ function addObsPair() {
         '<div class="obs-obs-col">' +
           '<div class="obs-reorder"><span class="obs-drag" title="Drag to reorder" onpointerdown="obsDragStart(event,' + idx + ')">' +
             '<svg width="10" height="16" viewBox="0 0 10 16" aria-hidden="true" fill="currentColor"><circle cx="2.5" cy="3" r="1.4"/><circle cx="7.5" cy="3" r="1.4"/><circle cx="2.5" cy="8" r="1.4"/><circle cx="7.5" cy="8" r="1.4"/><circle cx="2.5" cy="13" r="1.4"/><circle cx="7.5" cy="13" r="1.4"/></svg></span>' +
-            '<button type="button" class="obs-ins" title="Insert a row below (' + (_isMac ? '⌘ ⌥ =' : 'Ctrl Alt =') + ')" aria-label="Insert a row below" onclick="insertObsPairAfter(' + idx + ')">+</button></div>' +
+            '<button type="button" class="obs-ins" title="Insert a row below (' + (_isMac ? '⌘ ⌥ =' : 'Ctrl Alt =') + ')" aria-label="Insert a row below" onmousedown="event.preventDefault()" ontouchstart="_tapStart(event)" ontouchend="if(_tapOk(event)){event.preventDefault();insertObsPairAfter(' + idx + ')}\" onclick="insertObsPairAfter(' + idx + ')">+</button></div>' +
           '<div class="obs-ta-wrap">' +
             '<div contenteditable="true" class="field-textarea obs-editable" id="sObs-' + idx + '"' +
               ' data-ph="What happened…" data-empty="1"' +
@@ -7113,10 +7113,10 @@ function addObsPair() {
             ' onblur="_ceNorm(this)"' +
             ' oninput="_autoBullet(this);_ceNorm(this);syncPairHeight(' + idx + ');onObsInput(' + idx + ');_syncTodoBtn(' + idx + ')"' +
             ' onkeydown="onObsKeydown(event,' + idx + ',1)"></div>' +
-          '<button type="button" class="obs-del-btn" title="Delete this row" onclick="deleteObsPair(' + idx + ')">' +
+          '<button type="button" class="obs-del-btn" title="Delete this row" onmousedown="event.preventDefault()" ontouchstart="_tapStart(event)" ontouchend="if(_tapOk(event)){event.preventDefault();deleteObsPair(' + idx + ')}\" onclick="deleteObsPair(' + idx + ')">' +
             '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="pointer-events:none"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4h6v2"/></svg>' +
           '</button>' +
-          '<button type="button" class="obs-todo-btn" title="Mark as TODO" aria-pressed="false" onclick="toggleObsTodo(' + idx + ')">' +
+          '<button type="button" class="obs-todo-btn" title="Mark as TODO" aria-pressed="false" onmousedown="event.preventDefault()" ontouchstart="_tapStart(event)" ontouchend="if(_tapOk(event)){event.preventDefault();toggleObsTodo(' + idx + ')}\" onclick="toggleObsTodo(' + idx + ')">' +
             '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="pointer-events:none"><path class="bulb-glass" d="M15.09 14c.18-.98.65-1.74 1.41-2.5A4.65 4.65 0 0 0 18 8 6 6 0 0 0 6 8c0 1 .23 2.23 1.5 3.5A4.61 4.61 0 0 1 8.91 14Z"/><path d="M9 18h6"/><path d="M10 22h4"/></svg>' +
           '</button>' +
         '</div>' +
@@ -7210,7 +7210,13 @@ document.addEventListener('keydown', function(e) {
   insertObsPairAfter(parseInt(pair.dataset.idx, 10));
 }, true);
 
+// A tap (not the end of a scroll that began on the button): under 10 px of movement
+var _tapAt = null;
+function _tapStart(e) { var t = e.touches && e.touches[0]; _tapAt = t ? { x: t.clientX, y: t.clientY } : null; }
+function _tapOk(e) { var t = e.changedTouches && e.changedTouches[0]; var ok = !!(_tapAt && t && Math.abs(t.clientX - _tapAt.x) < 10 && Math.abs(t.clientY - _tapAt.y) < 10); _tapAt = null; return ok; }
 // Delete a row (the trash button at its bottom right); the trailing empty row always stays
+// (The row buttons act on the tap itself on phones: a tap while typing first closes the keyboard, the page jumps, and the
+//  click that follows can miss the button — so touchend does it, and mousedown keeps the note's focus.)
 // Moves and deletes can be undone with ⌘Z (while you're not typing in a note — the note has its own undo)
 var _obsUndo = [];
 function deleteObsPair(idx) {

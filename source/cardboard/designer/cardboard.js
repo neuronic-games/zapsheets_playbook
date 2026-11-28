@@ -5413,21 +5413,36 @@ function uploadPicture(file) {
 function pickTagImage(i) {
   var t = tagAt(i); if (!t) return;
   var cur = parseIcon(t.value) || { name: '', color: '#2e2763' }, color = cur.color, tab = parseIcon(t.value) || !t.value ? 'icons' : 'link';
-  var lib = cur.name.indexOf('/') > 0 ? cur.name.split('/')[0] : '', find = '', more = 0;
+  var find = '', more = 0, pick = cur.name;   // pick: the icon shown big, waiting for Use
   if (!ICON_LIBS) iconLibs().then(function() { if (document.body.contains(ov) && tab === 'icons') body(); });
-  // the icons to show: the chosen library, or every icon whose name has the search words (up to a few hundred at a time)
+  // the big preview of the clicked icon: its name, who drew it (linked when they have a page) and Use
+  function iconPv() {
+    if (!pick) return '<div class="icon-pv empty"><span class="muted">Click an icon to see it bigger.</span></div>';
+    var l = pick.indexOf('/') > 0 ? iconLib(pick.split('/')[0]) : null, label = pick.split('/').pop().replace(/-/g, ' ');
+    var by = l ? 'by ' + (l.url ? '<a href="' + esc(l.url) + '" target="_blank" rel="noopener">' + esc(l.name) + '</a>' : esc(l.name)) +
+             ' · <a href="https://game-icons.net" target="_blank" rel="noopener">game-icons.net</a> · ' + esc(l.license) : 'CardBoard icon';
+    return '<div class="icon-pv"><div class="icon-pv-img' + (isLight(color) ? ' dark' : '') + '"><img src="' + esc(iconUri(pick, color)) + '" alt="' + esc(pick) + '" data-pv></div>' +
+      '<div class="icon-pv-txt"><b>' + esc(label) + '</b><span>' + by + '</span>' +
+      (l && l.license !== 'CC0' ? '<span class="muted">Credited on your print pages.</span>' : '') + '</div>' +
+      '<button type="button" class="print-go" data-useicon>Use</button></div>';
+  }
+  function showPv() { var pv = ov.querySelector('.icon-pv'); if (pv) pv.outerHTML = iconPv();
+    ov.querySelectorAll('.icon-cell').forEach(function(b) { b.classList.toggle('on', b.dataset.icon === pick); }); }
+  // every icon (CardBoard's own, then all of game-icons.net), or the ones matching the search — a few hundred at a time
   function iconCells() {
     // Icon names are keywords joined by dashes ("crossed-swords"): every search word has to start one of them
     var all = [], words = find.toLowerCase().split(/[\s,\-]+/).filter(Boolean), q = words.length, LIMIT = 240 + more;
     function hit(n) { var k = n.split('-'); return words.every(function(w) { return k.some(function(x) { return x.indexOf(w) === 0; }); }); }
     if (q) {
-      Object.keys(ICONS).forEach(function(n) { if (!lib && hit(n)) all.push(n); });
-      (ICON_LIBS || []).forEach(function(l) { if (lib && l.id !== lib) return; l.icons.forEach(function(n) { if (hit(n)) all.push(l.id + '/' + n); }); });
-    } else if (lib && iconLib(lib)) all = iconLib(lib).icons.map(function(n) { return lib + '/' + n; });
-    else all = Object.keys(ICONS);
+      Object.keys(ICONS).forEach(function(n) { if (hit(n)) all.push(n); });
+      (ICON_LIBS || []).forEach(function(l) { l.icons.forEach(function(n) { if (hit(n)) all.push(l.id + '/' + n); }); });
+    } else {
+      all = Object.keys(ICONS);
+      (ICON_LIBS || []).forEach(function(l) { l.icons.forEach(function(n) { all.push(l.id + '/' + n); }); });
+    }
     var h = all.slice(0, LIMIT).map(function(n) {
       var label = n.split('/').pop().replace(/-/g, ' ');
-      return '<button type="button" class="icon-cell' + (cur.name === n ? ' on' : '') + '" data-icon="' + esc(n) + '" title="' + esc(label + (n.indexOf('/') > 0 ? ' — ' + (iconLib(n.split('/')[0]) || {}).name : '')) + '"><img src="' + esc(iconUri(n, color)) + '" alt="' + esc(n) + '" loading="lazy"></button>';
+      return '<button type="button" class="icon-cell' + (pick === n ? ' on' : '') + '" data-icon="' + esc(n) + '" title="' + esc(label) + '"><img src="' + esc(iconUri(n, color)) + '" alt="' + esc(n) + '" loading="lazy"></button>';
     }).join('');
     if (!all.length) h = '<p class="muted" style="grid-column:1/-1;padding:.6rem">No icons ' + (q ? 'match “' + esc(find) + '”' : 'here') + '.</p>';
     if (all.length > LIMIT) h += '<button type="button" class="attr-btn icon-more" data-more style="grid-column:1/-1">Show more (' + (all.length - LIMIT) + ' left)</button>';
@@ -5441,11 +5456,8 @@ function pickTagImage(i) {
       var rec = recentColors().filter(function(c) { return /^#[0-9a-f]{6}$/i.test(c); }), sw = (rec.length ? rec : PALETTE.slice(0, 12)).slice(0, 12);
       h += '<div class="icon-color"><span class="mini">Color</span><input type="color" value="' + esc(color.length === 7 ? color : '#2e2763') + '" data-color title="Any color">' +
         '<div class="icon-recent" title="' + (rec.length ? 'Recent colors' : 'Colors') + '">' + sw.map(function(c) { return '<button type="button" class="cp-tile' + (c.toLowerCase() === String(color).toLowerCase() ? ' on' : '') + '" style="--c:' + c + '" data-pc="' + c + '" title="' + c + '"></button>'; }).join('') + '</div></div>' +
-        '<div class="icon-libbar"><select class="sel" data-lib><option value="">CardBoard basics (' + Object.keys(ICONS).length + ')</option>' +
-          (ICON_LIBS || []).map(function(l) { return '<option value="' + esc(l.id) + '"' + (lib === l.id ? ' selected' : '') + '>' + esc(l.name) + ' (' + l.icons.length + ')' + (l.license === 'CC0' ? ' · CC0' : '') + '</option>'; }).join('') +
-          '</select><input class="inp" data-find placeholder="Search by keyword: sword, fire, skull…" value="' + esc(find) + '"></div>' +
-        '<div class="icon-grid' + (isLight(color) ? ' dark' : '') + '">' + iconCells() + '</div>' +
-        (lib && iconLib(lib) ? '<p class="dlg-sub icon-credit">Icons by ' + esc(iconLib(lib).name) + ' from game-icons.net (' + iconLib(lib).license + ') — credited on your print sheets when you use them.</p>' : '');
+        '<input class="inp icon-find" data-find placeholder="Search ' + ((ICON_LIBS || []).reduce(function(a, l) { return a + l.icons.length; }, Object.keys(ICONS).length)).toLocaleString() + ' icons: sword, fire skull…" value="' + esc(find) + '">' +
+        '<div class="icon-grid' + (isLight(color) ? ' dark' : '') + '">' + iconCells() + '</div>' + iconPv();
     } else if (tab === 'upload') {
       h += '<label class="ip-drop tag-drop" data-drop>' + IMG_ICON + '<b>Drop a picture here</b><span>or click to choose a file</span>' +
            '<input type="file" accept="image/png,image/jpeg,image/gif,image/webp" style="display:none" data-file></label><p class="dlg-sub">Saved on zapsheets.com.</p><div class="dlg-err" data-err></div>';
@@ -5462,17 +5474,18 @@ function pickTagImage(i) {
       drop.addEventListener('dragleave', function() { drop.classList.remove('over'); });
       drop.addEventListener('drop', function(e) { e.preventDefault(); drop.classList.remove('over'); var f = droppedFile(e.dataTransfer); if (f) upload(f); });
     }
-    var ls = ov.querySelector('[data-lib]'); if (ls) ls.onchange = function() { lib = ls.value; find = ''; more = 0; body(); };
     var fi = ov.querySelector('[data-find]');
     if (fi) fi.oninput = function() { find = fi.value; more = 0; var g = ov.querySelector('.icon-grid'); if (g) g.innerHTML = iconCells(); };
     var cin = ov.querySelector('[data-color]');
     if (cin) { cin.oninput = function() { setIconColor(cin.value); }; cin.onchange = function() { rememberColor(cin.value); }; }
     var u = ov.querySelector('[data-url]'); if (u) setTimeout(function() { u.focus(); }, 30);
+    if (fi && !find) setTimeout(function() { fi.focus(); }, 30);
   }
   // the icons in the chosen color; light colors on a dark background so they show
   function setIconColor(c) {
     color = c;
-    ov.querySelectorAll('.icon-cell img').forEach(function(im) { im.src = iconUri(im.alt, color); });
+    ov.querySelectorAll('.icon-cell img, [data-pv]').forEach(function(im) { im.src = iconUri(im.alt, color); });
+    var pi = ov.querySelector('.icon-pv-img'); if (pi) pi.classList.toggle('dark', isLight(color));
     var g = ov.querySelector('.icon-grid'); if (g) g.classList.toggle('dark', isLight(color));
     ov.querySelectorAll('.icon-recent [data-pc]').forEach(function(b) { b.classList.toggle('on', b.dataset.pc.toLowerCase() === color.toLowerCase()); });
     var ci = ov.querySelector('[data-color]'); if (ci && ci.value.toLowerCase() !== color.toLowerCase()) ci.value = color;
@@ -5483,15 +5496,22 @@ function pickTagImage(i) {
     var err = ov.querySelector('[data-err]'); err.textContent = 'Uploading…';
     uploadPicture(f).then(function(url) { done(url); }).catch(function(e) { err.textContent = e.message; });
   }
-  function key(e) { if (e.key === 'Escape') { e.stopPropagation(); done(null); } if (e.key === 'Enter' && tab === 'link') { e.preventDefault(); done(ov.querySelector('[data-url]').value.trim()); } }
+  function useIcon() { if (!pick) return; rememberColor(color); done('icon:' + pick + ':' + color); }
+  function key(e) {
+    if (e.key === 'Escape') { e.stopPropagation(); done(null); }
+    if (e.key === 'Enter' && tab === 'icons' && pick) { e.preventDefault(); useIcon(); }
+    if (e.key === 'Enter' && tab === 'link') { e.preventDefault(); done(ov.querySelector('[data-url]').value.trim()); }
+  }
   ov.addEventListener('click', function(e) {
     if (e.target === ov || e.target.closest('[data-close]')) { done(null); return; }
     var tb = e.target.closest('[data-tab]'); if (tb) { tab = tb.dataset.tab; body(); return; }
     var pc = e.target.closest('[data-pc]'); if (pc) { setIconColor(pc.dataset.pc); return; }
     if (e.target.closest('[data-more]')) { more += 480; var gg = ov.querySelector('.icon-grid'); if (gg) gg.innerHTML = iconCells(); return; }
-    var ic = e.target.closest('[data-icon]'); if (ic) { rememberColor(color); done('icon:' + ic.dataset.icon + ':' + color); return; }
+    if (e.target.closest('[data-useicon]')) { useIcon(); return; }
+    var ic = e.target.closest('[data-icon]'); if (ic) { pick = ic.dataset.icon; showPv(); return; }
     if (e.target.closest('[data-use]')) done(ov.querySelector('[data-url]').value.trim());
   });
+  ov.addEventListener('dblclick', function(e) { var ic = e.target.closest('[data-icon]'); if (ic) { pick = ic.dataset.icon; useIcon(); } });
   document.addEventListener('keydown', key, true);
   body(); document.body.appendChild(ov);
 }

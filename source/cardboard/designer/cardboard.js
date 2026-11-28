@@ -4301,16 +4301,24 @@ function selectGridCell(r, c) { _gridSel = { r: r, c: c }; markGridSel(); }
 // The card of the selected row in the middle, the one before peeking out above and the one after below. Moving
 // to another row slides them: cards keep their element, so they glide to their new place.
 var _gpvSide = 'front';
-function flipGridPv() {   // front ⇄ back, with a turn of the middle card
+function flipGridPv() {   // front ⇄ back: every card in the preview turns over, the far ones a moment after the middle one
   _gpvSide = _gpvSide === 'back' ? 'front' : 'back';
   $('gridPvFlip').classList.toggle('on', _gpvSide === 'back');
-  var cur = $('gridPvStage').querySelector('.gpv-card.now');
-  if (cur && cur.animate) cur.animate([{ transform: cur.style.transform + ' rotateY(0deg)' }, { transform: cur.style.transform + ' rotateY(90deg)' }], { duration: 140, easing: 'ease-in' }).onfinish = function() {
-    gridPvUpdate(true);
-    var n = $('gridPvStage').querySelector('.gpv-card.now');
-    if (n && n.animate) n.animate([{ transform: n.style.transform + ' rotateY(-90deg)' }, { transform: n.style.transform + ' rotateY(0deg)' }], { duration: 160, easing: 'ease-out' });
-  };
-  else gridPvUpdate(true);
+  var cards = Array.prototype.slice.call($('gridPvStage').querySelectorAll('.gpv-card'));
+  if (!cards.length || !cards[0].animate || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) { gridPvUpdate(true); return; }
+  var k = gridPvCard(), left = cards.length;
+  cards.forEach(function(el) {
+    var delay = Math.abs(+el.dataset.i - k) * 45, t = el.style.transform;
+    el.animate([{ transform: t + ' rotateY(0deg)' }, { transform: t + ' rotateY(90deg)' }], { duration: 150, delay: delay, easing: 'ease-in', fill: 'forwards' }).onfinish = function() {
+      if (--left) return;   // all edge-on: swap every card to its other side, then turn them back
+      gridPvUpdate(true);
+      Array.prototype.forEach.call($('gridPvStage').querySelectorAll('.gpv-card'), function(n) {
+        n.getAnimations().forEach(function(a) { a.cancel(); });
+        var d2 = Math.abs(+n.dataset.i - k) * 45, t2 = n.style.transform;
+        n.animate([{ transform: t2 + ' rotateY(-90deg)' }, { transform: t2 + ' rotateY(0deg)' }], { duration: 170, delay: d2, easing: 'ease-out', fill: 'backwards' });
+      });
+    };
+  });
 }
 var _gpvNodes = {}, _gpvOn = (function() { try { return localStorage.getItem('cb_gridpv') !== '0'; } catch (e) { return true; } })();
 function toggleGridPv() {

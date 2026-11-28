@@ -5507,7 +5507,12 @@ function picDialog(o) {
   }
   function useIcon() { if (!pick) return; rememberColor(color); done('icon:' + pick + ':' + color); }
   function key(e) {
-    if (e.key === 'Escape') { e.stopPropagation(); close(); }
+    if (e.key === 'Escape') {
+      e.stopPropagation();
+      var f = tab === 'icons' && ov.querySelector('[data-find]');
+      if (f && find) { e.preventDefault(); f.value = ''; f.oninput(); f.focus(); return; }   // first Esc clears the search, the next one closes
+      close();
+    }
     if (e.key === 'Enter' && tab === 'icons' && pick) { e.preventDefault(); useIcon(); }
     if (e.key === 'Enter' && tab === 'image' && e.target.matches('[data-url]')) { e.preventDefault(); useLink(); }
   }

@@ -223,7 +223,7 @@ table.keys tr.h td { background:#f6f5fd; font-family:'DINBlack',sans-serif; font
 <section class="topic" id="sheet">
   <h2><span class="n">2</span>Set up your sheet</h2>
   <p>Click <b>+ Design</b> on <a href="cardboard">CardBoard</a> (signed in) and <b>Link to your sheet</b> opens.</p>
-  <div class="tip"><b>Start from a template:</b> <b>Templates</b> in the start page’s side menu has finished designs (Classic, Hero, Event, Resource, Location, Tarot). <b>Use this design</b> opens the same dialog, and the template is added to the sheet you link — see <a href="cardboard/help#templates">Start from a template</a>.</div>
+  <div class="tip"><b>Start from a template:</b> <b>Templates</b> in the start page’s side menu has finished designs (Classic, Hero, Event, Resource, Location, Tarot, and the square Tile, round Token and Hex). <b>Use this design</b> opens the same dialog, and the template is added to the sheet you link — see <a href="cardboard/help#templates">Start from a template</a>.</div>
   <?= shot('newsheet', 'Link to your sheet: copy the service account, share your sheet with it, then paste the sheet’s link.') ?>
   <ol>
     <li><b>Copy the service account.</b> Step 1 shows CardBoard’s service account, <code>editor@zapsheets-480701.iam.gserviceaccount.com</code> — the <b>Copy</b> button copies it.</li>
@@ -246,7 +246,7 @@ table.keys tr.h td { background:#f6f5fd; font-family:'DINBlack',sans-serif; font
   <h2><span class="n">3</span>Start from a template</h2>
   <p>Not sure where to begin? <b>Templates</b> in the side menu of <a href="cardboard">CardBoard</a>’s start page shows finished designs, each with a sample card:</p>
   <div class="tpl-row">
-    <?php foreach ([['classic', 'Classic', 'Title and cost on top, a picture, rules text and a stat.'], ['hero', 'Hero', 'A full-card portrait with attack and health.'], ['event', 'Event', 'Words first: a big title, the effect and flavour text.'], ['resource', 'Resource', 'A round picture, a bold name and its value as stars.'], ['location', 'Location', 'A landscape card: the picture left, the place and reward right.'], ['tarot', 'Tarot', 'A tall card with a gold double frame.'], ['sea-creatures', 'Sea Creatures', 'The sample deck, with mappings and groups.']] as $_t): ?>
+    <?php foreach ([['classic', 'Classic', 'Title and cost on top, a picture, rules text and a stat.'], ['hero', 'Hero', 'A full-card portrait with attack and health.'], ['event', 'Event', 'Words first: a big title, the effect and flavour text.'], ['resource', 'Resource', 'A round picture, a bold name and its value as stars.'], ['location', 'Location', 'A landscape card: the picture left, the place and reward right.'], ['tarot', 'Tarot', 'A tall card with a gold double frame.'], ['tile', 'Tile', 'A square card (2.5 in): the picture fills it, a value in the corner.'], ['token', 'Token', 'A round card (3.5 in across) for status and effect tokens.'], ['hex', 'Hex', 'A hexagon tile (3.75 × 3.25 in) for maps.'], ['sea-creatures', 'Sea Creatures', 'The sample deck, with mappings and groups.']] as $_t): ?>
     <figure><img src="images/cardboard-templates/thumb-<?= $_t[0] ?>.webp" alt="The <?= $_t[1] ?> template" loading="lazy"><figcaption><b><?= $_t[1] ?></b><?= $_t[2] ?></figcaption></figure>
     <?php endforeach; ?>
   </div>
@@ -298,7 +298,7 @@ table.keys tr.h td { background:#f6f5fd; font-family:'DINBlack',sans-serif; font
     <li><b>Save</b> (top right) sends your changes to the sheet — see <a href="cardboard/help#saving">Saving</a>. The round person button opens the <a href="cardboard/help#settings">menu</a>.</li>
     <li><b>Left panel</b> — the <b>Deck</b> list, then everything you can put on a card: <b>Fixed</b> (Text and Image — the same on every card), <b>Card</b> fields, Shapes and Generated values. Fold a section by clicking its heading.</li>
     <li><b>Middle</b> — the card, with the card navigator, zoom (<b>−</b>, <b>+</b>, <b>Fit</b>) and undo/redo above it. The round button at its top left flips to the <a href="cardboard/help#backs">back</a>.</li>
-    <li><b>Right panel</b> — the settings of whatever is selected; with nothing selected, the card's size, background, corners and border. The layers button at its top opens <a href="cardboard/help#layers">Layers</a>.</li>
+    <li><b>Right panel</b> — the settings of whatever is selected; with nothing selected, the card's size, shape, background, corners and border. Sizes include Poker, Bridge, Tarot, Mini, Square (2.5 in), Euro, <b>Circle</b> (3.5 in across) and <b>Hex</b> (3.75 × 3.25 in, points left and right); <b>Shape</b> makes any size a rectangle, circle or hexagon. Round and hex cards print with their own cut outline; while you design, the part outside the shape shows faint. The layers button at its top opens <a href="cardboard/help#layers">Layers</a>.</li>
     <li><b>On a phone or an iPad held upright</b> (when the side panels don’t fit beside the card), Layout shows just the card: the panels are hidden, and you swipe left or right for the next or previous card. Turn it sideways (or use a bigger screen) to edit.</li>
   </ul>
 </section>

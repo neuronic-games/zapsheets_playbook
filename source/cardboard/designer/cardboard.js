@@ -22,6 +22,8 @@ var CARD_SIZES = [
   { id: 'mini',   name: 'Mini — 1.75 × 2.5 in',   w: 126, h: 180 },
   { id: 'square', name: 'Square — 2.5 × 2.5 in',  w: 180, h: 180 },
   { id: 'euro',   name: 'Euro — 59 × 92 mm',      w: 167, h: 261 },
+  { id: 'circle', name: 'Circle — 3.5 in (89 mm)', w: 252, h: 252, shape: 'circle' },
+  { id: 'hex',    name: 'Hex — 3.75 × 3.25 in (95 × 83 mm)', w: 270, h: 234, shape: 'hex' },
   { id: 'custom', name: 'Custom…' }
 ];
 var FONTS = [
@@ -48,7 +50,7 @@ var _activeTab = 'design', _viewSet = false;
 var CB_PREFS = (function() { try { return JSON.parse(localStorage.getItem('cb_prefs') || '{}') || {}; } catch (e) { return {}; } })();
 function newLayout() {
   var sz = CARD_SIZES.filter(function(x) { return x.id === CB_PREFS.size && x.w; })[0] || CARD_SIZES[0];
-  return { v: 3, card: { size: sz.id, w: sz.w, h: sz.h, bg: '#ffffff', radius: 9, borderColor: '#222222', borderW: 0 }, els: [], back: { bg: '#2e2763', els: [] } };
+  return { v: 3, card: { size: sz.id, w: sz.w, h: sz.h, shape: sz.shape || '', bg: '#ffffff', radius: 9, borderColor: '#222222', borderW: 0 }, els: [], back: { bg: '#2e2763', els: [] } };
 }
 function uid() { return 'e' + Math.random().toString(36).slice(2, 9); }
 function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
@@ -324,9 +326,26 @@ function genValue(e, ctx) {
 }
 
 // ── Rendering one card (designer and print share this) ───────────────────────
-function cardStyle(c) {
-  return 'width:' + c.w + 'pt;height:' + c.h + 'pt;background:' + (c.bg || '#fff') + ';border-radius:' + (c.radius || 0) + 'pt;' +
-         (c.borderW ? 'box-shadow:inset 0 0 0 ' + c.borderW + 'pt ' + (c.borderColor || '#000') + ';' : '');
+// Card shapes (card.shape): '' a rectangle (with its corner radius), 'circle', or 'hex' (a flat-topped hexagon, points left and right)
+var HEX_PTS = [[.25, 0], [.75, 0], [1, .5], [.75, 1], [.25, 1], [0, .5]];
+function cardStyle(c, designing) {
+  var sh = c.shape;
+  return 'width:' + c.w + 'pt;height:' + c.h + 'pt;background:' + (c.bg || '#fff') + ';border-radius:' + (sh === 'circle' ? '50%' : (sh === 'hex' ? 0 : c.radius || 0) + 'pt') + ';' +
+         (sh === 'hex' && !designing ? 'clip-path:polygon(' + HEX_PTS.map(function(p) { return p[0] * 100 + '% ' + p[1] * 100 + '%'; }).join(',') + ');' : '') +
+         (c.borderW && sh !== 'hex' ? 'box-shadow:inset 0 0 0 ' + c.borderW + 'pt ' + (c.borderColor || '#000') + ';' : '');
+}
+// A hexagon's border (drawn, since a clipped box has no border of its own); while designing, the part outside the
+// shape is shown faint with a dashed edge, so things near the edge can still be picked
+function cardShapeOverlay(c, designing) {
+  if (c.shape !== 'hex' && !(designing && c.shape === 'circle')) return '';
+  var w = c.w, h = c.h, bw = +c.borderW || 0, out = '';
+  var poly = c.shape === 'hex' ? HEX_PTS.map(function(p) { return r1(p[0] * w) + ',' + r1(p[1] * h); }).join(' ') : '';
+  var edge = c.shape === 'hex' ? '<polygon points="' + poly + '"' : '<ellipse cx="' + w / 2 + '" cy="' + h / 2 + '" rx="' + w / 2 + '" ry="' + h / 2 + '"';
+  if (designing) out += '<path d="M0 0H' + w + 'V' + h + 'H0z ' + (c.shape === 'hex' ? 'M' + poly.split(' ').join('L') + 'z' : 'M0 ' + h / 2 + 'a' + w / 2 + ' ' + h / 2 + ' 0 1 0 ' + w + ' 0a' + w / 2 + ' ' + h / 2 + ' 0 1 0 -' + w + ' 0z') + '" fill="rgba(240,240,248,.72)" fill-rule="evenodd"/>' +
+    edge + ' fill="none" stroke="#9a93c8" stroke-width=".75" stroke-dasharray="3 2"/>';
+  if (bw && c.shape === 'hex') out += edge + ' fill="none" stroke="' + esc(c.borderColor || '#000') + '" stroke-width="' + bw * 2 + '" clip-path="url(#hexc)"/>';
+  return '<svg class="card-shape" viewBox="0 0 ' + w + ' ' + h + '" preserveAspectRatio="none" style="position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:99999;overflow:visible">' +
+    (bw && c.shape === 'hex' ? '<defs><clipPath id="hexc"><polygon points="' + poly + '"/></clipPath></defs>' : '') + out + '</svg>';
 }
 // Auto width / height (text, card fields shown as text, generated values): the box grows and shrinks with what's
 // in it. It stays put on the side its text is aligned to — left-aligned grows to the right, centred grows both
@@ -463,7 +482,7 @@ function listPlace(g, bb, card) {
 function renderCardHTML(lay, row, designing, ctx) {
   ctx = Object.assign({ card: 0, row: 0 }, ctx || {}, { designing: !!designing });
   var face = faceOf(lay, ctx.side), cs = ctx.side === 'back' ? Object.assign({}, lay.card, { bg: lay.back.bg }) : lay.card;
-  var h = '<div class="card' + (designing ? ' designing' : '') + (ctx.side === 'back' ? ' back' : '') + '" style="' + cardStyle(cs) + '">';
+  var h = '<div class="card' + (designing ? ' designing' : '') + (ctx.side === 'back' ? ' back' : '') + (cs.shape ? ' shape-' + cs.shape : '') + '" style="' + cardStyle(cs, designing) + '">';
   var keyIds = designing ? (keyUnit() || []).map(function(x) { return x.id; }) : [];
   function elHTML(e, list) {
     var inner = elInner(e, row, ctx);
@@ -551,6 +570,7 @@ function renderCardHTML(lay, row, designing, ctx) {
     if (bb) h += '<div class="sel-box' + (selGroupId() ? ' group' : '') + '" style="left:' + bb.x + 'pt;top:' + bb.y + 'pt;width:' + bb.w + 'pt;height:' + bb.h + 'pt"></div>';
   }
   if (designing && !face.els.length) h += '<div class="card-empty-hint">' + (ctx.side === 'back' ? 'The back of the card — drag elements here' : 'Drag elements here') + '</div>';
+  h += cardShapeOverlay(cs, designing);
   return h + '</div>';
 }
 
@@ -3075,7 +3095,7 @@ function setCard(key, val, num) {
   var ow = layout.card.w, oh = layout.card.h;
   snapshot(); layout.card[key] = val;
   if (key === 'borderColor' && val && val !== 'transparent' && !(+layout.card.borderW)) layout.card.borderW = 1;
-  if (key === 'size') { var s = CARD_SIZES.filter(function(x) { return x.id === val; })[0]; if (s && s.w) { layout.card.w = s.w; layout.card.h = s.h; } }
+  if (key === 'size') { var s = CARD_SIZES.filter(function(x) { return x.id === val; })[0]; if (s && s.w) { layout.card.w = s.w; layout.card.h = s.h; if (s.shape || layout.card.shape) layout.card.shape = s.shape || ''; } }
   if (key === 'w' || key === 'h') layout.card.size = 'custom';
   keepRelative(ow, oh);
   changed(); if (key === 'size' || key === 'w' || key === 'h') fitZoom();
@@ -3326,7 +3346,9 @@ function _renderAttrs() {
          '<div><span class="mini">Width (' + unitName() + ')</span><input class="inp" type="number" step="' + unitStep() + '" value="' + toUnit(c.w) + '" onchange="setCard(\'w\',fromUnit(this.value),true)"></div>' +
          '<div><span class="mini">Height (' + unitName() + ')</span><input class="inp" type="number" step="' + unitStep() + '" value="' + toUnit(c.h) + '" onchange="setCard(\'h\',fromUnit(this.value),true)"></div></div>';
     h += '<span class="lbl">' + (side === 'back' ? 'Both sides' : 'Look') + '</span>' + (side === 'back' ? '' : colorRow('Background', 'bg', c.bg, false, 'setCard'));
-    h += '<div class="row2" style="margin-top:.45rem">' + numInp('c_r', 'Corner radius (pt)', c.radius, 'setCard', 'radius') + numInp('c_bw', 'Border (pt)', c.borderW, 'setCard', 'borderW', .5) + '</div>';
+    h += '<div style="margin-top:.45rem"><span class="mini">Shape</span><select class="sel" onchange="setCard(\'shape\',this.value)">' +
+         [['', 'Rectangle'], ['circle', 'Circle'], ['hex', 'Hexagon']].map(function(o) { return '<option value="' + o[0] + '"' + ((c.shape || '') === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></div>';
+    h += '<div class="row2" style="margin-top:.45rem">' + (c.shape ? '<div></div>' : numInp('c_r', 'Corner radius (pt)', c.radius, 'setCard', 'radius')) + numInp('c_bw', 'Border (pt)', c.borderW, 'setCard', 'borderW', .5) + '</div>';
     h += '<div style="margin-top:.45rem">' + colorRow('Border color', 'borderColor', c.borderColor, false, 'setCard') + '</div>';
     h += '<span class="lbl">Shortcuts</span><p class="muted" style="margin:0">Arrows nudge 1 pt (Shift: 10) · ⌘← ⌘→ previous / next card (⌘↑ ⌘↓ first / last) · Alt while dragging: fine moves · Shift+corner: keep a shape\'s proportions · ⌘D duplicate · Delete removes · ⌘Z undo · ⌘S save</p>';
     if (hasAccess() && readClip()) h += actionsHTML('paste');
@@ -3650,8 +3672,9 @@ function renderPrint(forPdf) {   // forPdf: don't draw — answer {pw, ph, sides
         if (isBack && backs === 'long') col = cols - 1 - col;   // flipped over the long edge: columns swap
         if (isBack && backs === 'short') row = rowsN - 1 - row; // flipped over the short edge: rows swap
         var cx = ox + col * (c.w + gap), cy = oy + row * (c.h + gap);
-        html += '<div style="position:absolute;left:' + cx + 'pt;top:' + cy + 'pt;width:' + c.w + 'pt;height:' + c.h + 'pt' + (cut === 'outline' ? ';outline:.5pt solid #9aa0b8' : '') + '">' +
-                renderCardHTML(sq, it.row, false, { card: p * per + i, row: it.ri, side: isBack ? 'back' : 'front', proxy: !!forPdf }) + '</div>';
+        html += '<div style="position:absolute;left:' + cx + 'pt;top:' + cy + 'pt;width:' + c.w + 'pt;height:' + c.h + 'pt' + (cut === 'outline' && !c.shape ? ';outline:.5pt solid #9aa0b8' : '') + '">' +
+                renderCardHTML(sq, it.row, false, { card: p * per + i, row: it.ri, side: isBack ? 'back' : 'front', proxy: !!forPdf }) +
+                (cut === 'outline' && c.shape ? cutOutline(c) : '') + '</div>';
       });
       if (!isBack) html += cropMarks(cards.length);
       // Whose icons this page uses (game-icons.net, CC BY 3.0: the license asks for the credit)
@@ -3661,6 +3684,11 @@ function renderPrint(forPdf) {   // forPdf: don't draw — answer {pw, ph, sides
       if (forPdf) { var hs = html.slice(side0), pi = hs.indexOf('<div class="page"'); sides.push(hs.slice(pi, hs.length - 6).replace(/transform:scale\([^)]*\)/, 'transform:none')); }
     });
     if (two) html += '</div>';
+  }
+  function cutOutline(c) {   // a round or hexagonal card's cut line, just outside its edge
+    var g = '<svg viewBox="0 0 ' + c.w + ' ' + c.h + '" preserveAspectRatio="none" style="position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible;pointer-events:none">';
+    return g + (c.shape === 'circle' ? '<ellipse cx="' + c.w / 2 + '" cy="' + c.h / 2 + '" rx="' + (c.w / 2 + .25) + '" ry="' + (c.h / 2 + .25) + '"' :
+      '<polygon points="' + HEX_PTS.map(function(p) { return r1(p[0] * c.w) + ',' + r1(p[1] * c.h); }).join(' ') + '"') + ' fill="none" stroke="#9aa0b8" stroke-width=".5"/></svg>';
   }
   function cropMarks(count) {
     if (cut !== 'marks' || !count) return '';
@@ -3788,7 +3816,7 @@ function exportPlan(o, lay) {
 }
 function exportLayout(round) {   // a frozen copy, so editing during a background update can't mix in
   var lay = JSON.parse(JSON.stringify(layout));
-  if (!round) lay.card.radius = 0;
+  if (!round) { lay.card.radius = 0; lay.card.shape = ''; }   // square images (round / shaped corners only when asked)
   return lay;
 }
 

@@ -129,6 +129,11 @@ Last updated: 2026-11-26.
   `fromtemplate` copies the tab's values (formulas kept), heading style and layout into the new sheet (its empty
   Sheet1 is renamed). Template art: `images/cardboard-templates/*.webp`. The sample sheet is editable by anyone
   with the link (anonymous edits worked) — worth locking down.
+- **Card shapes**: `card.shape` '' | 'circle' | 'hex' (flat-topped, `HEX_PTS`); sizes `circle` 252×252 and `hex` 270×234 in
+  `CARD_SIZES` set it. `cardStyle` clips (not while designing), `cardShapeOverlay` draws the hex border and the faint
+  outside while designing; print's Outline cut draws the shape (`cutOutline`); exports without "round" drop the shape.
+- **Templates Tile / Token / Hex** (square, circle, hex) added to the templates sheet (tabs + layouts rows 10–12); art
+  and thumbs in `images/cardboard-templates/` (generator scripts were in the session's outputs/tpl, not in the repo).
 - **Repeat** (`e.rep` / `g.rep` = {n | field, dir, gap}): drawn n times in a flex row/column (`repWrap`); placed from
   the centre/right/bottom (`rx`/`ry`) the copies grow away from that edge.
 - **Drawing off-screen** (`#exportStage`) is moved to `<body>` at load: inside the hidden Export view it drew blank

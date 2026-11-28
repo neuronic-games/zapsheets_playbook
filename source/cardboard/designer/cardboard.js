@@ -5452,7 +5452,7 @@ function picDialog(o) {
     } else {
       // one big box: drop or click to upload; it shows the picture (the link being typed, or the one it has now)
       h += '<label class="ip-drop tag-drop pic-box" data-drop><span class="pic-in" data-imgpv>' + imgPv() + '</span>' +
-           '<input type="file" accept="image/png,image/jpeg,image/gif,image/webp" style="display:none" data-file></label><p class="dlg-sub">Uploads are saved on zapsheets.com.</p>' +
+           '<input type="file" accept="image/png,image/jpeg,image/gif,image/webp" style="display:none" data-file></label><p class="dlg-sub">Uploads are saved on ' + esc(location.hostname.replace(/^www\./, '')) + '.</p>' +
            '<span class="mini" style="margin-top:.9rem">Or a picture link</span><input class="inp" data-url value="' + esc(link) + '" placeholder="Dropbox, Google Drive or web link' + (o.tags ? ', or a tag like [fire]' : '') + '">' +
            '<p class="dlg-sub" style="margin-top:.35rem">' + esc(o.linkNote || 'Shown straight from the source, so changing the picture there changes it here too. In Drive, share it as “Anyone with the link”.') + '</p>' +
            '<div class="dlg-err" data-err></div>';

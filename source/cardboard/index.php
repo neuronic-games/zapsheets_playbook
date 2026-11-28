@@ -442,6 +442,7 @@ body.designs .app { display:flex; flex-direction:column; }
         <button type="button" class="mm-item" onclick="document.getElementById('mainMenu').classList.remove('open');openSetDialog()">Settings</button>
         <a class="mm-item" href="cardboard/help" target="_blank">Help</a>
         <button type="button" class="mm-item" onclick="document.getElementById('mainMenu').classList.remove('open');GBFeedback.open('CardBoard')">Feedback</button>
+        <button type="button" class="mm-item" onclick="document.getElementById('mainMenu').classList.remove('open');GBReleases.open('cardboard','CardBoard')">Releases</button>
         <a class="mm-item" href="cardboard/features">Features</a>
         <a class="mm-item" href="gameboard">GameBoard</a>
         <hr class="mm-div">
@@ -1084,5 +1085,6 @@ body.designs .app { display:flex; flex-direction:column; }
 })();
 </script>
 <script src="js/gb-feedback.js?v=1" defer></script>
+<script src="js/gb-releases.js?v=1" defer></script>
 </body>
 </html>

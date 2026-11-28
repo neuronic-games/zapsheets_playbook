@@ -1048,6 +1048,7 @@ table.grid.grid-preview { pointer-events:none; opacity:.7; }   /* the cards, sho
         <button class="account-menu-item" id="cbCodeBtn" onclick="closeAccountMenu();openCodeDialog()" hidden style="display:none">Enter a code</button>
         <button class="account-menu-item" onclick="closeAccountMenu();window.open(APP_BASE + 'cardboard/help', '_blank')">Help</button>
         <button class="account-menu-item" onclick="closeAccountMenu();GBFeedback.open('CardBoard')">Feedback</button>
+        <button class="account-menu-item" onclick="closeAccountMenu();GBReleases.open('cardboard','CardBoard')">Releases</button>
         <a class="account-menu-item" href="gameboard" style="text-decoration:none">GameBoard</a>
         <button class="account-menu-item" id="cbSignOut" onclick="closeAccountMenu();signOut()" hidden>Sign out</button>
         <?php require_once __DIR__ . '/../../../push/gbVersion.php'; echo gbVersionHtml('cardboard'); ?>
@@ -1324,5 +1325,6 @@ var SHEET_ID = <?= json_encode($_sheet_id) ?>;
 <?php include __DIR__ . '/cardboard.js'; ?>
 </script>
 <script src="js/gb-feedback.js?v=1" defer></script>
+<script src="js/gb-releases.js?v=1" defer></script>
 </body>
 </html>

@@ -4678,6 +4678,19 @@ function gridAddedColumn(n) {   // keep the grid in step when a column is added 
   if (_activeTab === 'data') renderGrid();
 }
 
+// Insert a column to the right of another: a new column (added to the sheet on Save) shown right after it, its name ready to type
+function insertGridColumnAfter(name) {
+  if (!GRID || !requirePro('edit', function() {})) return;
+  var base = 'New column', n = base, k = 2;
+  while (GRID.header.concat(FIELDS).some(function(f) { return f && f.toLowerCase() === n.toLowerCase(); })) n = base + ' ' + (k++);
+  var order = gridCols().map(function(c) { return c.name; }), at = order.indexOf(name);
+  order.splice(at < 0 ? order.length : at + 1, 0, n);
+  gridPrefs().order = order; saveGridPrefs();
+  createColumn(n).then(function() {
+    var c = GRID.header.indexOf(n);
+    if (c >= 0) setTimeout(function() { startColumnRename(c); }, 0);   // type its name straight away (Esc keeps "New column")
+  }).catch(function() {});
+}
 // Column heading menu: hide the column here and in the Design list
 function closeColumnMenu() { var m = $('colMenu'); if (m) m.remove(); document.querySelectorAll('table.grid th.menu-open').forEach(function(t) { t.classList.remove('menu-open'); }); }
 function openColumnMenu(th) {
@@ -4686,10 +4699,11 @@ function openColumnMenu(th) {
   var used = layout && layout.els.concat(layout.back.els).some(function(e) { return e.field === name || (e.kind === 'text' && (e.text || '').indexOf('{' + name + '}') >= 0); });
   var m = document.createElement('div'); m.id = 'colMenu'; m.className = 'field-menu col-menu';
   var pinned = gridPin() === name;
-  m.innerHTML = '<div class="col-menu-name">' + esc(name) + '</div><button type="button" class="cm-pin"><span class="fm-ico">📌</span> ' + (pinned ? 'Unpin' : 'Pin') + '</button><button type="button" class="cm-rename"><span class="fm-ico">✎</span> Rename</button><button type="button" class="cm-hide"><span class="fm-ico">⊘</span> Hide field</button><button type="button" class="cm-del danger"><span class="fm-ico">🗑</span> Delete column</button>' +
+  m.innerHTML = '<div class="col-menu-name">' + esc(name) + '</div><button type="button" class="cm-pin"><span class="fm-ico">📌</span> ' + (pinned ? 'Unpin' : 'Pin') + '</button><button type="button" class="cm-ins"><span class="fm-ico">＋</span> Insert a column to the right</button><button type="button" class="cm-rename"><span class="fm-ico">✎</span> Rename</button><button type="button" class="cm-hide"><span class="fm-ico">⊘</span> Hide field</button><button type="button" class="cm-del danger"><span class="fm-ico">🗑</span> Delete column</button>' +
     '<p>Hides the column here and in the Design list. It stays in the sheet' + (used ? ', and still shows on the card.' : '.') + ' “Show all” above brings it back.</p>';
   m.querySelector('.cm-hide').onclick = function() { closeColumnMenu(); setFieldHidden(name, true); toast('Hid “' + name + '”'); };
   m.querySelector('.cm-rename').onclick = function() { closeColumnMenu(); startColumnRename(+th.dataset.c); };
+  m.querySelector('.cm-ins').onclick = function() { closeColumnMenu(); insertGridColumnAfter(name); };
   m.querySelector('.cm-pin').onclick = function() {   // this column and the ones before it stay at the left when you scroll right
     closeColumnMenu();
     setGridPin(pinned ? '' : name); renderGrid();

@@ -1,9 +1,7 @@
 [
   {
     "version": "Nov 2026",
-    "apps": [
-      "devboard"
-    ],
+    "apps": ["devboard"],
     "features": [
       "Contracts in one place — a game's estimates, invoices, payments and contracts now sit in one list, latest first; an invoice is made from an estimate in a single dialog, payments work like the rest, and each new one opens its shareable page straight away",
       "TODOs on session notes — tap the light bulb beside any note to make it a TODO, and a new Reporting session starts with the game's open TODOs already filled in as its notes",
@@ -17,9 +15,7 @@
   },
   {
     "version": "Oct 2026",
-    "apps": [
-      "devboard"
-    ],
+    "apps": ["devboard"],
     "features": [
       "Time & Materials tracking — a new + T&M button (owner and collab views) lets you log time spent and material costs per game; time uses a combo box with preset increments plus free-text, and material rows auto-add as you type",
       "T&M summary row — when a game is expanded, a summary row shows total time and cost per person (owner view) or just your own totals (collab view)",
@@ -29,9 +25,7 @@
   },
   {
     "version": "Sep 2026",
-    "apps": [
-      "devboard"
-    ],
+    "apps": ["devboard"],
     "features": [
       "Reorder observation rows — UP and DOWN buttons on each observation/thoughts row let you rearrange entries; the row animates to its new position so you can see what moved, and the button stays with its row so you can tap it again to keep moving; UP is disabled on the first row and DOWN on the last",
       "Bullet lists in observations and thoughts — start a line with - or * followed by a space and it converts to a bullet point automatically",
@@ -41,9 +35,7 @@
   },
   {
     "version": "Sep 2026",
-    "apps": [
-      "pitchboard"
-    ],
+    "apps": ["pitchboard"],
     "features": [
       "Analytics — an Analytics section at the bottom of the Board shows page activity (total requests for PitchBoard, Collab Share, and Product Pages, broken down by game with a 30-day recent count), a horizontal bar chart of access requests by game, and cached storage size for the sheet",
       "Delete Game — remove a game and all its data from the Edit Game dialog; deletes the game record, all pitch entries, any game sheets, and the cached JSON files in one step",
@@ -59,9 +51,7 @@
   },
   {
     "version": "Sep 2026",
-    "apps": [
-      "devboard"
-    ],
+    "apps": ["devboard"],
     "features": [
       "Remember me on sign-in — checking the box saves your email and password so the sign-in form pre-fills next time; uncheck it to stop saving credentials",
       "Stopwatch — built into the session dialog to track how long a session runs; starts at 00:00 for new sessions and pre-loads the existing time when editing",
@@ -73,9 +63,7 @@
   },
   {
     "version": "Sep 2026",
-    "apps": [
-      "devboard"
-    ],
+    "apps": ["devboard"],
     "features": [
       "DevBoard — new app for tracking playtest sessions, meetings, and ideas per game",
       "Game cards with lazy-loaded session history, filterable by session type (Playtest, Meeting, Idea)",
@@ -89,9 +77,7 @@
   },
   {
     "version": "Sep 2026",
-    "apps": [
-      "pitchboard"
-    ],
+    "apps": ["pitchboard"],
     "features": [
       "Compendium — subscribe to the Cardboard Edison Compendium to bring publisher data into PitchBoard; expanded publisher cards show an INFO button with accepting status, categories, conventions, contact method, social links, and the publisher's logo",
       "Features page — overview of PitchBoard capabilities for sharing with potential users",
@@ -109,9 +95,7 @@
   },
   {
     "version": "Aug 2026",
-    "apps": [
-      "pitchboard"
-    ],
+    "apps": ["pitchboard"],
     "features": [
       "Collaborator link — share a game's pitchboard so anyone can add entries and edit pitches without an account",
       "Auto-add contacts to People when a new pitch is added with an unknown contact name",
@@ -122,9 +106,7 @@
   },
   {
     "version": "Jul 2026",
-    "apps": [
-      "pitchboard"
-    ],
+    "apps": ["pitchboard"],
     "features": [
       "Fixed: duplicate pitches on the same date now use sheet order to determine the latest entry",
       "Fixed: Google API connection timeouts on Fetch no longer cause silent failures",
@@ -133,18 +115,14 @@
   },
   {
     "version": "Jul 2026",
-    "apps": [
-      "pulseboard"
-    ],
+    "apps": ["pulseboard"],
     "features": [
       "PulseBoard now tracks and displays the logged-in user alongside each pulse entry"
     ]
   },
   {
     "version": "Jun 2026",
-    "apps": [
-      "pitchboard"
-    ],
+    "apps": ["pitchboard"],
     "features": [
       "Enable Page / Edit Page button on each game card for creating a public game page",
       "Sellsheet broken-image fallback on the game page",

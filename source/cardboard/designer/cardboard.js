@@ -1734,8 +1734,52 @@ function fmtBarHtml(noTags) {   // noTags: the Tags view's own box (a tag inside
       FMT_COLORS.map(function(c) { return '<button type="button" class="fmt-c" style="background:' + c + '" onmousedown="event.preventDefault()" onclick="fmtColor(\'' + c + '\')" title="' + c + '"></button>'; }).join('') +
       '<label class="fmt-c fmt-more" title="Another colour" onmousedown="fmtKeepSel()"><input type="color" oninput="fmtColor(this.value, true)" onchange="fmtColorDone()"></label>' +
       '<span class="fmt-sep"></span>' + btn('removeFormat', '<span style="text-decoration:line-through;font-weight:400">T</span>ₓ', 'Clear the formatting of the selection') +
-      (noTags ? '' : '<span class="fmt-sep"></span><button type="button" class="fmt-b fmt-tagbtn" onmousedown="event.preventDefault();fmtKeepSel()" onclick="fmtTagMenu(this)" title="Insert a tag from your tag list">[ Tag ]</button>') +
+      '<span class="fmt-sep"></span><button type="button" class="fmt-b fmt-imgbtn" onmousedown="event.preventDefault();fmtKeepSel()" onclick="fmtImageMenu(this)" title="A picture: upload one, or paste a link">' + FMT_IMG_ICON + '</button>' +
+      (noTags ? '' : '<button type="button" class="fmt-b fmt-tagbtn" onmousedown="event.preventDefault();fmtKeepSel()" onclick="fmtTagMenu(this)" title="Insert a tag from your tag list">[ Tag ]</button>') +
     '</div>';
+}
+// The picture button: upload a picture (or paste / drop a link) and the cell becomes that picture's link —
+// a picture is a whole cell (a column shown as a picture), so it replaces the text
+var FMT_IMG_ICON = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block"><rect x="3" y="3" width="18" height="18" rx="2.5"/><circle cx="8.5" cy="8.5" r="1.6"/><path d="M21 15l-5-5L5 21"/></svg>';
+function fmtImageMenu(btn) {
+  var box = btn.closest('.fmt-box'), had = box.querySelector('.fmt-imgmenu'); document.querySelectorAll('.fmt-tagmenu').forEach(function(x) { x.remove(); });
+  if (had) { fmtTagDone(); return; }
+  var m = document.createElement('div'); m.className = 'fmt-tagmenu fmt-imgmenu';
+  m.innerHTML = '<div class="fim-drop">' + FMT_IMG_ICON + '<b>Drop a picture</b><button type="button" class="ip-choose" onmousedown="event.preventDefault()">Choose a file…</button><input type="file" accept="image/png,image/jpeg,image/gif,image/webp" hidden></div>' +
+    '<div class="fim-url"><input class="inp" placeholder="Or paste a link (Dropbox, Drive, web)"><button type="button" class="attr-btn">Use</button></div>' +
+    '<p class="muted fim-note">The cell becomes the picture’s link (replacing its text).</p>';
+  box.appendChild(m);
+  m.style.left = Math.max(0, btn.offsetLeft + btn.offsetWidth - m.offsetWidth) + 'px';
+  var file = m.querySelector('input[type=file]'), url = m.querySelector('.fim-url input'), drop = m.querySelector('.fim-drop');
+  function put(u) {   // the editor's whole text becomes the link, then it's saved as usual
+    m.remove();
+    var ed = fmtEd(); fmtTagDone(); if (!ed) return;
+    ed.focus();
+    var r = document.createRange(); r.selectNodeContents(ed); var sl = getSelection(); sl.removeAllRanges(); sl.addRange(r);
+    try { document.execCommand('insertText', false, u); } catch (e) { ed.textContent = u; }
+    if (ed._finish) ed._finish(true);   // a cell or a value on the card: done — its picture shows
+  }
+  function upload(f) {
+    if (!isImageFile(f)) { toast('Use a PNG, JPG, GIF or WebP picture', true); return; }
+    if (f.size > 10 * 1024 * 1024) { toast('That picture is over 10 MB', true); return; }
+    if (!requirePro('upload', function() {})) return;
+    drop.classList.add('busy'); drop.querySelector('b').textContent = 'Uploading…';
+    var fd = new FormData(); fd.append('id', SHEET_ID); fd.append('app', 'cardboard'); fd.append('file', f);
+    cbPost(APP_BASE + 'push/uploadImage.php', fd).then(function(r) {
+      if (!r || r.error || !r.url) throw new Error(r && r.error ? r.error : 'Upload failed');
+      put(r.url);
+    }).catch(function(err) { drop.classList.remove('busy'); drop.querySelector('b').textContent = 'Drop a picture'; toast('Couldn\'t upload — ' + err.message, true); });
+  }
+  m.querySelector('.ip-choose').onclick = function() { file.click(); };
+  file.onchange = function() { if (file.files[0]) upload(file.files[0]); };
+  drop.addEventListener('dragover', function(d) { d.preventDefault(); drop.classList.add('over'); });
+  drop.addEventListener('dragleave', function() { drop.classList.remove('over'); });
+  drop.addEventListener('drop', function(d) { d.preventDefault(); drop.classList.remove('over'); var f = droppedFile(d.dataTransfer), l = droppedLink(d.dataTransfer); if (f) upload(f); else if (l) put(l); });
+  function useUrl() { var u = url.value.trim(); if (!u) return; if (!imageUrl(u)) { toast('That doesn\'t look like a picture link', true); return; } put(u); }
+  m.querySelector('.fim-url button').onmousedown = function(e) { e.preventDefault(); };
+  m.querySelector('.fim-url button').onclick = useUrl;
+  url.addEventListener('keydown', function(k) { k.stopPropagation(); if (k.key === 'Enter') { k.preventDefault(); useUrl(); } if (k.key === 'Escape') { k.preventDefault(); m.remove(); fmtTagDone(); var ed = fmtEd(); if (ed) ed.focus(); } });
+  url.addEventListener('paste', function(k) { k.stopPropagation(); });
 }
 // The Tag button: the tag list, and a click puts [name] where the cursor is
 function fmtTagMenu(btn) {

@@ -429,6 +429,7 @@ body.designs .app { display:flex; flex-direction:column; }
       <button type="button" class="top-btn" id="menuBtn" onclick="toggleMainMenu(event)" title="Menu"><img class="top-pic" id="menuPic" alt="" hidden><svg id="menuIco" width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="7.5" r="4.5"/><path d="M3.5 21c0-4.14 3.81-7.5 8.5-7.5s8.5 3.36 8.5 7.5"/></svg></button>
       <div class="main-menu" id="mainMenu">
         <div class="mm-who" id="mmWho"></div>
+        <button type="button" class="mm-item" onclick="document.getElementById('mainMenu').classList.remove('open');openAccount()">Account</button>
         <a class="mm-item" href="cardboard/help" target="_blank">Help</a>
         <button type="button" class="mm-item" onclick="document.getElementById('mainMenu').classList.remove('open');GBFeedback.open('CardBoard')">Feedback</button>
         <a class="mm-item" href="cardboard/features">Features</a>
@@ -720,6 +721,17 @@ body.designs .app { display:flex; flex-direction:column; }
         '<span class="r" title="' + esc((x.decks || []).join(', ')) + '">' + DECK_SVG + n + (n === 1 ? ' deck' : ' decks') + '</span></div>' +
         '<button type="button" class="d-more" title="More" onclick="dMenu(event, this)">⋯</button></div></a>';
     }).join('') + '</div>';
+  };
+  // Account: picture, name and studio, sign-in email, password, plan, codes and storage — the dialog every GameBoard app shares
+  var _dlg = null;
+  window.openAccount = function() {
+    if (!acct) return;
+    if (!_dlg) _dlg = window.GBAccountDialog ? Promise.resolve() : new Promise(function(res, rej) { var s = document.createElement('script'); s.src = APP_BASE + 'js/gb-acctdlg.js?v=3'; s.onload = res; s.onerror = function() { _dlg = null; rej(); }; document.head.appendChild(s); });
+    _dlg.then(function() {
+      GBAccountDialog.open({ base: APP_BASE, app: 'cardboard', sheet: '', account: function() { return (acct && acct.account) || {}; }, token: function() { return (acct && acct.token) || ''; },
+        store: function(r) { storeAcct(r); fillMe(); }, plan: function() { return '<b>' + esc($('mePlan').textContent || '—') + '</b>'; },
+        plans: function() { location.href = APP_BASE + 'gameboard#pricing'; }, toast: dToast, signOut: function() { authSignOut(); } });
+    }, function() { dToast('Couldn’t open your account — check your connection'); });
   };
   window.toggleMainMenu = function(e) { e.stopPropagation(); $('mainMenu').classList.toggle('open'); };
   document.addEventListener('click', function(e) { if (!e.target.closest('.d-menu-wrap')) $('mainMenu').classList.remove('open'); });

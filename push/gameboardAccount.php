@@ -342,6 +342,33 @@ if ($action === 'sheets') {
     ok(['sheets' => $out]);
 }
 
+// Storage: what this account's sheets take up on the server — uploaded pictures (images/{sheet}/) and the
+// sheets' saved data (sheets/{sheet}/), plus the account picture
+if ($action === 'storage') {
+    $p = cbTokenIn();
+    $root = dirname(__DIR__);
+    $walk = function (string $dir) {
+        $b = 0; $n = 0;
+        if (!is_dir($dir)) return [0, 0];
+        try {
+            $it = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($dir, FilesystemIterator::SKIP_DOTS));
+            foreach ($it as $f) if ($f->isFile()) { $b += $f->getSize(); $n++; }
+        } catch (Throwable $e) {}
+        return [$b, $n];
+    };
+    $pics = 0; $picN = 0; $data = 0; $sheets = [];
+    foreach ((array) ($p['sh'] ?? []) as $id) {
+        if (!stripeValidSheetId($id)) continue;
+        [$b1, $n1] = $walk($root . '/images/' . $id);
+        [$b2] = $walk($root . '/sheets/' . $id);
+        $pics += $b1; $picN += $n1; $data += $b2;
+        if ($b1 + $b2) $sheets[] = ['id' => $id, 'pictures' => $b1, 'files' => $n1, 'data' => $b2];
+    }
+    foreach (glob($root . '/images/avatars/' . substr(hash('sha256', $p['e'] . '|' . cbSecret()), 0, 20) . '-*') ?: [] as $f) { $pics += (int) @filesize($f); $picN++; }
+    usort($sheets, function ($x, $y) { return ($y['pictures'] + $y['data']) <=> ($x['pictures'] + $x['data']); });
+    ok(['bytes' => $pics + $data, 'pictures' => $pics, 'files' => $picN, 'data' => $data, 'sheets' => count($sheets)]);
+}
+
 // The Waiting Room, for admins (Role = admin in the Admin sheet): who's waiting, and letting someone in
 if ($action === 'waitlist' || $action === 'letin') {
     $p = cbTokenIn();

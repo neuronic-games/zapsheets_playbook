@@ -22,9 +22,9 @@ Last updated: 2026-11-26.
 - **Deploying is the person's job**: `git push production main:test` (test), then `git push production main`.
   Say "ready to push" — don't push.
 - **Cache-busting**: shared scripts are loaded with `?v=N`. When you change one, bump N everywhere it's loaded:
-  - `js/gb-account.js` (now **v=16**): pitchboard/index.php, dashboard/index.php, devboard/index.php, devboard/dashboard/index.php, billboard/index.php (2×), billboard/setup/index.php
+  - `js/gb-account.js` (now **v=17**): pitchboard/index.php, dashboard/index.php, devboard/index.php, devboard/dashboard/index.php, billboard/index.php (2×), billboard/setup/index.php
   - `js/gb-queue.js` (now **v=3**): dashboard/index.php, devboard/dashboard/index.php
-  - `js/gb-acctdlg.js` (v=2) is loaded by gb-account.js, cardboard.js and gameboard/index.php
+  - `js/gb-acctdlg.js` (v=3) is loaded by gb-account.js, cardboard.js and gameboard/index.php
   - `js/gb-uninvited.js` (v=1) is loaded on demand by gb-account.js and CardBoard
   - `js/gb-feedback.js` (v=1): the menu's **Feedback** in every app (Db owner + shared, Pb, Bb ×2, Cb designer + Designs page, GameBoard home). It posts to `push/feedback.php`, which saves the note the NoteBoard way (`gsubmitnote.py`) in the Admin sheet's `[App] notes` tab and lists the app in the Admin sheet's NoteBoard (`/{admin sheet id}/noteboard`). 10 notes an hour per IP.
 - **Writing style** in the apps: plain words, short sentences, no jargon (the person is the user).
@@ -63,6 +63,8 @@ Last updated: 2026-11-26.
 - **Account / Profile / Settings**: Account = shared across apps (name, email, picture, password, plan, codes —
   `js/gb-acctdlg.js`); Profile = what one app keeps about the person (header shows the account, "Edit in Account");
   Settings = the app's own settings, not about the person.
+- **Storage** in the Account dialog: `gameboardAccount.php` action `storage` adds up `images/{sheet}/` (uploads) and
+  `sheets/{sheet}/` (saved data) for the sheets in the token's `sh` list, plus the account picture. No quota yet.
 - **Admin sheet** (ID in `push/gameboardAuth.php` → `CB_ADMIN_SHEET`):
   - Users tab: one row per email. Columns the person added by hand are fine (code reads headers by name).
     `Role = admin` marks an admin.

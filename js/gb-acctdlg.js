@@ -64,6 +64,8 @@
     '.gbd-code{display:flex;gap:.45rem;margin-top:.5rem}.gbd-code input{margin:0;flex:1}' +
     '.gbd-foot{display:flex;justify-content:space-between;align-items:center;border-top:1px solid #eceef4;padding-top:.9rem}' +
     '.gbd-link{padding:0;background:none;border:none;color:#6b7090;font:inherit;font-size:.82rem;text-decoration:underline;text-underline-offset:2px;cursor:pointer}' +
+    '.gbd-store{font-size:.92rem}.gbd-store small{display:block;color:#6b7090;font-size:.78rem;margin-top:.15rem}' +
+    '.gbd-bar{display:flex;height:6px;border-radius:3px;background:#eceef4;overflow:hidden;margin:.35rem 0 .1rem}.gbd-bar i{display:block;height:100%}' +
     '@media (max-width:480px){.gbd-two{grid-template-columns:1fr}.gbd-two input{margin:0 0 .5rem}}';
 
   var CAM = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 8h3l2-2.5h6L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';
@@ -98,6 +100,8 @@
         // Plan and codes
         '<div class="gbd-sec"><div class="gbd-row"><div><span class="gbd-lbl">Plan</span><div class="gbd-plan" id="gbdPlan"></div></div><button type="button" class="gbd-btn" id="gbdPlans">Plans</button></div>' +
           '<form class="gbd-code" id="gbdCodeForm"><input type="text" id="gbdCode" placeholder="Have a code? Enter it here" autocomplete="off" autocapitalize="off" spellcheck="false"><button type="submit" class="gbd-btn ghost" id="gbdCodeGo">Use code</button></form><div class="gbd-err" id="gbdCodeErr"></div></div>' +
+        // Storage on the server
+        '<div class="gbd-sec"><span class="gbd-lbl">Storage</span><div class="gbd-store" id="gbdStore">…</div></div>' +
         '<div class="gbd-foot"><button type="button" class="gbd-link" id="gbdOut">Sign out</button><button type="button" class="gbd-btn" id="gbdDone">Done</button></div>' +
       '</div>';
     document.body.appendChild(ov);
@@ -146,7 +150,7 @@
     $('gbdNameIn').value = a.name || ''; $('gbdStudioIn').value = a.studio || '';
     $('gbdProfSave').disabled = true; $('gbdCode').value = '';
     ['gbdPicErr', 'gbdProfErr', 'gbdCodeErr'].forEach(function(id) { $(id).textContent = ''; });
-    mailOpen(false); pwOpen(false); fill();
+    mailOpen(false); pwOpen(false); fill(); storage();
     if (!$('gbdOv').classList.contains('open')) {
       // Keep the page underneath still while the dialog is open
       _scroll = { html: document.documentElement.style.overflow, body: document.body.style.overflow };
@@ -154,6 +158,17 @@
       document.addEventListener('keydown', onKey, true);
     }
     $('gbdOv').classList.add('open');
+  }
+  // How much this account's sheets take up on the server: uploaded pictures and saved sheet data
+  function size(b) { return b < 1024 ? b + ' B' : b < 1048576 ? (b / 1024).toFixed(b < 10240 ? 1 : 0) + ' KB' : b < 1073741824 ? (b / 1048576).toFixed(b < 10485760 ? 1 : 0) + ' MB' : (b / 1073741824).toFixed(2) + ' GB'; }
+  function storage() {
+    var el = $('gbdStore'); el.innerHTML = '<small>Adding it up…</small>';
+    post('storage').then(function(r) {
+      var t = r.bytes || 0, pp = t ? Math.round(r.pictures / t * 100) : 0;
+      el.innerHTML = '<b>' + size(t) + '</b> used' + (r.sheets ? ' across ' + r.sheets + (r.sheets === 1 ? ' sheet' : ' sheets') : '') +
+        (t ? '<div class="gbd-bar" title="Pictures ' + pp + '% · sheet data ' + (100 - pp) + '%"><i style="width:' + pp + '%;background:var(--gb-accent,#5b4fd6)"></i><i style="width:' + (100 - pp) + '%;background:#b9b3ee"></i></div>' : '') +
+        '<small>Pictures: ' + size(r.pictures || 0) + ' (' + (r.files || 0) + (r.files === 1 ? ' file' : ' files') + ') · Sheet data: ' + size(r.data || 0) + '</small>';
+    }).catch(function(e) { el.innerHTML = '<small>Couldn’t read your storage — ' + esc(e.message) + '</small>'; });
   }
   function close() {
     if (!built || !$('gbdOv').classList.contains('open')) return;

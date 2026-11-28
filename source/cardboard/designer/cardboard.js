@@ -42,10 +42,13 @@ var FLIP_ICON = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" str
 var UPLOADING = {};   // element id → true while its picture uploads
 var KIND_NAME = { text: 'Text', data: 'Card', image: 'Image', shape: 'Shape', gen: 'Gen' };   // "Card": a field from the deck's cards
 var PX = 96 / 72;   // CSS px per pt
-var _activeTab = 'design';
+var _activeTab = 'design', _viewSet = false;
 
+// Your CardBoard defaults (Settings on the Designs page, kept in this browser): units, new decks' card size, the opening view
+var CB_PREFS = (function() { try { return JSON.parse(localStorage.getItem('cb_prefs') || '{}') || {}; } catch (e) { return {}; } })();
 function newLayout() {
-  return { v: 3, card: { size: 'poker', w: 180, h: 252, bg: '#ffffff', radius: 9, borderColor: '#222222', borderW: 0 }, els: [], back: { bg: '#2e2763', els: [] } };
+  var sz = CARD_SIZES.filter(function(x) { return x.id === CB_PREFS.size && x.w; })[0] || CARD_SIZES[0];
+  return { v: 3, card: { size: sz.id, w: sz.w, h: sz.h, bg: '#ffffff', radius: 9, borderColor: '#222222', borderW: 0 }, els: [], back: { bg: '#2e2763', els: [] } };
 }
 function uid() { return 'e' + Math.random().toString(36).slice(2, 9); }
 function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
@@ -578,7 +581,7 @@ function init() {
     })
     .then(function(res) {
       TABS = res.tabs || []; LAYOUTS = res.layouts || {};
-      SETTINGS = Object.assign({ units: 'in' }, LAYOUTS[SETTINGS_KEY] || {}, lsGet('cb_settings:' + SHEET_ID) || {});
+      SETTINGS = Object.assign({ units: CB_PREFS.units === 'mm' ? 'mm' : 'in' }, LAYOUTS[SETTINGS_KEY] || {}, lsGet('cb_settings:' + SHEET_ID) || {});
       _oldProfile = SETTINGS.profile || null; delete SETTINGS.profile;   // the profile lives with the account now
       SHEET_TITLE = res.title || '';
       if (SHEET_TITLE) try { var _n = JSON.parse(localStorage.getItem('gb_sheet_names') || '{}'); _n[SHEET_ID] = SHEET_TITLE; localStorage.setItem('gb_sheet_names', JSON.stringify(_n)); } catch (e) {}   // the GameBoard dashboard lists it by name
@@ -595,6 +598,8 @@ function init() {
       sel.value = start; $('gridSheet').value = start; $('pSheet').value = start; $('eSheet').value = start;
       refreshSheetCombos(); updateSaveBtn();
       selectTab(start, true, fresh, false, !fresh && res.rows && res.tab === start ? res : null);
+      if (!_viewSet && /^(data|print)$/.test(CB_PREFS.view || '')) { _viewSet = true; switchTab(CB_PREFS.view); }   // the view you like designs to open in
+      _viewSet = true;
     })
     .catch(function(e) {
       $('cardHolder').innerHTML = '<div class="muted" style="max-width:360px;text-align:center">Couldn\'t open the sheet — ' + esc(e.message) +

@@ -300,6 +300,15 @@ body.designs .app { display:flex; flex-direction:column; }
 .cancel-btn:hover { background:#f6f6fa; }
 @keyframes dshake { 0%,100% { transform:translateX(0); } 20%,60% { transform:translateX(-8px); } 40%,80% { transform:translateX(8px); } }
 .d-dlg.shake { animation:dshake .35s; }
+.set-dlg { max-width:440px; }
+.set-sub { margin:-.3rem 0 1rem; font-size:.85rem; color:#6b7090; line-height:1.5; }
+.set-lbl { display:block; font-family:'DINBlack',sans-serif; font-size:.68rem; letter-spacing:.09em; text-transform:uppercase; color:#8a90a6; margin:.9rem 0 .3rem; }
+.set-sel { width:100%; height:2.5rem; padding:0 .7rem; border:1.5px solid #d6dbe5; border-radius:8px; font:inherit; font-size:.92rem; background:#fff; color:#1b1d2b; }
+.set-sel:focus { outline:none; border-color:#4b3fa8; box-shadow:0 0 0 3px #ece9ff; }
+.set-note { margin:.3rem 0 0; font-size:.78rem; color:#8a90a6; }
+.set-btns { display:flex; justify-content:space-between; gap:.6rem; margin-top:1.4rem; }
+.set-btns .connect-btn { width:auto; padding:0 1.6rem; }
+.set-cancel { height:2.85rem; padding:0 1.2rem; background:#fff; border:1.5px solid #d6dbe5; border-radius:9px; color:#4a5068; font-family:'DINBlack',sans-serif; font-size:.85rem; letter-spacing:.07em; text-transform:uppercase; cursor:pointer; }
 /* askDialog — the same confirm dialog as the designer */
 .ask-overlay { position:fixed; inset:0; z-index:950; background:rgba(20,18,45,.45); display:flex; align-items:center; justify-content:center; padding:1rem; animation:askFade .15s ease; }
 .ask-overlay .dlg { width:min(400px,92vw); background:#fff; border-radius:14px; padding:1.2rem 1.3rem 1.1rem; box-shadow:0 20px 60px rgba(20,20,60,.3); animation:askPop .18s cubic-bezier(.3,1.4,.5,1); }
@@ -430,6 +439,8 @@ body.designs .app { display:flex; flex-direction:column; }
       <div class="main-menu" id="mainMenu">
         <div class="mm-who" id="mmWho"></div>
         <button type="button" class="mm-item" onclick="document.getElementById('mainMenu').classList.remove('open');openAccount()">Account</button>
+        <button type="button" class="mm-item" onclick="document.getElementById('mainMenu').classList.remove('open');openAccount(true)">Profile</button>
+        <button type="button" class="mm-item" onclick="document.getElementById('mainMenu').classList.remove('open');openSetDialog()">Settings</button>
         <a class="mm-item" href="cardboard/help" target="_blank">Help</a>
         <button type="button" class="mm-item" onclick="document.getElementById('mainMenu').classList.remove('open');GBFeedback.open('CardBoard')">Feedback</button>
         <a class="mm-item" href="cardboard/features">Features</a>
@@ -472,6 +483,28 @@ body.designs .app { display:flex; flex-direction:column; }
       <div id="dGrid"><div class="d-loading">Loading your designs…</div></div>
       </section>
     </main>
+  </div>
+</div>
+
+<!-- Settings: CardBoard defaults for this person (this browser), used by the designer -->
+<div class="d-ov" id="setOverlay" onclick="closeSetDialog()">
+  <div class="d-dlg set-dlg" id="setDlg" onclick="event.stopPropagation()" onkeydown="if((event.metaKey||event.ctrlKey)&&event.key==='Enter'){event.preventDefault();saveSetDialog();}">
+    <button type="button" class="x-btn" onclick="closeSetDialog()" title="Close">×</button>
+    <div class="card">
+      <div class="card-title">Settings</div>
+      <p class="set-sub">Your CardBoard defaults. A design’s own settings (in the designer’s menu) win over these.</p>
+      <label class="set-lbl" for="setUnitsSel">Measurements</label>
+      <select class="set-sel" id="setUnitsSel"><option value="in">Inches</option><option value="mm">Millimetres</option></select>
+      <p class="set-note">For card sizes, in designs that haven’t chosen their own.</p>
+      <label class="set-lbl" for="setSizeSel">Card size for new decks</label>
+      <select class="set-sel" id="setSizeSel">
+        <option value="poker">Poker — 2.5 × 3.5 in</option><option value="bridge">Bridge — 2.25 × 3.5 in</option><option value="tarot">Tarot — 2.75 × 4.75 in</option>
+        <option value="mini">Mini — 1.75 × 2.5 in</option><option value="square">Square — 2.5 × 2.5 in</option><option value="euro">Euro — 59 × 92 mm</option>
+      </select>
+      <label class="set-lbl" for="setViewSel">Open designs in</label>
+      <select class="set-sel" id="setViewSel"><option value="design">Layout</option><option value="data">Cards</option><option value="print">Print</option></select>
+      <div class="set-btns"><button type="button" class="set-cancel" onclick="forceCloseSetDialog()">Cancel</button><button type="button" class="connect-btn" onclick="saveSetDialog()">Save</button></div>
+    </div>
   </div>
 </div>
 
@@ -724,14 +757,33 @@ body.designs .app { display:flex; flex-direction:column; }
   };
   // Account: picture, name and studio, sign-in email, password, plan, codes and storage — the dialog every GameBoard app shares
   var _dlg = null;
-  window.openAccount = function() {
+  window.openAccount = function(profile) {   // profile: straight to the name, studio and picture
     if (!acct) return;
     if (!_dlg) _dlg = window.GBAccountDialog ? Promise.resolve() : new Promise(function(res, rej) { var s = document.createElement('script'); s.src = APP_BASE + 'js/gb-acctdlg.js?v=3'; s.onload = res; s.onerror = function() { _dlg = null; rej(); }; document.head.appendChild(s); });
     _dlg.then(function() {
       GBAccountDialog.open({ base: APP_BASE, app: 'cardboard', sheet: '', account: function() { return (acct && acct.account) || {}; }, token: function() { return (acct && acct.token) || ''; },
         store: function(r) { storeAcct(r); fillMe(); }, plan: function() { return '<b>' + esc($('mePlan').textContent || '—') + '</b>'; },
         plans: function() { location.href = APP_BASE + 'gameboard#pricing'; }, toast: dToast, signOut: function() { authSignOut(); } });
+      if (profile) setTimeout(function() { var n = $('gbdNameIn'); if (n) { n.scrollIntoView({ block: 'center' }); n.focus(); } }, 60);
     }, function() { dToast('Couldn’t open your account — check your connection'); });
+  };
+  // Settings: CardBoard defaults kept in this browser (cb_prefs) — units, the card size of new decks, the view designs open in
+  var _setInitial = null;
+  function setVals() { return { units: $('setUnitsSel').value, size: $('setSizeSel').value, view: $('setViewSel').value }; }
+  window.openSetDialog = function() {
+    var p = {}; try { p = JSON.parse(localStorage.getItem('cb_prefs') || '{}') || {}; } catch (e) {}
+    $('setUnitsSel').value = p.units || 'in'; $('setSizeSel').value = p.size || 'poker'; $('setViewSel').value = p.view || 'design';
+    _setInitial = JSON.stringify(setVals());
+    $('setOverlay').classList.add('open'); setTimeout(function() { $('setUnitsSel').focus(); }, 30);
+  };
+  window.forceCloseSetDialog = function() { $('setOverlay').classList.remove('open'); };
+  window.closeSetDialog = function() {
+    if (JSON.stringify(setVals()) !== _setInitial) { var d = $('setDlg'); d.classList.remove('shake'); void d.offsetWidth; d.classList.add('shake'); return; }
+    forceCloseSetDialog();
+  };
+  window.saveSetDialog = function() {
+    try { localStorage.setItem('cb_prefs', JSON.stringify(setVals())); } catch (e) {}
+    _setInitial = JSON.stringify(setVals()); forceCloseSetDialog(); dToast('✓ Settings saved');
   };
   window.toggleMainMenu = function(e) { e.stopPropagation(); $('mainMenu').classList.toggle('open'); };
   document.addEventListener('click', function(e) { if (!e.target.closest('.d-menu-wrap')) $('mainMenu').classList.remove('open'); });
@@ -866,7 +918,7 @@ body.designs .app { display:flex; flex-direction:column; }
     forceCloseCreateDialog();
   };
   document.addEventListener('keydown', function(e) {
-    if (e.key === 'Escape') { if (document.querySelector('.d-menu')) { closeMenu(); return; } if ($('createOverlay').classList.contains('open')) closeCreateDialog(); }
+    if (e.key === 'Escape') { if (document.querySelector('.d-menu')) { closeMenu(); return; } if ($('setOverlay').classList.contains('open')) { closeSetDialog(); return; } if ($('createOverlay').classList.contains('open')) closeCreateDialog(); }
   });
 
   // '' = the two choices; login = email + password; signup / reset = email + password, then a code from the email

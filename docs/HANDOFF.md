@@ -65,6 +65,8 @@ Last updated: 2026-11-26.
   Settings = the app's own settings, not about the person.
 - **Storage** in the Account dialog: `gameboardAccount.php` action `storage` adds up `images/{sheet}/` (uploads) and
   `sheets/{sheet}/` (saved data) for the sheets in the token's `sh` list, plus the account picture. No quota yet.
+- **Cb Designs page menu**: Account / Profile (Account dialog, focus on name) / Settings = `cb_prefs` in localStorage
+  {units, size, view}; the designer reads it as `CB_PREFS` (units when the sheet has none, `newLayout` size, opening view).
 - **Admin sheet** (ID in `push/gameboardAuth.php` → `CB_ADMIN_SHEET`):
   - Users tab: one row per email. Columns the person added by hand are fine (code reads headers by name).
     `Role = admin` marks an admin.

@@ -213,7 +213,7 @@ table.keys tr.h td { background:#f6f5fd; font-family:'DINBlack',sans-serif; font
   <p class="lead">Your Google Sheet holds the cards: each tab is a <b>deck</b>, each row a <b>card</b>, each column a <b>field</b> (Name, Cost, Text, Art…). CardBoard turns those rows into designed cards.</p>
   <div class="cards">
     <div class="card"><b>Cards</b><p>Edit the deck as a grid, right in the app.</p></div>
-    <div class="card"><b>Tags</b><p>Words like <code>[mana]</code> that become icons or text on every card.</p></div>
+    <div class="card"><b>Tags</b><p>Words like <code>[mana]</code> that become icons or text on every card — 4,000+ searchable icons included.</p></div>
     <div class="card"><b>Layout</b><p>Design the card once — every row fills it in.</p></div>
     <div class="card"><b>Print</b><p>Sheets of cards at true size, with crop marks and backs.</p></div>
     <div class="card"><b>Export</b><p>Card sheets for Tabletop Simulator and Screentop, and hosted links.</p></div>
@@ -437,6 +437,14 @@ table.keys tr.h td { background:#f6f5fd; font-family:'DINBlack',sans-serif; font
       <p>A field of picture links shows each card's own picture. Drop or choose a new one in the right panel and it's saved into that card's cell.</p>
     </div>
   </div>
+  <h3 id="icons">Icons</h3>
+  <p>The picture dialog's <b>Icons</b> tab has over 4,000 icons — CardBoard’s basic set plus the whole <a href="https://game-icons.net" target="_blank" rel="noopener">game-icons.net</a> library — for tags and for picture elements alike.</p>
+  <ul>
+    <li><b>Search</b> by keyword: icon names are made of words like <em>crossed-swords</em> or <em>flaming-skull</em>, so <em>sword</em> or <em>fire skull</em> finds them. <kbd>Esc</kbd> clears the search (press it again to close the dialog). With no search, all icons show; scroll and click <b>Show more</b> for the rest.</li>
+    <li><b>Color</b> — pick any color (your recent colors are there too) and every icon shows in it. Light colors show on a dark background so you can see them.</li>
+    <li><b>Click</b> an icon to see it bigger with its name and who drew it (with a link to the artist when they have one), then <b>Use</b> — or just double-click it, or press <kbd>Enter</kbd>.</li>
+    <li><b>Credits</b> — the game-icons.net icons are free under <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a>, which asks you to credit the artist. CardBoard does it for you: each print page and PDF page gets a small line at the bottom, like “Icons by Delapouite and Lorc · game-icons.net · CC BY 3.0”, naming only the artists whose icons are on that page. (A few artists’ icons are CC0 and need no credit.) If you export card images for something else, credit the artists there too.</li>
+  </ul>
 </section>
 
 <section class="topic" id="mapping">
@@ -535,8 +543,7 @@ table.keys tr.h td { background:#f6f5fd; font-family:'DINBlack',sans-serif; font
   <?= shot('tags', 'The Tags view: each tag becomes an icon, a picture or text. The preview shows how it looks.') ?>
   <ol>
     <li>Open <b>Tags</b> and type a name (with or without brackets) in the empty row at the bottom — a new empty row appears below it.</li>
-    <li>Set its <b>Type</b>: <b>Image</b> (the default) for a picture, or <b>Text</b> to replace it with words. For an image, click the picture button to open the picture dialog (click the picture later to change it): <b>Icons</b> (with a color — your recent colors are there too) or <b>Image</b> (upload one, or paste a link). Besides CardBoard’s basic icons there are over 4,000 from <a href="https://game-icons.net" target="_blank" rel="noopener">game-icons.net</a>, all in one list: search by keyword (<em>sword</em>, <em>fire skull</em>). Click an icon to see it bigger with who drew it, then <b>Use</b> (or double-click it).</li>
-    <li>Those icons are free to use under CC BY 3.0, which asks you to credit the artist. CardBoard does that for you: each print page (and the PDF) gets a small line at the bottom naming whose icons are on it.</li>
+    <li>Set its <b>Type</b>: <b>Image</b> (the default) for a picture, or <b>Text</b> to replace it with words. For an image, click the picture button to open the picture dialog (click the picture later to change it): <b>Icons</b> — over 4,000, searchable, in any color (see <a href="cardboard/help#icons">Icons</a>) — or <b>Image</b> (drop or upload a picture, or paste a link; it shows big in the box as a preview).</li>
   </ol>
   <p>Text tags can be formatted: click into the words and the formatting bar appears — bold, italic, underline, strikethrough and colour. In any text you edit, <b>[ Tag ]</b> on the formatting bar inserts a tag from your list.</p>
   <p>Adding, changing and deleting tags is kept in this browser and saved with everything else. Tags live in your spreadsheet's <b>tags</b> tab (one row per tag, under a <em>Tag / Value</em> heading), so you can edit them there too and click <b>Reload</b>. Curly braces stay for fields: <em>“Gain {Amount} [mana]”</em> uses both.</p>
@@ -553,6 +560,7 @@ table.keys tr.h td { background:#f6f5fd; font-family:'DINBlack',sans-serif; font
     <li><b>Cut lines</b> — crop marks, card outlines, or none.</li>
     <li><b>Copies</b> — one of each card, or the number in a field such as <b>Count</b> or <b>Qty</b> (picked automatically when there is one).</li>
     <li><b>Backs</b> — fronts only, or double-sided flipping on the long or short edge to match your printer; each page of backs lines up behind its fronts.</li>
+    <li><b>Icon credits</b> — a page with game-icons.net icons gets a small line at the bottom naming their artists, as their license asks (see <a href="cardboard/help#icons">Icons</a>).</li>
   </ul>
   <ul>
     <li>The preview fits a whole page — double-sided shows each front page and its back side by side. <b>Zoom</b> (−, +, <b>Fit</b>), or pinch / <kbd>⌘</kbd> + scroll, to look closer.</li>

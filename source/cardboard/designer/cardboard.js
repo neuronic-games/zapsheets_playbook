@@ -5411,6 +5411,12 @@ function picDialog(o) {
       '<div class="icon-pv-txt"><b>' + esc(label) + '</b><span>' + by + '</span>' +
       (l && l.license !== 'CC0' ? '<span class="muted">Credited on your print pages.</span>' : '') + '</div></div>';
   }
+  // the Image tab's big preview: the link being typed, else the picture it has now
+  function imgPv() {
+    var v = String(link || '').trim(), src = v ? imageUrl(o.tags ? picRef(v.replace(/^\{(.*)\}$/, '$1')) : v) : (parseIcon(o.value) ? '' : imageUrl(o.value || ''));
+    if (!src) return '<span class="muted">' + (v ? 'That doesn’t look like a picture link yet.' : 'Your picture shows here.') + '</span>';
+    return '<img src="' + esc(src) + '" alt="" onerror="this.outerHTML=\'<span class=&quot;muted&quot;>Couldn’t load that picture.</span>\'">';
+  }
   function showPv() {
     var pv = ov.querySelector('.icon-pv'); if (pv) pv.outerHTML = iconPv();
     ov.querySelectorAll('.icon-cell').forEach(function(b) { b.classList.toggle('on', b.dataset.icon === pick); });
@@ -5446,12 +5452,12 @@ function picDialog(o) {
            '<input type="file" accept="image/png,image/jpeg,image/gif,image/webp" style="display:none" data-file></label><p class="dlg-sub">Uploads are saved on zapsheets.com.</p>' +
            '<span class="mini" style="margin-top:.9rem">Or a picture link</span><input class="inp" data-url value="' + esc(link) + '" placeholder="Dropbox, Google Drive or web link' + (o.tags ? ', or a tag like [fire]' : '') + '">' +
            '<p class="dlg-sub" style="margin-top:.35rem">' + esc(o.linkNote || 'Shown straight from the source, so changing the picture there changes it here too. In Drive, share it as “Anyone with the link”.') + '</p>' +
-           '<div class="dlg-err" data-err></div>';
+           '<div class="dlg-err" data-err></div><div class="pic-pv" data-imgpv>' + imgPv() + '</div>';
     }
     h += (o.note ? '<p class="dlg-sub pic-note">' + o.note + '</p>' : '') +
       '<div class="dlg-actions icon-actions"><button type="button" class="attr-btn" data-close>Cancel</button><span class="pic-right">' +
       (o.remove ? '<button type="button" class="attr-btn danger" data-remove>Remove</button>' : '') +
-      (tab === 'icons' ? '<button type="button" class="print-go" data-useicon' + (pick ? '' : ' disabled') + '>Use</button>' : '<button type="button" class="print-go" data-use>Use link</button>') + '</span></div></div>';
+      (tab === 'icons' ? '<button type="button" class="print-go" data-useicon' + (pick ? '' : ' disabled') + '>Use</button>' : '<button type="button" class="print-go" data-use>Use</button>') + '</span></div></div>';
     ov.innerHTML = h;
     var file = ov.querySelector('[data-file]'), drop = ov.querySelector('[data-drop]');
     if (file) file.onchange = function() { if (file.files[0]) upload(file.files[0]); };
@@ -5464,15 +5470,12 @@ function picDialog(o) {
         if (f) upload(f); else if (l) done(l);
       });
     }
-    var u = ov.querySelector('[data-url]'); if (u) u.oninput = function() { link = u.value; };
+    var u = ov.querySelector('[data-url]'), pvT;
+    if (u) u.oninput = function() { link = u.value; clearTimeout(pvT); pvT = setTimeout(function() { var b = ov.querySelector('[data-imgpv]'); if (b) b.innerHTML = imgPv(); }, 250); };
     var fi = ov.querySelector('[data-find]');
     if (fi) fi.oninput = function() { find = fi.value; more = 0; fi.parentNode.classList.toggle('has', !!find); var g = ov.querySelector('.icon-grid'); if (g) g.innerHTML = iconCells(); };
     var cin = ov.querySelector('[data-color]');
     if (cin) { cin.oninput = function() { setIconColor(cin.value); }; cin.onchange = function() { rememberColor(cin.value); }; }
-    // the Image tab keeps the Icons tab's height, so the dialog doesn't jump
-    var dl = ov.querySelector('.dlg');
-    if (tab === 'icons') requestAnimationFrame(function() { if (dl.offsetHeight) picDialog._h = dl.offsetHeight; });
-    else if (picDialog._h) dl.style.minHeight = picDialog._h + 'px';
     setTimeout(function() { var f = tab === 'icons' ? fi : u; if (f && !(tab === 'icons' && find)) f.focus(); }, 30);
   }
   // the icons in the chosen color; light colors on a dark background so they show

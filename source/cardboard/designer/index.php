@@ -700,6 +700,11 @@ table.grid thead th.just-added { animation:colFlash 1.6s ease; }
 .gpv-tg { position:absolute; top:.5rem; right:.35rem; z-index:10; width:20px; height:26px; border:1px solid #d6d9e6; border-radius:6px; background:#fff; color:#7b6cf6; display:flex; align-items:center; justify-content:center; padding:0; cursor:pointer; }
 .gpv-tg:hover { border-color:#a99cff; }
 .gpv.off .gpv-tg { right:2px; }
+.gpv-flip { position:absolute; top:.5rem; left:.5rem; z-index:10; width:30px; height:30px; border-radius:50%; border:1px solid #d6d9e6; background:#fff; color:#7b6cf6; display:flex; align-items:center; justify-content:center; padding:0; cursor:pointer; box-shadow:0 2px 6px rgba(20,20,60,.12); }
+.gpv-flip:hover { border-color:#a99cff; }
+.gpv-flip.on { background:#7b6cf6; color:#fff; border-color:#7b6cf6; }
+.gpv.off .gpv-flip { display:none; }
+.gpv-stage { perspective:900px; }
 .gpv.off .gpv-tg svg { transform:rotate(180deg); }
 .gpv-stage { position:absolute; inset:0 0 2rem; }
 .gpv.off .gpv-stage, .gpv.off .gpv-lbl { opacity:0; pointer-events:none; }
@@ -1024,6 +1029,7 @@ table.grid.grid-preview { pointer-events:none; opacity:.7; }   /* the cards, sho
   <div class="grid-main">
     <aside class="gpv" id="gridPv">
       <button type="button" class="gpv-tg" onclick="toggleGridPv()" title="Show or hide the card preview" aria-label="Show or hide the card preview"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
+      <button type="button" class="gpv-flip" id="gridPvFlip" onclick="flipGridPv()" title="Show the backs / the fronts" aria-label="Flip the cards"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 0 1-15.5 6.2M3 12a9 9 0 0 1 15.5-6.2"/><path d="M18.5 2v4h-4M5.5 22v-4h4"/></svg></button>
       <div class="gpv-stage" id="gridPvStage"></div>
       <div class="gpv-lbl" id="gridPvLbl"></div>
     </aside>

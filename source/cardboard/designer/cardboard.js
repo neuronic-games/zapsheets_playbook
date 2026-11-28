@@ -4284,6 +4284,7 @@ function renderGrid() {
   var sx = box.scrollLeft, sy = box.scrollTop;
   box.innerHTML = h; box.scrollLeft = sx; box.scrollTop = sy;
   markFound(box);
+  if (!_gridSel) gridSelectCard(rowIdx);   // arriving: the row of the card shown in Layout (the first card to begin with)
   if (_gridSel) markGridSel(); else gridPvUpdate(true);
   if (_gridFilter) updateReplaceBtn();
 }
@@ -4291,6 +4292,7 @@ function gridCell(r, c) { return $('gridWrap').querySelector('td[data-r="' + r +
 function markGridSel() {
   var old = $('gridWrap').querySelector('td.sel'); if (old) old.classList.remove('sel');
   var td = _gridSel && gridCell(_gridSel.r, _gridSel.c); if (td) { td.classList.add('sel'); td.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
+  if (_gridSel && ROWS.length) { var k = gridPvCard(); if (k < ROWS.length) rowIdx = k; }   // the selected row is the Layout's card
   gridPvUpdate();
 }
 function selectGridCell(r, c) { _gridSel = { r: r, c: c }; markGridSel(); }
@@ -4298,6 +4300,18 @@ function selectGridCell(r, c) { _gridSel = { r: r, c: c }; markGridSel(); }
 // ── The card preview beside the Cards view ─────────────────────────────────
 // The card of the selected row in the middle, the one before peeking out above and the one after below. Moving
 // to another row slides them: cards keep their element, so they glide to their new place.
+var _gpvSide = 'front';
+function flipGridPv() {   // front ⇄ back, with a turn of the middle card
+  _gpvSide = _gpvSide === 'back' ? 'front' : 'back';
+  $('gridPvFlip').classList.toggle('on', _gpvSide === 'back');
+  var cur = $('gridPvStage').querySelector('.gpv-card.now');
+  if (cur && cur.animate) cur.animate([{ transform: cur.style.transform + ' rotateY(0deg)' }, { transform: cur.style.transform + ' rotateY(90deg)' }], { duration: 140, easing: 'ease-in' }).onfinish = function() {
+    gridPvUpdate(true);
+    var n = $('gridPvStage').querySelector('.gpv-card.now');
+    if (n && n.animate) n.animate([{ transform: n.style.transform + ' rotateY(-90deg)' }, { transform: n.style.transform + ' rotateY(0deg)' }], { duration: 160, easing: 'ease-out' });
+  };
+  else gridPvUpdate(true);
+}
 var _gpvNodes = {}, _gpvOn = (function() { try { return localStorage.getItem('cb_gridpv') !== '0'; } catch (e) { return true; } })();
 function toggleGridPv() {
   _gpvOn = !_gpvOn; try { localStorage.setItem('cb_gridpv', _gpvOn ? '1' : '0'); } catch (e) {}
@@ -4317,37 +4331,40 @@ function gridPvUpdate(instant) {
   pv.classList.toggle('off', !_gpvOn);
   if (!_gpvOn || _activeTab !== 'data' || !layout || !ROWS.length || !stage.clientHeight) { if (!ROWS.length) { stage.innerHTML = ''; _gpvNodes = {}; $('gridPvLbl').textContent = ''; } return; }
   var c = layout.card, W = stage.clientWidth, H = stage.clientHeight;
-  var sc = Math.min((W - 40) / (c.w * PX), (H * .56) / (c.h * PX)), cw = c.w * PX * sc, ch = c.h * PX * sc;
-  var off = Math.min(ch * .36, (H - ch) / 2 + ch * .12), k = gridPvCard();
-  $('gridPvLbl').textContent = 'Card ' + (k + 1) + ' of ' + ROWS.length;
+  var sc = Math.min((W - 40) / (c.w * PX), (H * .46) / (c.h * PX)), cw = c.w * PX * sc, ch = c.h * PX * sc;
+  // how far each card sits from the middle: the near ones show a good strip, the far ones a thinner one
+  var room = Math.max(0, (H - ch) / 2), o1 = Math.min(ch * .44, room * .55), o2 = Math.min(o1 + ch * .3, room * .98), k = gridPvCard();
+  var OFF = [0, o1, o2, o2 + ch * .25], SC = [1, .86, .74, .64], OP = [1, .92, .7, 0];
+  $('gridPvLbl').textContent = 'Card ' + (k + 1) + ' of ' + ROWS.length + (_gpvSide === 'back' ? ' · back' : '');
   function place(el, d) {
-    var a = Math.abs(d), s = a === 0 ? 1 : a === 1 ? .84 : .7;
-    el.style.transform = 'translate(-50%,-50%) translateY(' + (d * off) + 'px) scale(' + s + ')';
-    el.style.opacity = a === 0 ? 1 : a === 1 ? .9 : 0;
-    el.style.zIndex = 5 - a;
+    var a = Math.min(3, Math.abs(d)), sg = d < 0 ? -1 : 1;
+    el.style.transform = 'translate(-50%,-50%) translateY(' + (sg * OFF[a]) + 'px) scale(' + SC[a] + ')';
+    el.style.opacity = OP[a];
+    el.style.zIndex = 6 - a;
     el.classList.toggle('now', a === 0); el.classList.toggle('side', a !== 0);
   }
   function fill(el, i) {
-    var html = renderCardHTML(layout, ROWS[i], false, { card: i, row: i, side: 'front' });
+    var html = renderCardHTML(layout, ROWS[i], false, { card: i, row: i, side: _gpvSide });
     if (el._html === html && el._sc === sc) return;
     el._html = html; el._sc = sc;
     el.style.width = cw + 'px'; el.style.height = ch + 'px';
     el.innerHTML = '<div class="gpv-in" style="transform:scale(' + sc + ')">' + html + '</div>';
   }
+  if (k !== rowIdx && k < ROWS.length) rowIdx = k;   // the Layout shows the same card
   var want = {};
-  [-1, 0, 1].forEach(function(d) { var i = k + d; if (i >= 0 && i < ROWS.length) want[i] = d; });
+  [-2, -1, 0, 1, 2].forEach(function(d) { var i = k + d; if (i >= 0 && i < ROWS.length) want[i] = d; });
   Object.keys(_gpvNodes).forEach(function(i) {   // cards leaving: slide on out past the edge and fade
     if (i in want) return;
     var el = _gpvNodes[i]; delete _gpvNodes[i];
     if (instant) { el.remove(); return; }
-    place(el, +i < k ? -2 : 2); setTimeout(function() { el.remove(); }, 420);
+    place(el, +i < k ? -3 : 3); setTimeout(function() { el.remove(); }, 420);
   });
   Object.keys(want).forEach(function(i) {
     var d = want[i], el = _gpvNodes[i];
     if (!el) {   // a card arriving: from beyond the edge on its side
       el = document.createElement('div'); el.className = 'gpv-card instant'; el.dataset.i = i;
       el.onclick = function() { gridPvPick(+this.dataset.i); };
-      fill(el, +i); place(el, instant ? d : (d < 0 ? -2 : d > 0 ? 2 : (+i > (gridPvUpdate._last || 0) ? 2 : -2)));
+      fill(el, +i); place(el, instant ? d : (d < 0 ? -3 : d > 0 ? 3 : (+i > (gridPvUpdate._last || 0) ? 3 : -3)));
       stage.appendChild(el); _gpvNodes[i] = el;
       void el.offsetWidth; el.classList.remove('instant');
     } else fill(el, +i);
@@ -4355,6 +4372,13 @@ function gridPvUpdate(instant) {
     else place(el, d);
   });
   gridPvUpdate._last = k;
+}
+function gridSelectCard(i) {   // select card i's row (keeping the column)
+  if (!GRID) return;
+  var rows = GRID.rows.filter(function(g) { return !g.draft && !rowDeleted(g.row); }), gr = rows[clamp(i, 0, Math.max(0, rows.length - 1))];
+  if (!gr) return;
+  var col = _gridSel ? _gridSel.c : (gridColsAll().filter(function(c) { return !c.ghost; })[0] || { i: 0 }).i;
+  _gridSel = { r: GRID.rows.indexOf(gr), c: col };
 }
 function gridPvPick(i) {   // a card above or below: select its row (same column)
   if (!GRID) return;
@@ -5705,6 +5729,7 @@ function switchTab(t) {
     var cap = k.charAt(0).toUpperCase() + k.slice(1);
     $('tab' + cap).classList.toggle('active', t === k); $('view-' + k).classList.toggle('active', t === k);
   });
+  if (t === 'data' && GRID && GRID.tab === curTab && gridPvCard() !== rowIdx) { gridSelectCard(rowIdx); }   // the card shown in Layout
   if (t === 'print') renderPrint(); else if (t === 'export') renderExport(); else if (t === 'data') loadGrid(); else if (t === 'tags') renderTags(); else fitZoom();
 }
 function toggleAccountMenu(ev) { if (ev) ev.stopPropagation(); $('accountMenu').classList.toggle('open'); }

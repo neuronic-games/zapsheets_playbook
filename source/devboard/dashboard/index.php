@@ -3477,7 +3477,7 @@ function _nameCombo(inputId, group, opts) {
     var q = all ? '' : inp.value.trim().toLowerCase(), skip = taken();
     var list = names().filter(function(n) { var k = n.toLowerCase(); return skip.indexOf(k) < 0 && (!q || k.indexOf(q) >= 0) && k !== q; });
     hl = -1;
-    if (!list.length) { drop.innerHTML = q ? '<div class="combo-empty">' + (opts.newText || 'New name — it’s added to People when you save') + '</div>' : ''; wrap.classList.toggle('open', !!q); return; }
+    if (!list.length) { drop.innerHTML = ''; wrap.classList.remove('open'); return; }   // no one matches: no dropdown
     drop.innerHTML = list.map(function(n) { return '<div class="combo-item" data-name="' + esc(n) + '">' + esc(n) + (!opts.source && n === MY_NAME ? '<small>you</small>' : '') + '</div>'; }).join('');
     wrap.classList.add('open');
   }
@@ -6883,12 +6883,10 @@ function onTesterInput(idx) {
 }
 
 function testersOpen(idx) {
-  renderTestersOptions(idx, document.getElementById('sTesters-' + idx).value);
-  document.getElementById('testersCombo-' + idx).classList.add('open');
+  if (renderTestersOptions(idx, document.getElementById('sTesters-' + idx).value) !== false) document.getElementById('testersCombo-' + idx).classList.add('open');
 }
 function testersFilter(idx) {
-  renderTestersOptions(idx, document.getElementById('sTesters-' + idx).value);
-  document.getElementById('testersCombo-' + idx).classList.add('open');
+  if (renderTestersOptions(idx, document.getElementById('sTesters-' + idx).value) !== false) document.getElementById('testersCombo-' + idx).classList.add('open');
 }
 function renderTestersOptions(idx, q) {
   var drop = document.getElementById('testersDrop-' + idx);
@@ -6897,7 +6895,8 @@ function renderTestersOptions(idx, q) {
     ? PEOPLE_NAMES.filter(function(n) { return n.toLowerCase().indexOf(q.trim().toLowerCase()) !== -1; })
     : PEOPLE_NAMES.slice();
   _testersHL[idx] = -1;
-  if (!filtered.length) { drop.innerHTML = '<div class="combo-empty">No matching people.</div>'; return; }
+  var wrap = document.getElementById('testersCombo-' + idx);
+  if (!filtered.length) { drop.innerHTML = ''; if (wrap) wrap.classList.remove('open'); return false; }   // no one matches: no dropdown
   drop.innerHTML = filtered.map(function(n) {
     return '<div class="combo-option" data-name="' + esc(n) + '" onmousedown="testersSelect(' + idx + ',this.dataset.name)">' + esc(n) + '</div>';
   }).join('');

@@ -692,6 +692,25 @@ table.grid thead th.just-added { animation:colFlash 1.6s ease; }
 @media (max-width:900px) { #view-export { flex-direction:column; } .export-side { width:auto; max-height:50%; border-right:none; border-bottom:1px solid #e1e4ee; } }
 .grid-hint { margin:0; padding:.4rem 1.1rem; font-size:.72rem; color:#8a8fa8; background:#fbfbfe; border-bottom:1px solid #e1e4ee; }
 .grid-wrap { position:relative; flex:1; min-height:0; overflow:auto; background:#fff; }
+/* Cards view: the card preview on the left — this card, the one before peeking out above, the one after below */
+.grid-main { flex:1; min-height:0; display:flex; }
+.grid-main .grid-wrap { min-width:0; }
+.gpv { position:relative; flex:0 0 250px; width:250px; background:#eef0f6; border-right:1px solid #e1e4ee; overflow:hidden; transition:flex-basis .25s ease, width .25s ease; }
+.gpv.off { flex-basis:26px; width:26px; }
+.gpv-tg { position:absolute; top:.5rem; right:.35rem; z-index:10; width:20px; height:26px; border:1px solid #d6d9e6; border-radius:6px; background:#fff; color:#7b6cf6; display:flex; align-items:center; justify-content:center; padding:0; cursor:pointer; }
+.gpv-tg:hover { border-color:#a99cff; }
+.gpv.off .gpv-tg { right:2px; }
+.gpv.off .gpv-tg svg { transform:rotate(180deg); }
+.gpv-stage { position:absolute; inset:0 0 2rem; }
+.gpv.off .gpv-stage, .gpv.off .gpv-lbl { opacity:0; pointer-events:none; }
+.gpv-card { position:absolute; left:50%; top:50%; transition:transform .38s cubic-bezier(.2,.8,.25,1), opacity .38s ease, filter .38s ease; will-change:transform,opacity; cursor:pointer; }
+.gpv-card.now { cursor:default; }
+.gpv-card .gpv-in { transform-origin:0 0; }
+.gpv-card .card { box-shadow:0 10px 28px rgba(20,20,60,.25); }
+.gpv-card.side { filter:saturate(.85) brightness(.96); }
+.gpv-card.instant { transition:none; }
+.gpv-lbl { position:absolute; left:0; right:0; bottom:.45rem; text-align:center; font-family:'DINBlack',sans-serif; font-size:.66rem; letter-spacing:.08em; text-transform:uppercase; color:#8a8fa8; }
+@media (max-width:760px) { .gpv { display:none; } }
 table.grid { border-collapse:separate; border-spacing:0; font-size:.8rem; color:#1b1b2b; table-layout:fixed; }
 table.grid thead th[data-c] { position:sticky; padding-right:1.1rem; }
 table.grid .th-name { overflow:hidden; text-overflow:ellipsis; }
@@ -1002,7 +1021,14 @@ table.grid.grid-preview { pointer-events:none; opacity:.7; }   /* the cards, sho
 </div>
   </div>
   <p class="grid-hint">Click a cell and type, or double-click to edit · Enter saves (Shift+Enter for a new line) · Tab moves right · Esc cancels · Drag a heading to move it, or its edge to resize · Type in the empty row or column at the end to add one · Save sends your changes to the Google Sheet.</p>
-  <div class="grid-wrap" id="gridWrap"></div>
+  <div class="grid-main">
+    <aside class="gpv" id="gridPv">
+      <button type="button" class="gpv-tg" onclick="toggleGridPv()" title="Show or hide the card preview" aria-label="Show or hide the card preview"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
+      <div class="gpv-stage" id="gridPvStage"></div>
+      <div class="gpv-lbl" id="gridPvLbl"></div>
+    </aside>
+    <div class="grid-wrap" id="gridWrap"></div>
+  </div>
 </div>
 
 <!-- Tags view -->

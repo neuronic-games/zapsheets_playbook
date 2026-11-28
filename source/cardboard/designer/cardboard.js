@@ -4284,15 +4284,86 @@ function renderGrid() {
   var sx = box.scrollLeft, sy = box.scrollTop;
   box.innerHTML = h; box.scrollLeft = sx; box.scrollTop = sy;
   markFound(box);
-  if (_gridSel) markGridSel();
+  if (_gridSel) markGridSel(); else gridPvUpdate(true);
   if (_gridFilter) updateReplaceBtn();
 }
 function gridCell(r, c) { return $('gridWrap').querySelector('td[data-r="' + r + '"][data-c="' + c + '"]'); }
 function markGridSel() {
   var old = $('gridWrap').querySelector('td.sel'); if (old) old.classList.remove('sel');
   var td = _gridSel && gridCell(_gridSel.r, _gridSel.c); if (td) { td.classList.add('sel'); td.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
+  gridPvUpdate();
 }
 function selectGridCell(r, c) { _gridSel = { r: r, c: c }; markGridSel(); }
+
+// ── The card preview beside the Cards view ─────────────────────────────────
+// The card of the selected row in the middle, the one before peeking out above and the one after below. Moving
+// to another row slides them: cards keep their element, so they glide to their new place.
+var _gpvNodes = {}, _gpvOn = (function() { try { return localStorage.getItem('cb_gridpv') !== '0'; } catch (e) { return true; } })();
+function toggleGridPv() {
+  _gpvOn = !_gpvOn; try { localStorage.setItem('cb_gridpv', _gpvOn ? '1' : '0'); } catch (e) {}
+  $('gridPv').classList.toggle('off', !_gpvOn);
+  if (_gpvOn) setTimeout(function() { gridPvUpdate(true); }, 260);
+}
+function gridPvCard() {   // the selected row's card (a new card being typed counts too), else the Layout's card
+  if (GRID && _gridSel && GRID.rows[_gridSel.r]) {
+    var gr = GRID.rows[_gridSel.r];
+    if (gr.draft) { var k = ROWS.findIndex(function(r) { return r._pend && r._pend === gr.key; }); if (k >= 0) return k; }
+    else { var i = gridCardIndex(gr); if (i >= 0) return i; }
+  }
+  return clamp(rowIdx, 0, Math.max(0, ROWS.length - 1));
+}
+function gridPvUpdate(instant) {
+  var pv = $('gridPv'), stage = $('gridPvStage'); if (!pv || !stage) return;
+  pv.classList.toggle('off', !_gpvOn);
+  if (!_gpvOn || _activeTab !== 'data' || !layout || !ROWS.length || !stage.clientHeight) { if (!ROWS.length) { stage.innerHTML = ''; _gpvNodes = {}; $('gridPvLbl').textContent = ''; } return; }
+  var c = layout.card, W = stage.clientWidth, H = stage.clientHeight;
+  var sc = Math.min((W - 40) / (c.w * PX), (H * .56) / (c.h * PX)), cw = c.w * PX * sc, ch = c.h * PX * sc;
+  var off = Math.min(ch * .36, (H - ch) / 2 + ch * .12), k = gridPvCard();
+  $('gridPvLbl').textContent = 'Card ' + (k + 1) + ' of ' + ROWS.length;
+  function place(el, d) {
+    var a = Math.abs(d), s = a === 0 ? 1 : a === 1 ? .84 : .7;
+    el.style.transform = 'translate(-50%,-50%) translateY(' + (d * off) + 'px) scale(' + s + ')';
+    el.style.opacity = a === 0 ? 1 : a === 1 ? .9 : 0;
+    el.style.zIndex = 5 - a;
+    el.classList.toggle('now', a === 0); el.classList.toggle('side', a !== 0);
+  }
+  function fill(el, i) {
+    var html = renderCardHTML(layout, ROWS[i], false, { card: i, row: i, side: 'front' });
+    if (el._html === html && el._sc === sc) return;
+    el._html = html; el._sc = sc;
+    el.style.width = cw + 'px'; el.style.height = ch + 'px';
+    el.innerHTML = '<div class="gpv-in" style="transform:scale(' + sc + ')">' + html + '</div>';
+  }
+  var want = {};
+  [-1, 0, 1].forEach(function(d) { var i = k + d; if (i >= 0 && i < ROWS.length) want[i] = d; });
+  Object.keys(_gpvNodes).forEach(function(i) {   // cards leaving: slide on out past the edge and fade
+    if (i in want) return;
+    var el = _gpvNodes[i]; delete _gpvNodes[i];
+    if (instant) { el.remove(); return; }
+    place(el, +i < k ? -2 : 2); setTimeout(function() { el.remove(); }, 420);
+  });
+  Object.keys(want).forEach(function(i) {
+    var d = want[i], el = _gpvNodes[i];
+    if (!el) {   // a card arriving: from beyond the edge on its side
+      el = document.createElement('div'); el.className = 'gpv-card instant'; el.dataset.i = i;
+      el.onclick = function() { gridPvPick(+this.dataset.i); };
+      fill(el, +i); place(el, instant ? d : (d < 0 ? -2 : d > 0 ? 2 : (+i > (gridPvUpdate._last || 0) ? 2 : -2)));
+      stage.appendChild(el); _gpvNodes[i] = el;
+      void el.offsetWidth; el.classList.remove('instant');
+    } else fill(el, +i);
+    if (instant) { el.classList.add('instant'); place(el, d); void el.offsetWidth; el.classList.remove('instant'); }
+    else place(el, d);
+  });
+  gridPvUpdate._last = k;
+}
+function gridPvPick(i) {   // a card above or below: select its row (same column)
+  if (!GRID) return;
+  var rows = GRID.rows.filter(function(g) { return !g.draft && !rowDeleted(g.row); }), gr = rows[i];
+  if (!gr) { var p = ROWS[i]; gr = p && p._pend ? GRID.rows.filter(function(g) { return g.key === p._pend; })[0] : null; }
+  if (!gr) return;
+  selectGridCell(GRID.rows.indexOf(gr), _gridSel ? _gridSel.c : (gridColsAll()[0] || {}).i || 0);
+}
+window.addEventListener('resize', function() { if (_activeTab === 'data') gridPvUpdate(true); });
 function moveGridSel(dr, dc) {
   if (!_gridSel) return;
   var rows = gridVisibleRows().map(function(x) { return GRID.rows.indexOf(x); }), cols = gridColsAll().map(function(x) { return x.i; });
@@ -4427,7 +4498,7 @@ function saveGridCell(r, c, val, old, fmt) {   // kept in this browser until Sav
     if (cardRow && !cardRow._pend) cardRow[field] = val;
     paintCell(r, c);
   }
-  if (tab === curTab) { renderData(); if (_activeTab === 'print') renderPrint(); }
+  if (tab === curTab) { renderData(); if (_activeTab === 'print') renderPrint(); if (_activeTab === 'data') gridPvUpdate(); }   // the preview shows the change
 }
 function gspreadLetter(n) { var s = ''; while (n > 0) { var m = (n - 1) % 26; s = String.fromCharCode(65 + m) + s; n = Math.floor((n - 1) / 26); } return s; }
 var _addingCol = false;

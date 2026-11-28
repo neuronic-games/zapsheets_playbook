@@ -322,6 +322,8 @@ table.keys tr.h td { background:#f6f5fd; font-family:'DINBlack',sans-serif; font
   <h2><span class="n">8</span>The Cards view</h2>
   <p class="lead">The deck as a grid — one row per card — so you can write and fix cards without leaving CardBoard.</p>
   <?= shot('cards', 'Picture links show a thumbnail; tags like <code>[mana]</code> show their icon; formulas show their results.') ?>
+  <h3>Card preview</h3>
+  <p>The pane on the left shows the card of the row you're on, as the layout draws it, with the card before peeking out above and the one after below. Move to another row and the cards slide along; click the card above or below to go to it. Your changes show as soon as you make them. The arrow at its top hides the pane (and brings it back).</p>
   <h3>Editing cells</h3>
   <ul>
     <li>Click a cell and start typing to replace it, or double-click (or <kbd>Enter</kbd> / <kbd>F2</kbd>) to edit what's there.</li>

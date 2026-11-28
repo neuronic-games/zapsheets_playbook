@@ -2039,8 +2039,7 @@ body.btodo-dragging, body.btodo-dragging * { cursor:grabbing !important; user-se
           </div>
           <div class="field-group">
             <label>Session Number</label>
-            <input type="text" class="field-input" id="sTestNum" readonly
-              style="background:#f0f4f8;color:#888;cursor:default;" />
+            <input type="text" class="field-input" id="sTestNum" inputmode="numeric" autocomplete="off" title="Change it and the later sessions of this type follow on from it" />
           </div>
         </div>
       </div>
@@ -6243,6 +6242,34 @@ function submitAddGame() {
 // Count existing sessions of a given type for a game, return next session number e.g. "3"
 // New schema: Event = type only ("Playtest"), People = number ("3")
 // Old schema: Event = "Playtest 1" — prefix match on testnum handles both transparently.
+// Changing a session's number: the later sessions of the same type (in the sheet's order) are numbered on from it.
+// Worked out before saving (from the sessions as they are), sent after the session itself is saved.
+function _sessionRenumberPlan(game, type, num) {
+  var n = parseInt(num, 10);
+  if (!_editMode || type !== _editOrigEvent || !/^\d+$/.test(String(num).trim()) || String(num).trim() === _editOrigSessionNum) return [];
+  var list = buildSessions(devCache[game] || []).filter(function(s) { return (s.eventType || '') === type && /^\d+$/.test(s.sessionNum || ''); });
+  var at = list.findIndex(function(s) { return s.date === _editOrigDate && s.sessionNum === _editOrigSessionNum; });
+  if (at < 0) return [];
+  var ch = [];
+  list.slice(at + 1).forEach(function(s, k) {
+    var want = String(n + k + 1);
+    if (s.sessionNum !== want) ch.push({ date: s.date, event: s.eventType, old: s.sessionNum, new: want });
+  });
+  return ch;
+}
+function _sessionRenumber(game, changes) {
+  if (!changes || !changes.length) return Promise.resolve();
+  var fd = new FormData();
+  fd.append('id', SHEET_ID); fd.append('game', game); fd.append('changes', JSON.stringify(changes));
+  return fetch(APP_BASE + 'push/renumberDevSessions.php', { method: 'POST', body: fd })
+    .then(function(r) { return r.json(); })
+    .then(function(res) {
+      if (res.error) throw new Error(res.error);
+      showSaveToast(changes.length === 1 ? 'The next session was renumbered too' : 'The next ' + changes.length + ' sessions were renumbered too', 'success');
+    })
+    .catch(function(e) { showSaveToast('Saved — but couldn’t renumber the later sessions: ' + _friendlySaveError(e)); });
+}
+
 function nextSessionLabel(gameName, type) {
   var rows     = devCache[gameName] || [];
   var sessions = buildSessions(rows);
@@ -6680,6 +6707,7 @@ function submitSession() {
 
   // ── Edit mode: optimistically patch the cache, wait for save, then close ──
   if (_editMode) {
+    var _renum = _sessionRenumberPlan(_sessionGame, eventType, sessionNum);   // the later sessions follow on from a changed number
     // Find the old session header in cache and splice in the new rows
     var cache = devCache[_sessionGame] || [];
     var startIdx = -1;
@@ -6724,9 +6752,9 @@ function submitSession() {
         if (res.error) throw new Error(res.error);
         _swAfterSave(_swDialogKey());
         _todosSyncFromSave(_sessionGame, eventType, sessionNum, date, obsPairs);
-        devCache[_sessionGame] = undefined;
-        loadDevData(_sessionGame, true);
+        var g = _sessionGame;
         forceCloseSessionDialog();
+        return _sessionRenumber(g, _renum).then(function() { devCache[g] = undefined; loadDevData(g, true); });
       })
       .catch(function(e) {
         btn.disabled = false;

@@ -439,7 +439,6 @@ body.designs .app { display:flex; flex-direction:column; }
       <div class="main-menu" id="mainMenu">
         <div class="mm-who" id="mmWho"></div>
         <button type="button" class="mm-item" onclick="document.getElementById('mainMenu').classList.remove('open');openAccount()">Account</button>
-        <button type="button" class="mm-item" onclick="document.getElementById('mainMenu').classList.remove('open');openAccount(true)">Profile</button>
         <button type="button" class="mm-item" onclick="document.getElementById('mainMenu').classList.remove('open');openSetDialog()">Settings</button>
         <a class="mm-item" href="cardboard/help" target="_blank">Help</a>
         <button type="button" class="mm-item" onclick="document.getElementById('mainMenu').classList.remove('open');GBFeedback.open('CardBoard')">Feedback</button>
@@ -757,14 +756,13 @@ body.designs .app { display:flex; flex-direction:column; }
   };
   // Account: picture, name and studio, sign-in email, password, plan, codes and storage — the dialog every GameBoard app shares
   var _dlg = null;
-  window.openAccount = function(profile) {   // profile: straight to the name, studio and picture
+  window.openAccount = function() {
     if (!acct) return;
     if (!_dlg) _dlg = window.GBAccountDialog ? Promise.resolve() : new Promise(function(res, rej) { var s = document.createElement('script'); s.src = APP_BASE + 'js/gb-acctdlg.js?v=3'; s.onload = res; s.onerror = function() { _dlg = null; rej(); }; document.head.appendChild(s); });
     _dlg.then(function() {
       GBAccountDialog.open({ base: APP_BASE, app: 'cardboard', sheet: '', account: function() { return (acct && acct.account) || {}; }, token: function() { return (acct && acct.token) || ''; },
         store: function(r) { storeAcct(r); fillMe(); }, plan: function() { return '<b>' + esc($('mePlan').textContent || '—') + '</b>'; },
         plans: function() { location.href = APP_BASE + 'gameboard#pricing'; }, toast: dToast, signOut: function() { authSignOut(); } });
-      if (profile) setTimeout(function() { var n = $('gbdNameIn'); if (n) { n.scrollIntoView({ block: 'center' }); n.focus(); } }, 60);
     }, function() { dToast('Couldn’t open your account — check your connection'); });
   };
   // Settings: CardBoard defaults kept in this browser (cb_prefs) — units, the card size of new decks, the view designs open in

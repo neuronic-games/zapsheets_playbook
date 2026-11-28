@@ -636,7 +636,7 @@ table.keys tr.h td { background:#f6f5fd; font-family:'DINBlack',sans-serif; font
   <ul>
     <li><b>Account</b> (first in the menu, or click your name at the top) — <b>you</b>, the same in every GameBoard app: your picture, name and studio, the email you sign in with, your password, your plan (<b>Plans</b>) and codes. <kbd>Esc</kbd> closes it.</li>
     <li><b>Settings</b> — <b>CardBoard’s settings</b> for this spreadsheet, not about you: open it in Google Sheets, and choose inches or millimetres for card sizes. (Your plan is in Account.)</li>
-    <li><b>On the Designs page</b>, the menu has <b>Account</b>, <b>Profile</b> (Account, straight to your name, studio and picture) and <b>Settings</b> — your CardBoard defaults in this browser: inches or millimetres (for designs that haven’t chosen), the card size of new decks, and whether designs open in Layout, Cards or Print.</li>
+    <li><b>On the Designs page</b>, the menu has <b>Account</b> and <b>Settings</b> — your CardBoard defaults in this browser: inches or millimetres (for designs that haven’t chosen), the card size of new decks, and whether designs open in Layout, Cards or Print.</li>
     <li><b>Fetch</b> — read the latest from the sheet, including tabs you've added, renamed or removed in Sheets.</li>
     <li><b>Help</b> — this page. <b>Sign out</b> — of this browser.</li>
   </ul>

@@ -1109,10 +1109,11 @@ body.session-dialog-open .session-body img { display:none !important; }
 @media (max-width:768px) {
   #sessionOverlay { align-items:flex-end; padding:0; }
   .session-dialog {
-    width:100vw; max-width:100vw; border-radius:16px 16px 0 0;
-    margin-top:auto; padding:1.25rem 1rem 1.5rem;
-    max-height:94dvh;
+    width:100vw; max-width:100vw; border-radius:0;   /* phones: the whole screen */
+    margin:0; padding:1.25rem 1rem 1.5rem;
+    height:100dvh; max-height:100dvh;
   }
+  #sessionOverlay .session-dialog > h2 { border-radius:0; }
   .obs-pair-inputs { grid-template-columns:1fr; }
   .obs-obs-col { border-right:none; border-bottom:1px solid #d0d8e0; }
   .obs-pair-labels label:last-child { display:none; }

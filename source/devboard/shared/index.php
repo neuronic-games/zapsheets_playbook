@@ -411,10 +411,11 @@ html, body { margin:0; padding:0; background:#f2f5f8; color:#1a1a2e; min-height:
 @media (max-width:768px) {
   #sessionOverlay { align-items:flex-end; padding:0; }
   .session-dialog {
-    width:100vw; max-width:100vw; border-radius:16px 16px 0 0;
-    margin-top:auto; padding:1.25rem 1rem 1.5rem;
-    max-height:94dvh;
+    width:100vw; max-width:100vw; border-radius:0;   /* phones: the whole screen */
+    margin:0; padding:1.25rem 1rem 1.5rem;
+    height:100dvh; max-height:100dvh;
   }
+  #sessionOverlay .session-dialog > h2 { border-radius:0; }
   .obs-pair-inputs { grid-template-columns:1fr; }
   .obs-pair-labels label:last-child { display:none; }
   .field-input, .field-textarea { font-size:1rem; }

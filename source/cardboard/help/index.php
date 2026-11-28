@@ -429,7 +429,7 @@ table.keys tr.h td { background:#f6f5fd; font-family:'DINBlack',sans-serif; font
     <div>
       <h3>Adding a picture</h3>
       <ul>
-        <li>Click the picture box in the right panel (or double-click the picture on the card) to <b>upload</b> a file or paste a <b>link</b>. You can also drop a file or link onto it.</li>
+        <li>Click the picture box in the right panel (or double-click the picture on the card) to open the picture dialog. Its <b>Image</b> tab uploads a file (click or drop) or takes a <b>link</b>; its <b>Icons</b> tab has the same searchable icons as tags. You can also drop a file or link onto the picture.</li>
         <li><b>Dropbox</b> and <b>Google Drive</b> links show straight from the source, so changing the file there changes your cards. In Drive, share the file as “Anyone with the link”.</li>
         <li><b>Fit</b> — <b>Fill</b> covers the box (cropping the edges), <b>Fit</b> shows the whole picture, <b>Stretch</b> fills it exactly. <b>Frame</b> adds a fill, border and rounded corners.</li>
       </ul>
@@ -535,7 +535,7 @@ table.keys tr.h td { background:#f6f5fd; font-family:'DINBlack',sans-serif; font
   <?= shot('tags', 'The Tags view: each tag becomes an icon, a picture or text. The preview shows how it looks.') ?>
   <ol>
     <li>Open <b>Tags</b> and type a name (with or without brackets) in the empty row at the bottom — a new empty row appears below it.</li>
-    <li>Choose <b>Text</b> to replace it with words, or <b>Image</b> for a picture: <b>Choose</b> an icon (with a color — your recent colors are there too), upload one, or paste a link. Besides CardBoard’s basic icons there are over 4,000 from <a href="https://game-icons.net" target="_blank" rel="noopener">game-icons.net</a>, all in one list: search by keyword (<em>sword</em>, <em>fire skull</em>). Click an icon to see it bigger with who drew it, then <b>Use</b> (or double-click it).</li>
+    <li>Choose <b>Text</b> to replace it with words, or <b>Image</b> for a picture: <b>Choose</b> opens the picture dialog: <b>Icons</b> (with a color — your recent colors are there too) or <b>Image</b> (upload one, or paste a link). Besides CardBoard’s basic icons there are over 4,000 from <a href="https://game-icons.net" target="_blank" rel="noopener">game-icons.net</a>, all in one list: search by keyword (<em>sword</em>, <em>fire skull</em>). Click an icon to see it bigger with who drew it, then <b>Use</b> (or double-click it).</li>
     <li>Those icons are free to use under CC BY 3.0, which asks you to credit the artist. CardBoard does that for you: each print page (and the PDF) gets a small line at the bottom naming whose icons are on it.</li>
   </ol>
   <p>Text tags can be formatted: click into the words and the formatting bar appears — bold, italic, underline, strikethrough and colour. In any text you edit, <b>[ Tag ]</b> on the formatting bar inserts a tag from your list.</p>

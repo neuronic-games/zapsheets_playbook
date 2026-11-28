@@ -665,6 +665,8 @@ img.el-img { -webkit-user-drag:none; user-select:none; }
 .icon-clear:hover { background:#dcd8ee; color:#2e2763; }
 .icon-findwrap.has .icon-clear { display:block; }
 .dlg-actions.icon-actions { justify-content:space-between; }
+.icon-actions .pic-right { display:flex; gap:.5rem; }
+.pic-note { margin:.6rem 0 0; }
 .icon-actions .print-go:disabled { opacity:.45; cursor:default; }
 .icon-pv { display:flex; align-items:center; gap:.8rem; margin-top:.6rem; padding:.6rem; border:1px solid #e3e0f0; border-radius:10px; background:#faf9fd; height:94px; overflow:hidden; box-sizing:border-box; flex:none; }
 .icon-pv.empty { justify-content:center; font-size:.8rem; }

@@ -136,7 +136,9 @@ Last updated: 2026-11-26.
   icons; names and CC0/CC BY from `icons/license.txt`). `push/icon.php?list=1` → the index; `?i=lib/name&c=hex` →
   the SVG in that colour. A tag value `icon:lib/name:#color` (built-in icons stay `icon:name:#color`). The picker
   shows every icon in one grid with keyword search (every word must start a keyword); a click shows it big with
-  "by {artist}" (linked) and Use; double-click uses it. Print pages / PDF get a `.page-credit`
+  "by {artist}" (linked) and Use; double-click uses it. `picDialog(o)` is the one picture dialog (tabs Icons / Image = upload + link),
+  used by tags (`pickTagImage`, Icons first) and picture elements / mapping slots (`openImagePicker`, Image first;
+  an element's src or a data cell can be `icon:…`, read by `picRef`). Print pages / PDF get a `.page-credit`
   line naming the CC BY artists whose icons are on that page (`iconCredits` scans the page HTML for icon.php URLs).
 
 ## 6. DevBoard — newer parts

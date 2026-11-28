@@ -1201,7 +1201,8 @@ function droppedLink(dt) {
   return /^https?:\/\//i.test(u) ? u.trim() : '';
 }
 function isPicEl(e) { return !!e && (e.kind === 'image' || (e.kind === 'data' && e.as === 'image')); }
-function picRef(s) {   // a picture address, or the picture of an image tag written [name]
+function picRef(s) {   // a picture address, an icon (icon:name:#color), or the picture of an image tag written [name]
+  var ic = parseIcon(s); if (ic) return iconUri(ic.name, ic.color);
   var m = /^\s*\[([^\[\]]+)\]\s*$/.exec(s || '');
   if (m) { var t = tagsOn() && TAGMAP[tagKey(m[1])]; return t ? tagPicture(t.value) : ''; }
   return s || '';
@@ -1259,51 +1260,20 @@ function uploadImage(id, file, slot) {   // slot: a mapping item's index, for it
     })
     .catch(function(err) { delete UPLOADING[id]; render(); toast('Couldn\'t upload — ' + err.message, true); });
 }
-function closeImagePicker() { var p = $('imgPicker'); if (p) p.remove(); }
+function closeImagePicker() { var p = $('imgPicker'); if (p) { if (p._close) p._close(); else p.remove(); } }
 function openImagePicker(ev, id, slot) {   // slot: pick the picture for one value of an image mapping
   if (ev) { ev.preventDefault(); ev.stopPropagation(); }
   var e = elById(id); if (!e) return;
   if (selId !== id) selectEl(id);
   closeImagePicker();
   var cur = slot == null ? curSrc(e) : ((e.map && e.map.items[slot]) || {}).src || '';
-  var set = function(u) { if (slot == null) setImageSrc(id, u); else setMapSrc(id, slot, u); };
-  var p = document.createElement('div');
-  p.id = 'imgPicker'; p.className = 'img-picker';
-  p.innerHTML =
-    '<div class="ip-drop" id="ipDrop">' + IMG_ICON + '<b>Drop a picture here</b><span>or</span>' +
-      '<button type="button" class="ip-choose" onclick="$(\'ipFile\').click()">Choose a file…</button>' +
-      '<input type="file" id="ipFile" accept="image/png,image/jpeg,image/gif,image/webp" style="display:none"></div>' +
-    '<span class="mini">Or a web address</span>' +
-    '<div class="ip-url"><input class="inp" id="ipUrl" placeholder="Link, or an image tag like [fire]" value="' + esc(/\/images\/[A-Za-z0-9_\-]+\/[0-9a-f]{20}\.\w+$/.test(cur) ? '' : cur) + '">' +
-      '<button type="button" class="attr-btn" id="ipUse">Use</button></div>' +
-    '<p class="muted">Links are shown straight from Dropbox, Drive or the website, so when you change the picture there it changes here too. In Drive, share it as “Anyone with the link”.</p>' +
-    (slot != null ? '<p class="muted ip-row">Used when <b>' + esc(e.field) + '</b> is <b>' + esc(((e.map.items[slot] || {}).v) || '…') + '</b>.</p>' : '') +
-    (e.kind === 'data' && slot == null ?'<p class="muted ip-row">For <b>row ' + (rowIdx + 1) + '</b> — saved in its <b>' + esc(e.field) + '</b> cell in the sheet. Uploads are kept on zapsheets.com.</p>' : '') +
-    (cur ? '<button type="button" class="attr-btn danger ip-remove" id="ipRemove">Remove picture</button>' : '');
-  document.body.appendChild(p);
-  // Place it beside the picture button (or the element), kept on screen
-  var anchor = slot != null ? document.querySelector('.map-slot[data-i="' + slot + '"]') : $('cardHolder').querySelector('.el[data-id="' + id + '"]'), r = anchor ? anchor.getBoundingClientRect() : { right: innerWidth / 2, top: 100 };
-  var left = Math.min(r.right + 10, innerWidth - p.offsetWidth - 12), top = clamp(r.top, 70, innerHeight - p.offsetHeight - 12);
-  if (left < r.right && anchor) left = Math.max(12, r.left - p.offsetWidth - 10);
-  p.style.left = left + 'px'; p.style.top = top + 'px';
-  var drop = $('ipDrop');
-  drop.addEventListener('dragover', function(d) { d.preventDefault(); drop.classList.add('over'); });
-  drop.addEventListener('dragleave', function() { drop.classList.remove('over'); });
-  drop.addEventListener('drop', function(d) {
-    d.preventDefault(); d.stopPropagation(); drop.classList.remove('over');
-    var f = droppedFile(d.dataTransfer), l = droppedLink(d.dataTransfer);
-    if (f) { closeImagePicker(); uploadImage(id, f, slot); } else if (l) { closeImagePicker(); set(l); }
+  picDialog({
+    title: slot != null ? 'Picture when ' + e.field + ' is ' + (((e.map.items[slot] || {}).v) || '…') : e.kind === 'data' ? 'Picture for row ' + (rowIdx + 1) : 'Picture',
+    value: cur, tab: parseIcon(cur) ? 'icons' : 'image', tags: true, remove: !!cur,
+    note: e.kind === 'data' && slot == null ? 'Saved in row ' + (rowIdx + 1) + '’s <b>' + esc(e.field) + '</b> cell in the sheet.' : '',
+    pick: function(u) { if (slot == null) setImageSrc(id, u); else setMapSrc(id, slot, u); },
+    file: function(f) { uploadImage(id, f, slot); }   // shows its progress on the card
   });
-  $('ipFile').addEventListener('change', function() { var f = this.files[0]; if (f) { closeImagePicker(); uploadImage(id, f, slot); } });
-  function useUrl() {
-    var u = $('ipUrl').value.trim();
-    if (/^\{?\[[^\[\]]+\]\}?$/.test(u)) u = braced(u);   // an image tag
-    else if (u && !imageUrl(u)) { toast('That doesn\'t look like a web address or a [tag]', true); return; }
-    closeImagePicker(); set(u);
-  }
-  $('ipUse').onclick = useUrl;
-  $('ipUrl').addEventListener('keydown', function(k) { if (k.key === 'Enter') useUrl(); if (k.key === 'Escape') closeImagePicker(); });
-  if ($('ipRemove')) $('ipRemove').onclick = function() { closeImagePicker(); set(''); };
 }
 document.addEventListener('pointerdown', function(ev) {
   var p = $('imgPicker'); if (p && !p.contains(ev.target) && !ev.target.closest('.img-btn')) closeImagePicker();
@@ -5186,7 +5156,7 @@ function iconSvg(name, color) {
 // Icons: CardBoard's own (ICONS above, "bolt") or from a library — icons/{license holder}/{name}.svg from game-icons.net,
 // written "lorc/sword" and served in any colour by push/icon.php. Library icons are credited on the print sheets.
 function iconUri(name, color) {
-  if (name.indexOf('/') > 0) return APP_BASE + 'push/icon.php?i=' + encodeURIComponent(name).replace('%2F', '/') + '&c=' + String(color || '#2e2763').replace('#', '');
+  if (name.indexOf('/') > 0) return new URL(APP_BASE, location.href).href + 'push/icon.php?i=' + encodeURIComponent(name).replace('%2F', '/') + '&c=' + String(color || '#2e2763').replace('#', '');
   return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(iconSvg(name, color));
 }
 function parseIcon(v) { var m = /^icon:([a-z0-9\-]+(?:\/[a-z0-9\-]+)?)(?::(#[0-9a-f]{3,8}))?$/i.exec(String(v || '').trim()); return m ? { name: m[1].toLowerCase(), color: m[2] || '#2e2763' } : null; }
@@ -5412,10 +5382,26 @@ function uploadPicture(file) {
 }
 function pickTagImage(i) {
   var t = tagAt(i); if (!t) return;
-  var cur = parseIcon(t.value) || { name: '', color: '#2e2763' }, color = cur.color, tab = parseIcon(t.value) || !t.value ? 'icons' : 'link';
+  picDialog({
+    title: 'Picture for ' + (t.tag || 'this tag'), value: t.value, tab: parseIcon(t.value) || !t.value ? 'icons' : 'image',
+    linkNote: 'Shown straight from the source, so changing the picture there changes your cards.',
+    pick: function(v) { setTagValue(i, v); },
+    file: function(f) {   // upload in the dialog: it closes when the picture's saved
+      if (!hasAccess()) { requirePro('upload', function() {}); return false; }
+      return uploadPicture(f);
+    }
+  });
+}
+
+// The picture dialog for tags and picture elements: Icons (CardBoard's own + game-icons.net, searchable; a click
+// shows it big with who drew it, Use adds it) or Image (upload / drop, or a link).
+// o: {title, value, tab:'icons'|'image', note (html), linkNote, tags (a [tag] works as the link), remove,
+//     pick(value), file(File) → false | a Promise of the uploaded address | nothing (the caller handles it)}
+function picDialog(o) {
+  var cur = parseIcon(o.value) || { name: '', color: '#2e2763' }, color = cur.color, tab = o.tab || 'icons';
   var find = '', more = 0, pick = cur.name;   // pick: the icon shown big, waiting for Use
+  var link = parseIcon(o.value) || /\/images\/[A-Za-z0-9_\-]+\/[0-9a-f]{20}\.\w+$/.test(o.value || '') ? '' : (o.value || '');
   if (!ICON_LIBS) iconLibs().then(function() { if (document.body.contains(ov) && tab === 'icons') body(); });
-  // the big preview of the clicked icon: its name, who drew it (linked when they have a page) and Use
   function iconPv() {
     if (!pick) return '<div class="icon-pv empty"><span class="muted">Click an icon to see it bigger.</span></div>';
     var l = pick.indexOf('/') > 0 ? iconLib(pick.split('/')[0]) : null, label = pick.split('/').pop().replace(/-/g, ' ');
@@ -5425,33 +5411,29 @@ function pickTagImage(i) {
       '<div class="icon-pv-txt"><b>' + esc(label) + '</b><span>' + by + '</span>' +
       (l && l.license !== 'CC0' ? '<span class="muted">Credited on your print pages.</span>' : '') + '</div></div>';
   }
-  function showPv() { var pv = ov.querySelector('.icon-pv'); if (pv) pv.outerHTML = iconPv();
+  function showPv() {
+    var pv = ov.querySelector('.icon-pv'); if (pv) pv.outerHTML = iconPv();
     ov.querySelectorAll('.icon-cell').forEach(function(b) { b.classList.toggle('on', b.dataset.icon === pick); });
-    var ub = ov.querySelector('[data-useicon]'); if (ub) ub.disabled = !pick; }
+    var ub = ov.querySelector('[data-useicon]'); if (ub) ub.disabled = !pick;
+  }
   // every icon (CardBoard's own, then all of game-icons.net), or the ones matching the search — a few hundred at a time
   function iconCells() {
     // Icon names are keywords joined by dashes ("crossed-swords"): every search word has to start one of them
     var all = [], words = find.toLowerCase().split(/[\s,\-]+/).filter(Boolean), q = words.length, LIMIT = 240 + more;
     function hit(n) { var k = n.split('-'); return words.every(function(w) { return k.some(function(x) { return x.indexOf(w) === 0; }); }); }
-    if (q) {
-      Object.keys(ICONS).forEach(function(n) { if (hit(n)) all.push(n); });
-      (ICON_LIBS || []).forEach(function(l) { l.icons.forEach(function(n) { if (hit(n)) all.push(l.id + '/' + n); }); });
-    } else {
-      all = Object.keys(ICONS);
-      (ICON_LIBS || []).forEach(function(l) { l.icons.forEach(function(n) { all.push(l.id + '/' + n); }); });
-    }
+    Object.keys(ICONS).forEach(function(n) { if (!q || hit(n)) all.push(n); });
+    (ICON_LIBS || []).forEach(function(l) { l.icons.forEach(function(n) { if (!q || hit(n)) all.push(l.id + '/' + n); }); });
     var h = all.slice(0, LIMIT).map(function(n) {
-      var label = n.split('/').pop().replace(/-/g, ' ');
-      return '<button type="button" class="icon-cell' + (pick === n ? ' on' : '') + '" data-icon="' + esc(n) + '" title="' + esc(label) + '"><img src="' + esc(iconUri(n, color)) + '" alt="' + esc(n) + '" loading="lazy"></button>';
+      return '<button type="button" class="icon-cell' + (pick === n ? ' on' : '') + '" data-icon="' + esc(n) + '" title="' + esc(n.split('/').pop().replace(/-/g, ' ')) + '"><img src="' + esc(iconUri(n, color)) + '" alt="' + esc(n) + '" loading="lazy"></button>';
     }).join('');
     if (!all.length) h = '<p class="muted" style="grid-column:1/-1;padding:.6rem">No icons ' + (q ? 'match “' + esc(find) + '”' : 'here') + '.</p>';
     if (all.length > LIMIT) h += '<button type="button" class="attr-btn icon-more" data-more style="grid-column:1/-1">Show more (' + (all.length - LIMIT) + ' left)</button>';
     return h;
   }
-  var ov = document.createElement('div'); ov.className = 'overlay open ask-overlay';
+  var ov = document.createElement('div'); ov.className = 'overlay open ask-overlay'; ov.id = 'imgPicker';
   function body() {
-    var h = '<div class="dlg tag-dlg"><h2 class="dlg-title">Picture for ' + esc(t.tag || 'this tag') + '</h2>' +
-      '<div class="seg tag-tabs">' + [['icons', 'Icons'], ['upload', 'Upload'], ['link', 'Link']].map(function(x) { return '<button type="button" data-tab="' + x[0] + '" class="' + (tab === x[0] ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') + '</div>';
+    var h = '<div class="dlg tag-dlg"><h2 class="dlg-title">' + esc(o.title || 'Picture') + '</h2>' +
+      '<div class="seg tag-tabs">' + [['icons', 'Icons'], ['image', 'Image']].map(function(x) { return '<button type="button" data-tab="' + x[0] + '" class="' + (tab === x[0] ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') + '</div>';
     if (tab === 'icons') {
       var rec = recentColors().filter(function(c) { return /^#[0-9a-f]{6}$/i.test(c); }), sw = (rec.length ? rec : PALETTE.slice(0, 12)).slice(0, 12);
       h += '<div class="icon-color"><span class="mini">Color</span><input type="color" value="' + esc(color.length === 7 ? color : '#2e2763') + '" data-color title="Any color">' +
@@ -5459,33 +5441,39 @@ function pickTagImage(i) {
         '<div class="icon-findwrap' + (find ? ' has' : '') + '"><input class="inp icon-find" data-find placeholder="Search ' + ((ICON_LIBS || []).reduce(function(a, l) { return a + l.icons.length; }, Object.keys(ICONS).length)).toLocaleString() + ' icons: sword, fire skull…" value="' + esc(find) + '">' +
           '<button type="button" class="icon-clear" data-clear title="Clear">×</button></div>' +
         '<div class="icon-grid' + (isLight(color) ? ' dark' : '') + '">' + iconCells() + '</div>' + iconPv();
-    } else if (tab === 'upload') {
-      h += '<label class="ip-drop tag-drop" data-drop>' + IMG_ICON + '<b>Drop a picture here</b><span>or click to choose a file</span>' +
-           '<input type="file" accept="image/png,image/jpeg,image/gif,image/webp" style="display:none" data-file></label><p class="dlg-sub">Saved on zapsheets.com.</p><div class="dlg-err" data-err></div>';
     } else {
-      h += '<span class="mini" style="margin-top:.8rem">Picture link</span><input class="inp" data-url value="' + esc(parseIcon(t.value) ? '' : t.value) + '" placeholder="Dropbox, Google Drive or web link">' +
-           '<p class="dlg-sub" style="margin-top:.35rem">Shown straight from the source, so changing the picture there changes your cards.</p>';
+      h += '<label class="ip-drop tag-drop" data-drop>' + IMG_ICON + '<b>Drop a picture here</b><span>or click to choose a file</span>' +
+           '<input type="file" accept="image/png,image/jpeg,image/gif,image/webp" style="display:none" data-file></label><p class="dlg-sub">Uploads are saved on zapsheets.com.</p>' +
+           '<span class="mini" style="margin-top:.9rem">Or a picture link</span><input class="inp" data-url value="' + esc(link) + '" placeholder="Dropbox, Google Drive or web link' + (o.tags ? ', or a tag like [fire]' : '') + '">' +
+           '<p class="dlg-sub" style="margin-top:.35rem">' + esc(o.linkNote || 'Shown straight from the source, so changing the picture there changes it here too. In Drive, share it as “Anyone with the link”.') + '</p>' +
+           '<div class="dlg-err" data-err></div>';
     }
-    h += '<div class="dlg-actions icon-actions"><button type="button" class="attr-btn" data-close>Cancel</button>' +
-      (tab === 'link' ? '<button type="button" class="print-go" data-use>Use link</button>' : tab === 'icons' ? '<button type="button" class="print-go" data-useicon' + (pick ? '' : ' disabled') + '>Use</button>' : '') + '</div></div>';
+    h += (o.note ? '<p class="dlg-sub pic-note">' + o.note + '</p>' : '') +
+      '<div class="dlg-actions icon-actions"><button type="button" class="attr-btn" data-close>Cancel</button><span class="pic-right">' +
+      (o.remove ? '<button type="button" class="attr-btn danger" data-remove>Remove</button>' : '') +
+      (tab === 'icons' ? '<button type="button" class="print-go" data-useicon' + (pick ? '' : ' disabled') + '>Use</button>' : '<button type="button" class="print-go" data-use>Use link</button>') + '</span></div></div>';
     ov.innerHTML = h;
     var file = ov.querySelector('[data-file]'), drop = ov.querySelector('[data-drop]');
     if (file) file.onchange = function() { if (file.files[0]) upload(file.files[0]); };
     if (drop) {
       drop.addEventListener('dragover', function(e) { e.preventDefault(); drop.classList.add('over'); });
       drop.addEventListener('dragleave', function() { drop.classList.remove('over'); });
-      drop.addEventListener('drop', function(e) { e.preventDefault(); drop.classList.remove('over'); var f = droppedFile(e.dataTransfer); if (f) upload(f); });
+      drop.addEventListener('drop', function(e) {
+        e.preventDefault(); drop.classList.remove('over');
+        var f = droppedFile(e.dataTransfer), l = droppedLink(e.dataTransfer);
+        if (f) upload(f); else if (l) done(l);
+      });
     }
+    var u = ov.querySelector('[data-url]'); if (u) u.oninput = function() { link = u.value; };
     var fi = ov.querySelector('[data-find]');
     if (fi) fi.oninput = function() { find = fi.value; more = 0; fi.parentNode.classList.toggle('has', !!find); var g = ov.querySelector('.icon-grid'); if (g) g.innerHTML = iconCells(); };
     var cin = ov.querySelector('[data-color]');
     if (cin) { cin.oninput = function() { setIconColor(cin.value); }; cin.onchange = function() { rememberColor(cin.value); }; }
-    // the Upload and Link tabs keep the Icons tab's height, so the dialog doesn't jump
+    // the Image tab keeps the Icons tab's height, so the dialog doesn't jump
     var dl = ov.querySelector('.dlg');
-    if (tab === 'icons') requestAnimationFrame(function() { if (dl.offsetHeight) pickTagImage._h = dl.offsetHeight; });
-    else if (pickTagImage._h) dl.style.minHeight = pickTagImage._h + 'px';
-    var u = ov.querySelector('[data-url]'); if (u) setTimeout(function() { u.focus(); }, 30);
-    if (fi && !find) setTimeout(function() { fi.focus(); }, 30);
+    if (tab === 'icons') requestAnimationFrame(function() { if (dl.offsetHeight) picDialog._h = dl.offsetHeight; });
+    else if (picDialog._h) dl.style.minHeight = picDialog._h + 'px';
+    setTimeout(function() { var f = tab === 'icons' ? fi : u; if (f && !(tab === 'icons' && find)) f.focus(); }, 30);
   }
   // the icons in the chosen color; light colors on a dark background so they show
   function setIconColor(c) {
@@ -5496,27 +5484,40 @@ function pickTagImage(i) {
     ov.querySelectorAll('.icon-recent [data-pc]').forEach(function(b) { b.classList.toggle('on', b.dataset.pc.toLowerCase() === color.toLowerCase()); });
     var ci = ov.querySelector('[data-color]'); if (ci && ci.value.toLowerCase() !== color.toLowerCase()) ci.value = color;
   }
-  function done(v) { ov.remove(); document.removeEventListener('keydown', key, true); if (v != null) setTagValue(i, v); }
+  function close() { ov.remove(); document.removeEventListener('keydown', key, true); }
+  function done(v) { close(); if (v != null) o.pick(v); }
+  ov._close = close;
   function upload(f) {
-    if (!hasAccess()) { done(null); requirePro('upload', function() {}); return; }
+    if (!isImageFile(f)) { var e0 = ov.querySelector('[data-err]'); if (e0) e0.textContent = 'Use a PNG, JPG, GIF or WebP picture'; return; }
+    var r = o.file(f);
+    if (r === false) { close(); return; }
+    if (!r || !r.then) { close(); return; }   // the caller shows the upload on the card
     var err = ov.querySelector('[data-err]'); err.textContent = 'Uploading…';
-    uploadPicture(f).then(function(url) { done(url); }).catch(function(e) { err.textContent = e.message; });
+    r.then(function(url) { done(url); }).catch(function(e) { err.textContent = e.message; });
+  }
+  function useLink() {
+    var v = (ov.querySelector('[data-url]') || {}).value || '';
+    v = v.trim();
+    if (o.tags && /^\{?\[[^\[\]]+\]\}?$/.test(v)) v = braced(v);   // an image tag
+    else if (v && !imageUrl(v)) { ov.querySelector('[data-err]').textContent = 'That doesn’t look like a web address' + (o.tags ? ' or a [tag]' : ''); return; }
+    done(v);
   }
   function useIcon() { if (!pick) return; rememberColor(color); done('icon:' + pick + ':' + color); }
   function key(e) {
-    if (e.key === 'Escape') { e.stopPropagation(); done(null); }
+    if (e.key === 'Escape') { e.stopPropagation(); close(); }
     if (e.key === 'Enter' && tab === 'icons' && pick) { e.preventDefault(); useIcon(); }
-    if (e.key === 'Enter' && tab === 'link') { e.preventDefault(); done(ov.querySelector('[data-url]').value.trim()); }
+    if (e.key === 'Enter' && tab === 'image' && e.target.matches('[data-url]')) { e.preventDefault(); useLink(); }
   }
   ov.addEventListener('click', function(e) {
-    if (e.target === ov || e.target.closest('[data-close]')) { done(null); return; }
+    if (e.target === ov || e.target.closest('[data-close]')) { close(); return; }
     var tb = e.target.closest('[data-tab]'); if (tb) { tab = tb.dataset.tab; body(); return; }
     var pc = e.target.closest('[data-pc]'); if (pc) { setIconColor(pc.dataset.pc); return; }
     if (e.target.closest('[data-more]')) { more += 480; var gg = ov.querySelector('.icon-grid'); if (gg) gg.innerHTML = iconCells(); return; }
     if (e.target.closest('[data-useicon]')) { useIcon(); return; }
+    if (e.target.closest('[data-use]')) { useLink(); return; }
+    if (e.target.closest('[data-remove]')) { done(''); return; }
     if (e.target.closest('[data-clear]')) { var f = ov.querySelector('[data-find]'); f.value = ''; f.oninput(); f.focus(); return; }
     var ic = e.target.closest('[data-icon]'); if (ic) { pick = ic.dataset.icon; showPv(); return; }
-    if (e.target.closest('[data-use]')) done(ov.querySelector('[data-url]').value.trim());
   });
   ov.addEventListener('dblclick', function(e) { var ic = e.target.closest('[data-icon]'); if (ic) { pick = ic.dataset.icon; useIcon(); } });
   document.addEventListener('keydown', key, true);

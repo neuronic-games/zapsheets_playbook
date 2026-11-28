@@ -446,6 +446,7 @@ body.designs .app { display:flex; flex-direction:column; }
         <a class="mm-item" href="gameboard">GameBoard</a>
         <hr class="mm-div">
         <button type="button" class="mm-item" onclick="authSignOut()">Sign out</button>
+        <?php require_once __DIR__ . '/../../push/gbVersion.php'; echo gbVersionHtml('cardboard'); ?>
       </div>
     </div>
   </header>

@@ -1,4 +1,5 @@
 {
-    "Version": 150,
-    "PublishedOn": "Jul 17, 2026 2:58 PM"
+  "build": 1596,
+  "date": "2026-11-28",
+  "release": { "devboard": "1.5", "pitchboard": "1.5", "cardboard": "1.0", "billboard": "1.0" }
 }

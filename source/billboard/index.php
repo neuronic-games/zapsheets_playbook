@@ -545,6 +545,7 @@ body.bb-admin-mode .bb-add-game-card { display:flex; }
           <button class="user-menu-item" id="bbUpgradeBtn" onclick="bbMenuAction('upgrade')" style="color:#f5a623">Subscribe</button>
           <hr class="user-menu-divider" />
           <button class="user-menu-item" id="bbMenuSignInOut" onclick="bbMenuAction('signout')">Sign In</button>
+          <?php require_once __DIR__ . '/../../push/gbVersion.php'; echo gbVersionHtml('billboard'); ?>
         </div>
       </div>
     </div>
@@ -3552,6 +3553,7 @@ body.bb-admin-mode .bb-hero.bb-drag-over .bb-cover-btn { display: flex; }
           <button class="user-menu-item" onclick="closeBbMenu();GBFeedback.open('BillBoard')">Feedback</button>
         <hr class="user-menu-divider" />
         <button class="user-menu-item" id="bbMenuSignInOut" onclick="bbMenuAction('signout')">Sign Out</button>
+        <?php require_once __DIR__ . '/../../push/gbVersion.php'; echo gbVersionHtml('billboard'); ?>
       </div>
     </div>
   </div>

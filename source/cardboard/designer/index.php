@@ -1050,6 +1050,7 @@ table.grid.grid-preview { pointer-events:none; opacity:.7; }   /* the cards, sho
         <button class="account-menu-item" onclick="closeAccountMenu();GBFeedback.open('CardBoard')">Feedback</button>
         <a class="account-menu-item" href="gameboard" style="text-decoration:none">GameBoard</a>
         <button class="account-menu-item" id="cbSignOut" onclick="closeAccountMenu();signOut()" hidden>Sign out</button>
+        <?php require_once __DIR__ . '/../../../push/gbVersion.php'; echo gbVersionHtml('cardboard'); ?>
       </div>
     </div>
   </div>

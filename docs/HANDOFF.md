@@ -27,6 +27,11 @@ Last updated: 2026-11-26.
   - `js/gb-acctdlg.js` (v=3) is loaded by gb-account.js, cardboard.js and gameboard/index.php
   - `js/gb-uninvited.js` (v=1) is loaded on demand by gb-account.js and CardBoard
   - `js/gb-feedback.js` (v=1): the menu's **Feedback** in every app (Db owner + shared, Pb, Bb ×2, Cb designer + Designs page, GameBoard home). It posts to `push/feedback.php`, which saves the note the NoteBoard way (`gsubmitnote.py`) in the Admin sheet's `[App] notes` tab and lists the app in the Admin sheet's NoteBoard (`/{admin sheet id}/noteboard`). 10 notes an hour per IP.
+- **Version in the menus**: every app's menu ends with "DevBoard 1.5 · build 1612" (`push/gbVersion.php` →
+  `gbVersionHtml($app)`, reading `version.json`). The build number and date are set on each commit by
+  `tools/bump-build.sh`, installed as `.git/hooks/pre-commit` (hooks aren't in git — on a new clone run
+  `printf '#!/bin/sh\nexec "$(git rev-parse --show-toplevel)/tools/bump-build.sh"\n' > .git/hooks/pre-commit && chmod +x .git/hooks/pre-commit`).
+  Release numbers per app are in `version.json` → `release`; bump the app's when adding a release to `changelog.json`.
 - **Writing style** in the apps: plain words, short sentences, no jargon (the person is the user).
 - **Help pages** (`source/{app}/help/index.php`) are kept in step with features; screenshots live in
   `images/help/{app}/`.

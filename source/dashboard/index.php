@@ -1754,6 +1754,7 @@ if ($_sheet_id && is_dir($_sheets_root)) {
         <button class="account-menu-item" id="pbUpgradeBtn" onclick="closeAccountMenu();openPbUpgradeDialog()" style="color:#f5a623">Subscribe</button>
         <hr class="account-menu-divider" />
         <button class="account-menu-item" id="accountMenuAuthBtn" onclick="closeAccountMenu();_menuAuthAction()">Sign In</button>
+        <?php require_once __DIR__ . '/../../push/gbVersion.php'; echo gbVersionHtml('pitchboard'); ?>
       </div>
     </div>
   </div>

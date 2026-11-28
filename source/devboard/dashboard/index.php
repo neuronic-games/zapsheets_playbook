@@ -1305,6 +1305,7 @@ body.btodo-dragging, body.btodo-dragging * { cursor:grabbing !important; user-se
         <button class="account-menu-item" id="dbUpgradeBtn" onclick="closeAccountMenu();openUpgradeDialog()" style="color:#f5a623">Subscribe</button>
         <hr class="account-menu-divider" />
         <button class="account-menu-item" id="dashAuthBtn" onclick="closeAccountMenu();_dashMenuAuthAction()">Sign In</button>
+        <?php require_once __DIR__ . '/../../../push/gbVersion.php'; echo gbVersionHtml('devboard'); ?>
       </div>
     </div>
   </div>

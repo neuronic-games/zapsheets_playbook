@@ -679,6 +679,7 @@ input[type="date"].field-input { -webkit-appearance:none; appearance:none; min-h
         <a class="account-menu-item" href="<?= htmlspecialchars($_base, ENT_QUOTES) ?>gameboard" style="text-decoration:none;display:block">GameBoard</a>
         <hr class="account-menu-divider" />
         <button class="account-menu-item" id="accountMenuAuthBtn" onclick="closeAccountMenu();_menuAuthAction()">Sign In</button>
+        <?php require_once __DIR__ . '/../../../push/gbVersion.php'; echo gbVersionHtml('devboard'); ?>
       </div>
     </div>
   </div>

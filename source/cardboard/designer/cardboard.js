@@ -4548,9 +4548,16 @@ function saveGridCell(r, c, val, old, fmt) {   // kept in this browser until Sav
   row.values[c] = val; paintCell(r, c);
   if (row.draft) {
     var o = {}; GRID.header.forEach(function(h, i) { if (h) o[h] = row.values[i] || ''; });
-    row.key = row.key || uid(); queueAdd(tab, row.key, o);
+    row.key = row.key || uid(); queueAdd(tab, row.key, o, (row.after || row.prevKey) ? { after: row.after, prevKey: row.prevKey } : undefined);
     var card = ROWS.filter(function(x) { return x._pend === row.key; })[0];
-    if (!card && Object.keys(o).some(function(k) { return String(o[k]).trim(); })) { card = { _pend: row.key }; ROWS.push(card); }
+    if (!card && Object.keys(o).some(function(k) { return String(o[k]).trim(); })) {
+      card = { _pend: row.key };
+      // an inserted row: its card goes after the card of the row above it; else at the end
+      var at = -1;
+      if (row.prevKey) at = ROWS.findIndex(function(x) { return x._pend === row.prevKey; });
+      else if (row.after) { var above = GRID.rows.filter(function(g) { return !g.draft && g.row === row.after; })[0]; at = above ? gridCardIndex(above) : -1; }
+      if (at >= 0) ROWS.splice(at + 1, 0, card); else ROWS.push(card);
+    }
     if (card) FIELDS.forEach(function(f) { card[f] = o[f] || ''; });
     if (GRID.rows[GRID.rows.length - 1] === row && !rowEmpty(row)) { var sel = _gridSel; renderGrid(); _gridSel = sel; if (sel) markGridSel(); }   // a fresh empty row below
   } else {
@@ -4727,12 +4734,33 @@ function rowPreviewHTML(r, ri) {
          '<div style="width:' + c.w + 'pt;height:' + c.h + 'pt;transform:scale(' + s + ');transform-origin:0 0">' +
          renderCardHTML(layout, obj, false, { card: ri, row: ri }) + '</div></div>';
 }
+// Insert an empty row (a new card) below a row of the Cards view: from the row's menu, or ⌘⌥= / Ctrl+Alt+= on a selected cell.
+// It takes its place in the sheet under that row when Save sends it (like + Card in Layout).
+var IS_MAC = /Mac|iP(hone|ad|od)/.test(navigator.platform || navigator.userAgent || '');
+function insertGridRowAfter(ri) {
+  if (!GRID || !requirePro('edit', function() {})) return;
+  var r = GRID.rows[ri]; if (!r) return;
+  var gr = { row: 0, draft: true, key: uid(), values: GRID.header.map(function() { return ''; }), state: {} };
+  if (r.draft) { gr.prevKey = r.key; if (r.after) gr.after = r.after; } else gr.after = r.row;
+  GRID.rows.splice(ri + 1, 0, gr);
+  var col = _gridSel ? _gridSel.c : (gridColsAll().filter(function(c) { return !c.ghost; })[0] || { i: 0 }).i;
+  _gridSel = { r: ri + 1, c: col };
+  renderGrid();
+}
+document.addEventListener('keydown', function(e) {
+  if (_activeTab !== 'data' || !_gridSel || _gridEdit || !e.altKey || !(IS_MAC ? e.metaKey : e.ctrlKey)) return;
+  if (!(e.code === 'Equal' || e.key === '=' || e.key === '≠')) return;
+  e.preventDefault(); e.stopPropagation();
+  insertGridRowAfter(_gridSel.r);
+}, true);
 function openRowMenu(td) {
   var open = td.classList.contains('menu-open'); closeRowMenu(); closeColumnMenu(); if (open) return;
   var ri = +td.parentNode.dataset.r, r = GRID.rows[ri]; if (!r) return;
   var m = document.createElement('div'); m.id = 'rowMenu'; m.className = 'field-menu col-menu';
-  m.innerHTML = rowPreviewHTML(r, ri) + '<button type="button" class="danger"><span class="fm-ico">🗑</span> Delete card</button>';
-  m.querySelector('button').onclick = function() { closeRowMenu(); deleteGridRow(ri); };
+  m.innerHTML = '<button type="button" class="rm-ins"><span class="fm-ico">＋</span> Insert a row below <span class="rm-key">' + (IS_MAC ? '⌘ ⌥ =' : 'Ctrl Alt =') + '</span></button>' +
+    (rowEmpty(r) && r.draft ? '' : '<button type="button" class="danger rm-del"><span class="fm-ico">🗑</span> Delete card</button>');
+  m.querySelector('.rm-ins').onclick = function() { closeRowMenu(); insertGridRowAfter(ri); };
+  var del = m.querySelector('.rm-del'); if (del) del.onclick = function() { closeRowMenu(); deleteGridRow(ri); };
   document.body.appendChild(m);
   var b = td.getBoundingClientRect();
   m.style.left = (b.right + 4) + 'px'; m.style.top = Math.min(b.top, innerHeight - m.offsetHeight - 12) + 'px';

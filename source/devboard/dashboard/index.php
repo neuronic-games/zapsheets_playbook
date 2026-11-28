@@ -7184,6 +7184,22 @@ function _findScroller(el) {
   return document.documentElement;
 }
 
+// ⌘⇧↑ / ⌘⇧↓ (Ctrl+Shift on Windows) in a note: move the note up or down past its neighbour, keeping the cursor
+// where it is (the empty row at the end stays last). ⌘Z outside the notes puts it back.
+function moveObsPairBy(idx, d) {
+  var c = document.getElementById('obsContainer'), pair = c.querySelector('.obs-pair[data-idx="' + idx + '"]'); if (!pair) return;
+  var rows = Array.from(c.querySelectorAll('.obs-pair')), last = rows[rows.length - 1];
+  if (pair === last) return;
+  var i = rows.indexOf(pair), j = i + d;
+  if (j < 0 || j >= rows.length - 1) return;
+  var a = document.activeElement, sel = window.getSelection(), rng = sel && sel.rangeCount ? sel.getRangeAt(0).cloneRange() : null;
+  _obsUndo.push({ el: pair, next: pair.nextSibling });
+  if (d < 0) c.insertBefore(pair, rows[j]); else c.insertBefore(pair, rows[j].nextSibling);
+  _syncReorderBtns();
+  if (a && a.focus) { a.focus(); if (rng) { sel.removeAllRanges(); sel.addRange(rng); } }
+  pair.scrollIntoView({ block: 'nearest' });
+  pair.classList.add('obs-undone'); setTimeout(function() { pair.classList.remove('obs-undone'); }, 400);
+}
 // Insert an empty row below a row (the + under its drag handle, or ⌘⌥= / Ctrl+Alt+= in one of its cells)
 var _isMac = /Mac|iP(hone|ad|od)/.test(navigator.platform || navigator.userAgent || '');
 function insertObsPairAfter(idx) {
@@ -7196,8 +7212,8 @@ function insertObsPairAfter(idx) {
 // The shortcut hint under the notes: the Mac keys on a Mac, the Windows keys elsewhere
 (function() {
   var h = document.getElementById('obsKbdHint'); if (!h) return;
-  h.innerHTML = _isMac ? '⌘ Arrow — move between fields &nbsp;·&nbsp; ⌘ ⌥ = — insert a row &nbsp;·&nbsp; ⌘ Enter — save'
-                       : 'Ctrl Arrow — move between fields &nbsp;·&nbsp; Ctrl Alt = — insert a row &nbsp;·&nbsp; Ctrl Enter — save';
+  h.innerHTML = _isMac ? '⌘ Arrow — move between fields &nbsp;·&nbsp; ⌘ ⇧ ↑ ↓ — move a note &nbsp;·&nbsp; ⌘ ⌥ = — insert a row &nbsp;·&nbsp; ⌘ Enter — save'
+                       : 'Ctrl Arrow — move between fields &nbsp;·&nbsp; Ctrl Shift ↑ ↓ — move a note &nbsp;·&nbsp; Ctrl Alt = — insert a row &nbsp;·&nbsp; Ctrl Enter — save';
 })();
 document.addEventListener('keydown', function(e) {
   if (!(e.code === 'Equal' || e.key === '=' || e.key === '≠') || !e.altKey || !(_isMac ? e.metaKey : e.ctrlKey)) return;
@@ -7546,6 +7562,7 @@ function onObsKeydown(e, idx, col) {
     return;
   }
   if (!(_isMac ? e.metaKey : e.ctrlKey)) return;   // ⌘ on a Mac, Ctrl on Windows
+  if (e.shiftKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) { e.preventDefault(); moveObsPairBy(idx, e.key === 'ArrowUp' ? -1 : 1); return; }   // ⌘⇧↑ / ⌘⇧↓: move the note
   var dir = e.key;
   if (dir !== 'ArrowLeft' && dir !== 'ArrowRight' && dir !== 'ArrowUp' && dir !== 'ArrowDown') return;
   e.preventDefault();

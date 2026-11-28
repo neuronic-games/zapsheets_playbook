@@ -2062,12 +2062,21 @@ var _profileBioInitial = {};
 
 var _collabRemember = false;
 
+// "Remember me" keeps the sign-in in localStorage and, as a backup, in a year-long cookie shared by
+// www. and the bare domain (phones sometimes open the link on the other one, or drop localStorage).
+// Without it, it lasts as long as the tab (sessionStorage).
+var _COLLAB_CK = 'db_collab_user';
+function _ckDomain() { var h = location.hostname; return /^[\d.]+$|^localhost$|^\[/.test(h) || h.split('.').length < 2 ? '' : ';domain=.' + h.split('.').slice(-2).join('.'); }
+function _ckGet() { var m = document.cookie.match(new RegExp('(?:^|; )' + _COLLAB_CK + '=([^;]*)')); try { return m ? JSON.parse(decodeURIComponent(m[1])) : null; } catch(e) { return null; } }
+function _ckSet(val) { try { document.cookie = _COLLAB_CK + '=' + encodeURIComponent(val) + ';path=/;max-age=' + (val ? 31536000 : 0) + ';SameSite=Lax' + (location.protocol === 'https:' ? ';Secure' : '') + _ckDomain(); } catch(e) {} }
 function _loadStoredUser() {
-  // Split try-catches so a blocked localStorage doesn't skip sessionStorage
+  // Split try-catches so a blocked localStorage doesn't skip the others
   try {
     var ls = localStorage.getItem('devboard_collab_user');
     if (ls) { _collabUser = JSON.parse(ls); _collabRemember = true; return; }
   } catch(e) {}
+  var ck = _ckGet();
+  if (ck && ck.email) { _collabUser = { email: ck.email, bio: ck.bio || {} }; _collabRemember = true; try { localStorage.setItem('devboard_collab_user', JSON.stringify(_collabUser)); } catch(e) {} return; }
   try {
     var ss = sessionStorage.getItem('devboard_collab_user');
     if (ss) _collabUser = JSON.parse(ss);
@@ -2076,16 +2085,20 @@ function _loadStoredUser() {
 function _saveStoredUser(u) {
   var val = JSON.stringify(u);
   if (_collabRemember) {
-    try { localStorage.setItem('devboard_collab_user', val); return; } catch(e) {}
-  } else {
-    // Clear any stale localStorage entry so it doesn't surface on next browser restart
-    try { localStorage.removeItem('devboard_collab_user'); } catch(e) {}
+    try { localStorage.setItem('devboard_collab_user', val); } catch(e) {}
+    _ckSet(JSON.stringify({ email: u.email, bio: { name: (u.bio && u.bio.name) || '' } }));   // small: the full profile comes from the server
+    try { sessionStorage.setItem('devboard_collab_user', val); } catch(e) {}
+    return;
   }
+  // Clear any stale long-lived entry so it doesn't surface on next browser restart
+  try { localStorage.removeItem('devboard_collab_user'); } catch(e) {}
+  _ckSet('');
   try { sessionStorage.setItem('devboard_collab_user', val); } catch(e) {}
 }
 function _clearStoredUser() {
   try { localStorage.removeItem('devboard_collab_user'); } catch(e) {}
   try { sessionStorage.removeItem('devboard_collab_user'); } catch(e) {}
+  _ckSet('');
   _collabUser = null;
   _collabRemember = false;
 }
@@ -2174,12 +2187,13 @@ function openProfileDialog() {
     var _savedCreds = null;
     try { var _sc = localStorage.getItem('devboard_collab_creds'); if (_sc) _savedCreds = JSON.parse(_sc); } catch(e) {}
     document.getElementById('authEmail').value    = _savedCreds ? _savedCreds.email    : '';
-    document.getElementById('authPassword').value = _savedCreds ? _savedCreds.password : '';
+    document.getElementById('authPassword').value = '';
     document.getElementById('authErr').textContent = '';
     document.getElementById('authErr').style.display = 'none';
     document.getElementById('authBtn').disabled    = false;
     document.getElementById('authBtn').textContent = 'Sign In';
-    document.getElementById('authRemember').checked = !!_savedCreds || _collabRemember;
+    var _rp = null; try { _rp = localStorage.getItem('devboard_collab_remember'); } catch(e) {}
+    document.getElementById('authRemember').checked = _rp !== '0';   // on unless you turned it off last time
     _authPendingEmail = ''; _authPendingPassword = '';
     document.getElementById('profileOverlay').classList.add('open');
     setTimeout(function() { var el = document.getElementById('authEmail'); if(el) el.focus(); }, 80);
@@ -2312,10 +2326,11 @@ function submitAuth(confirmNew) {
 
       // Signed in successfully — save credentials if "Remember me" is checked
       if (_collabRemember) {
-        try { localStorage.setItem('devboard_collab_creds', JSON.stringify({ email: email, password: password })); } catch(e) {}
+        try { localStorage.setItem('devboard_collab_creds', JSON.stringify({ email: email })); } catch(e) {}   // the email only, never the password
       } else {
         try { localStorage.removeItem('devboard_collab_creds'); } catch(e) {}
       }
+      try { localStorage.setItem('devboard_collab_remember', _collabRemember ? '1' : '0'); } catch(e) {}
       _collabUser = { email: res.email, bio: res.bio || {} };
       _saveStoredUser(_collabUser);
       _updateMenuLabel();
@@ -2589,6 +2604,9 @@ document.addEventListener('keydown', function(ev) {
 
 // ── Bootstrap ─────────────────────────────────────────────────────────────────
 _loadStoredUser();
+// Older versions kept the password here: keep only the email
+try { var _oc = JSON.parse(localStorage.getItem('devboard_collab_creds') || 'null'); if (_oc && _oc.password) localStorage.setItem('devboard_collab_creds', JSON.stringify({ email: _oc.email || '' })); } catch(e) {}
+if (_collabUser && _collabRemember) _saveStoredUser(_collabUser);   // the cookie backup for people signed in before it existed
 // ── Your shared games: each share link opened in this browser is remembered, so all of them are one click away ──
 (function() {
   var KEY = 'devboard_shared_games', TOKEN = <?= json_encode($_token) ?>, BASE = <?= json_encode($_base) ?>;

@@ -763,6 +763,8 @@ body { margin:0; background:#f0f4f8; font-family:'DINRegular',Arial,sans-serif; 
 .session-body { overflow:hidden; min-height:0; }
 
 .obs-table { width:100%; border-collapse:collapse; }
+.session-empty { padding:.7rem 1rem; font-family:'DINRegular',sans-serif; font-size:.8rem; color:#9aa6b4; font-style:italic; }
+.session-empty:hover { color:#1a5f7a; background:#f7fbfd; }
 .obs-table td { padding:.45rem 1rem; font-size:.8rem; line-height:1.5; vertical-align:top; border-bottom:1px solid #f0f4f8; }
 .obs-table tr:last-child td { border-bottom:none; }
 .obs-table .td-obs { width:50%; color:#222; }
@@ -4685,6 +4687,8 @@ function renderBody(gameName, rows) {
                   '<td class="td-todo"><button type="button" class="card-todo-btn' + (on ? ' on' : '') + '" title="' + (on ? 'A TODO — click to clear' : 'Make this a TODO') + '" aria-pressed="' + on + '" onclick="event.stopPropagation();toggleCardTodo(' + gnQ + ',' + allIdx + ',' + oi + ',this)">' + BULB_SVG + '</button></td></tr>';
         });
         html += '</tbody></table>';
+      } else if (!s.obs.length) {   // nothing written yet: something to click to open it
+        html += '<div class="session-empty">No notes yet — click to add some</div>';
       }
       html += '</div></div>';
       html += '</div>';

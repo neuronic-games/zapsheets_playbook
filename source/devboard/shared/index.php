@@ -334,6 +334,7 @@ html, body { margin:0; padding:0; background:#f2f5f8; color:#1a1a2e; min-height:
 .session-body-wrap { display:grid; grid-template-rows:0fr; transition:grid-template-rows .22s ease; }
 .session-block.open .session-body-wrap { grid-template-rows:1fr; }
 .session-body { overflow:hidden; min-height:0; }
+.session-empty { padding:.7rem 1rem; font-family:'DINRegular',sans-serif; font-size:.8rem; color:#9aa6b4; font-style:italic; }
 .obs-table { width:100%; border-collapse:collapse; }
 .obs-table td { padding:.45rem 1rem; font-size:.8rem; line-height:1.5; vertical-align:top; border-bottom:1px solid #f0f4f8; }
 .obs-table tr:last-child td { border-bottom:none; }
@@ -1249,6 +1250,8 @@ function renderSessions() {
         html += '<tr><td class="td-obs">' + obsHtml(pair.obs) + '</td><td class="td-sol">' + bulletsHtml(pair.sol) + '</td></tr>';
       });
       html += '</tbody></table>';
+    } else if (!s.obs.length && !isTM) {   // nothing written yet
+      html += '<div class="session-empty">' + (_collabUser ? 'No notes yet — click to add some' : 'No notes yet') + '</div>';
     }
     html += '</div></div>';  // .session-body .session-body-wrap
     html += '</div>';  // .session-block

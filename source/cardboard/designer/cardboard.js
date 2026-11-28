@@ -4310,7 +4310,8 @@ function renderGrid() {
 function gridCell(r, c) { return $('gridWrap').querySelector('td[data-r="' + r + '"][data-c="' + c + '"]'); }
 function markGridSel() {
   var old = $('gridWrap').querySelector('td.sel'); if (old) old.classList.remove('sel');
-  var td = _gridSel && gridCell(_gridSel.r, _gridSel.c); if (td) { td.classList.add('sel'); td.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
+  var oldRow = $('gridWrap').querySelector('tr.row-sel'); if (oldRow) oldRow.classList.remove('row-sel');
+  var td = _gridSel && gridCell(_gridSel.r, _gridSel.c); if (td) { td.classList.add('sel'); td.parentNode.classList.add('row-sel'); td.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
   if (_gridSel && ROWS.length) { var k = gridPvCard(); if (k < ROWS.length) rowIdx = k; }   // the selected row is the Layout's card
   gridPvUpdate();
 }

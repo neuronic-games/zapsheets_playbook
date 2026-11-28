@@ -760,6 +760,10 @@ table.grid td mark.g-hit { background:#ffe37a; color:inherit; border-radius:2px;
 .grid-replace .print-go { white-space:nowrap; }
 table.grid td .g-formula { color:#4b3fa8; font-family:ui-monospace,Menlo,monospace; font-size:.74rem; }
 table.grid td.sel { box-shadow:inset 0 0 0 2px #4b3fa8; }
+/* The selected cell's row, all the way across (its card number too) */
+table.grid tr.row-sel td { background:#f3f0ff; }
+table.grid tr.row-sel td.rn, table.grid tr.row-sel td.pin { background:#e6e1ff; }
+table.grid tr.row-sel td.rn { color:#4b3fa8; }
 table.grid td.st-saving { background:#fffbea; }
 table.grid td.st-saved { background:#ecfdf3; transition:background .8s; }
 table.grid td.st-error { background:#fef2f2; box-shadow:inset 0 0 0 1.5px #e5484d; }

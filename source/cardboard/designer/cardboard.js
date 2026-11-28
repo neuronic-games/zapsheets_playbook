@@ -5221,9 +5221,11 @@ function expandTags(html, ctx) {
   });
 }
 function refreshCards() { render(); if (_activeTab === 'print') renderPrint(); if (_activeTab === 'export') renderExport(); }
+var _tagsLoaded = false;   // the Tags view shows "Loading tags…" until the sheet's tags have come in
 function loadTags() {
-  return api('tags').then(function(r) { setTags(applyTagOps(r.tags || [])); refreshCards(); if (_activeTab === 'tags') renderTags(); })
-    .catch(function(e) { if (_activeTab === 'tags') $('tagList').innerHTML = '<div class="muted" style="padding:1rem">Couldn\'t read the tags — ' + esc(e.message) + '</div>'; });
+  _tagsLoaded = false; if (_activeTab === 'tags') renderTags();
+  return api('tags').then(function(r) { _tagsLoaded = true; setTags(applyTagOps(r.tags || [])); refreshCards(); if (_activeTab === 'tags') renderTags(); })
+    .catch(function(e) { _tagsLoaded = true; if (_activeTab === 'tags') $('tagList').innerHTML = '<div class="muted" style="padding:1rem">Couldn\'t read the tags — ' + esc(e.message) + '</div>'; });
 }
 
 // The Tags view
@@ -5270,6 +5272,7 @@ function tagEdFocus(ed, idx) {
 function renderTags() {
   var box = $('tagList'); if (!box) return;
   var pro = hasAccess();   // read-only once the free week is over
+  if (!_tagsLoaded) { $('tagsInfo').textContent = ''; box.innerHTML = '<div class="loading grid-loading"><span class="spin"></span>Loading tags…</div>'; return; }
   $('tagsInfo').textContent = TAGS.length + (TAGS.length === 1 ? ' tag' : ' tags');
   // A new tag is typed into the empty row at the bottom; once it has a name, a fresh empty row appears below it
   if (pro && !_tagDraft) _tagDraft = { tag: '', value: '', kind: 'text' };

@@ -4263,10 +4263,15 @@ function renderGrid() {
   var imgCols = {};
   cols.forEach(function(c) { imgCols[c.i] = FIELDS.indexOf(c.name) >= 0 && looksLikeImage(c.name); });
   var widths = cols.map(function(c) { return c.ghost ? 130 : gridColWidth(c.name, c.i); }), total = 42 + widths.reduce(function(a, b) { return a + b; }, 0);
+  // Pinned: the columns up to the pinned one stay at the left when you scroll right (gridPrefs().pin = its name)
+  var pinName = gridPrefs().pin, pinAt = pinName ? cols.findIndex(function(c) { return !c.ghost && c.name === pinName; }) : -1, pinLeft = {}, x0 = 42;
+  for (var pk = 0; pk <= pinAt; pk++) { pinLeft[cols[pk].i] = x0; x0 += widths[pk]; }
+  var pinCss = function(c, th) { return c.i in pinLeft ? ' style="position:sticky;left:' + pinLeft[c.i] + 'px;z-index:' + (th ? 5 : 2) + '"' : ''; };
+  var pinCls = function(c) { return c.i in pinLeft ? ' pin' + (c.i === cols[pinAt].i ? ' pin-edge' : '') : ''; };
   var h = '<table class="grid" style="width:' + total + 'px"><colgroup><col style="width:42px">' + widths.map(function(w, k) { return '<col data-c="' + cols[k].i + '" style="width:' + w + 'px">'; }).join('') + '</colgroup>' +
     '<thead><tr><th class="rn"></th>' + cols.map(function(c) {
       if (c.ghost) return '<th class="ghost-col" data-ghost="' + c.i + '" title="Type a name here, or in a cell below, to add a column"></th>';
-      return '<th data-c="' + c.i + '" title="Click for options · drag to move · drag the edge to resize"><span class="th-name">' + esc(c.name) + '</span><span class="th-caret">▾</span><span class="col-rs" title="Drag to resize · double-click to fit"></span></th>'; }).join('') + '</tr></thead><tbody>';
+      return '<th data-c="' + c.i + '" class="' + pinCls(c).trim() + '"' + pinCss(c, true) + ' title="Click for options · drag to move · drag the edge to resize"><span class="th-name">' + (c.i in pinLeft && c.i === cols[pinAt].i ? '<span class="th-pin" title="Pinned">📌</span>' : '') + esc(c.name) + '</span><span class="th-caret">▾</span><span class="col-rs" title="Drag to resize · double-click to fit"></span></th>'; }).join('') + '</tr></thead><tbody>';
   var cardN = {}, nn = 0;   // card numbers, 1 up, in deck order — empty and deleted rows aren't cards
   GRID.rows.forEach(function(x, i) { if (!rowEmpty(x) && !(!x.draft && rowDeleted(x.row))) cardN[i] = ++nn; });
   rows.forEach(function(r) {
@@ -4275,7 +4280,7 @@ function renderGrid() {
     cols.forEach(function(c) {
       var v = r.values[c.i] || '', st = (r.state || {})[c.i] || '';
       var thumb = !c.ghost && imageUrl(v) && (imgCols[c.i] || isImageLink(v)) ? gridThumb(v) : '';
-      h += '<td data-r="' + ri + '" data-c="' + c.i + '" class="' + (st ? 'st-' + st : '') + (c.ghost ? ' ghost-col' : '') + (/^=/.test(v) ? ' formula' : '') + '" title="' + esc(v.length > 60 ? v : '') + '">' + thumb + (c.ghost ? '<span>' + esc(v) + '</span>' : gridShown(c.name, v, r.shown && r.shown[c.i], gridFmt(r, c.name))) + '</td>';
+      h += '<td data-r="' + ri + '" data-c="' + c.i + '"' + pinCss(c) + ' class="' + (st ? 'st-' + st : '') + (c.ghost ? ' ghost-col' : '') + (/^=/.test(v) ? ' formula' : '') + pinCls(c) + '" title=""' + esc(v.length > 60 ? v : '') + '">' + thumb + (c.ghost ? '<span>' + esc(v) + '</span>' : gridShown(c.name, v, r.shown && r.shown[c.i], gridFmt(r, c.name))) + '</td>';
     });
     h += '</tr>';
   });
@@ -4647,10 +4652,17 @@ function openColumnMenu(th) {
   var name = GRID.header[+th.dataset.c]; if (!name) return;
   var used = layout && layout.els.concat(layout.back.els).some(function(e) { return e.field === name || (e.kind === 'text' && (e.text || '').indexOf('{' + name + '}') >= 0); });
   var m = document.createElement('div'); m.id = 'colMenu'; m.className = 'field-menu col-menu';
-  m.innerHTML = '<div class="col-menu-name">' + esc(name) + '</div><button type="button" class="cm-rename"><span class="fm-ico">✎</span> Rename</button><button type="button" class="cm-hide"><span class="fm-ico">⊘</span> Hide field</button><button type="button" class="cm-del danger"><span class="fm-ico">🗑</span> Delete column</button>' +
+  var pinned = gridPrefs().pin === name;
+  m.innerHTML = '<div class="col-menu-name">' + esc(name) + '</div><button type="button" class="cm-pin"><span class="fm-ico">📌</span> ' + (pinned ? 'Unpin' : 'Pin') + '</button><button type="button" class="cm-rename"><span class="fm-ico">✎</span> Rename</button><button type="button" class="cm-hide"><span class="fm-ico">⊘</span> Hide field</button><button type="button" class="cm-del danger"><span class="fm-ico">🗑</span> Delete column</button>' +
     '<p>Hides the column here and in the Design list. It stays in the sheet' + (used ? ', and still shows on the card.' : '.') + ' “Show all” above brings it back.</p>';
   m.querySelector('.cm-hide').onclick = function() { closeColumnMenu(); setFieldHidden(name, true); toast('Hid “' + name + '”'); };
   m.querySelector('.cm-rename').onclick = function() { closeColumnMenu(); startColumnRename(+th.dataset.c); };
+  m.querySelector('.cm-pin').onclick = function() {   // this column and the ones before it stay at the left when you scroll right
+    closeColumnMenu();
+    var p = gridPrefs(); if (pinned) delete p.pin; else p.pin = name;
+    saveGridPrefs(); renderGrid();
+    toast(pinned ? 'Unpinned' : 'Pinned “' + name + '” and the columns before it');
+  };
   m.querySelector('.cm-del').onclick = function() { closeColumnMenu(); deleteGridColumn(name); };
   document.body.appendChild(m);
   var r = th.getBoundingClientRect();

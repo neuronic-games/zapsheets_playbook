@@ -344,13 +344,14 @@ table.keys tr.h td { background:#f6f5fd; font-family:'DINBlack',sans-serif; font
   </ul>
   <h3>Rows and columns</h3>
   <div class="two">
-    <?= shot('cards-colmenu', 'Click a heading: Rename, Hide field or Delete column.') ?>
+    <?= shot('cards-colmenu', 'Click a heading: Pin, Rename, Hide field or Delete column.') ?>
     <?= shot('cards-rowmenu', 'Click a card number: a preview of that card, and Delete card.') ?>
   </div>
   <ul>
     <li><b>New card:</b> type in the empty row at the bottom — it becomes a card, with a fresh empty row below. <b>New column:</b> type a name in the empty heading at the end, or just type in one of its cells.</li>
     <li><b>Move a card:</b> drag its number up or down and drop it where the line shows. The card order changes everywhere — Layout, Print and Export — and the row moves in your sheet when you save (formulas move with it). <kbd>⌘Z</kbd> undoes it.</li>
     <li><b>Move a column:</b> drag its heading and drop it where the line shows. <b>Resize:</b> drag a heading's right edge (double-click the edge to fit). This order is also the order of the fields in the Layout view's Card list — your sheet's columns don't move.</li>
+    <li><b>Pin</b> keeps that column and the ones before it at the left while you scroll right (📌 marks it). Pin another column to move the line, or <b>Unpin</b> in the same menu.</li>
     <li><b>Rename</b> changes the heading in your sheet, and the layout follows: Card fields, <code>{Column}</code> in text, mappings and hidden fields all switch to the new name.</li>
     <li><b>Hide field</b> tucks a column away here and in the Card list; it stays in the sheet and on any card that uses it. <b>Show all</b> brings hidden ones back.</li>
     <li><b>Delete</b> a card or column: it disappears straight away and is deleted from the sheet when you save.</li>

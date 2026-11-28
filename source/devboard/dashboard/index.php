@@ -6597,6 +6597,14 @@ function forceCloseSessionDialog() {
   closeSessionDialog();
 }
 
+// Is this cached row the header of the session open in the dialog? New rows: Event "Playtest", People "6";
+// older ones: Event "Playtest 6", People blank
+function _isEditedHeader(cr) {
+  var rd = (cr['Date'] || '').trim(), re = (cr['Event'] || '').trim(), rp = (cr['People'] || '').trim();
+  if (!rd || rd !== _editOrigDate) return false;
+  if (re === _editOrigEvent) return !_editOrigSessionNum || rp === _editOrigSessionNum;
+  return !!_editOrigSessionNum && re === _editOrigEvent + ' ' + _editOrigSessionNum && !rp;
+}
 function deleteSession() {
   _showConfirmDialog('Delete Session', 'This cannot be undone.', 'Delete', function() {
     var delBtn = document.getElementById('deleteSessionBtn');
@@ -6635,12 +6643,7 @@ function deleteSession() {
             if (rd || re) skipping = false;
             else continue;
           }
-          if (!skipping && rd === _editOrigDate && re === _editOrigEvent) {
-            if (!_editOrigSessionNum || (cr['People']||'').trim() === _editOrigSessionNum) {
-              skipping = true;
-              continue;
-            }
-          }
+          if (!skipping && _isEditedHeader(cr)) { skipping = true; continue; }
           newCache.push(cr);
         }
         devCache[_sessionGame] = newCache;
@@ -6712,13 +6715,7 @@ function submitSession() {
     var cache = devCache[_sessionGame] || [];
     var startIdx = -1;
     for (var ci = 0; ci < cache.length; ci++) {
-      var cr = cache[ci];
-      if ((cr['Date']||'').trim() === _editOrigDate &&
-          (cr['Event']||'').trim() === _editOrigEvent) {
-        if (!_editOrigSessionNum || (cr['People']||'').trim() === _editOrigSessionNum) {
-          startIdx = ci; break;
-        }
-      }
+      if (_isEditedHeader(cache[ci])) { startIdx = ci; break; }
     }
     if (startIdx >= 0) {
       var endIdx = startIdx + 1;

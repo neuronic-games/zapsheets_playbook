@@ -737,6 +737,9 @@ img.el-img { -webkit-user-drag:none; user-select:none; }
 .pe-img { cursor:move; }
 .pe-mask { position:absolute; box-shadow:0 0 0 9999px rgba(246,245,251,.82); outline:1.5px dashed #7b6cf6; cursor:move; }   /* the frame: the picture's own size; outside it is cut off */
 .pe-h { position:absolute; width:12px; height:12px; margin:-6px 0 0 -6px; background:#fff; border:2px solid #4b3fa8; border-radius:3px; z-index:2; }
+.pe-fh { position:absolute; z-index:3; background:#e8572f; border:2px solid #fff; border-radius:4px; box-shadow:0 1px 3px rgba(0,0,0,.3); }   /* the frame's sides */
+.pe-fh.n, .pe-fh.s { width:26px; height:8px; margin:-4px 0 0 -13px; cursor:ns-resize; }
+.pe-fh.e, .pe-fh.w { width:8px; height:26px; margin:-13px 0 0 -4px; cursor:ew-resize; }
 .pe-h.nw, .pe-h.se { cursor:nwse-resize; } .pe-h.ne, .pe-h.sw { cursor:nesw-resize; }
 .pe-stage.pick .pe-cv { cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 28 28' fill='none'%3E%3Ccircle cx='14' cy='14' r='9' stroke='white' stroke-width='4'/%3E%3Ccircle cx='14' cy='14' r='9' stroke='%23e8572f' stroke-width='2'/%3E%3Cpath d='M14 1v7M14 20v7M1 14h7M20 14h7' stroke='white' stroke-width='4'/%3E%3Cpath d='M14 1v7M14 20v7M1 14h7M20 14h7' stroke='%23e8572f' stroke-width='2'/%3E%3Ccircle cx='14' cy='14' r='1.6' fill='%23e8572f'/%3E%3C/svg%3E") 14 14, crosshair; }
 .tag-dlg > .icon-grid, .tag-dlg > .pic-box { flex:1 1 0; min-height:140px; margin-bottom:.3rem; position:relative; overflow:hidden; justify-content:center; padding:.6rem; box-sizing:border-box; }

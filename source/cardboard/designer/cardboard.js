@@ -5652,9 +5652,10 @@ function picDialog(o) {
   function commitEdit() {
     if (!edit) return;
     var m = edit.mode, W = edit.W, H = edit.H, cv = null;
-    if (m === 'size' && editChanged()) {
-      cv = document.createElement('canvas'); cv.width = W; cv.height = H;
-      var g = cv.getContext('2d'), k = W / edit.f.w, i = edit.i; g.imageSmoothingQuality = 'high';
+    if (m === 'size' && editChanged()) {   // the frame at the picture's scale: its new shape is the new picture's
+      var k = 1 / edit.k, i = edit.i;
+      cv = document.createElement('canvas'); cv.width = Math.max(1, Math.round(edit.f.w * k)); cv.height = Math.max(1, Math.round(edit.f.h * k));
+      var g = cv.getContext('2d'); g.imageSmoothingQuality = 'high';
       g.drawImage(edit.src, (i.x - edit.f.x) * k, (i.y - edit.f.y) * k, i.w * k, i.h * k);   // the frame at the picture's own size; outside it is cut off
     } else if (m === 'bg' && editChanged()) cv = edit.cv;
     if (cv) work = cv;
@@ -5680,17 +5681,19 @@ function picDialog(o) {
         g.putImageData(dd, 0, 0); work = cv; refreshPv(); return;
       }
       edit = { mode: mode, src: src, W: W, H: H, undo: [] };
-      _pnote = mode === 'size' ? 'Drag the picture to move it; drag a corner to resize. What’s outside the dashed frame is cut off.' : 'Click the colour to remove — again for more. ' + (IS_MAC ? '⌘Z' : 'Ctrl+Z') + ' undoes one.';
+      _pnote = mode === 'size' ? 'Corners resize the picture; the frame’s side handles change its shape. Drag to move. Outside the frame is cut off.' : 'Click the colour to remove — again for more. ' + (IS_MAC ? '⌘Z' : 'Ctrl+Z') + ' undoes one.';
       box.classList.add('editing'); box.querySelector('.pic-in').hidden = true;
       var st = document.createElement('div'); st.className = 'pe-stage' + (mode === 'bg' ? ' pick' : ''); box.appendChild(st);
       var sw = st.clientWidth, sh = st.clientHeight, k = Math.min((sw - 28) / W, (sh - 28) / H);   // a margin all round, so the whole frame and its corners show
-      edit.f = { x: (sw - W * k) / 2, y: (sh - H * k) / 2, w: W * k, h: H * k };   // the frame: the picture's own size, fitted
+      edit.k = k;   // screen px per picture px
+      edit.f = { x: (sw - W * k) / 2, y: (sh - H * k) / 2, w: W * k, h: H * k };   // the frame: the picture's own size, fitted (its sides can be dragged)
+      edit.f0 = Object.assign({}, edit.f);
       if (mode === 'size') {
         edit.i = { x: edit.f.x, y: edit.f.y, w: edit.f.w, h: edit.f.h };
         var url = src.toDataURL ? src.toDataURL('image/png') : src.src;
         st.innerHTML = '<img class="pe-img" src="' + esc(url) + '" alt="" draggable="false"><div class="pe-mask"></div>' +
-          ['nw', 'ne', 'sw', 'se'].map(function(c) { return '<span class="pe-h ' + c + '" data-h="' + c + '"></span>'; }).join('');
-        var m = st.querySelector('.pe-mask'); m.style.cssText = 'left:' + edit.f.x + 'px;top:' + edit.f.y + 'px;width:' + edit.f.w + 'px;height:' + edit.f.h + 'px';
+          ['nw', 'ne', 'sw', 'se'].map(function(c) { return '<span class="pe-h ' + c + '" data-h="' + c + '" title="Drag to make the picture bigger or smaller"></span>'; }).join('') +
+          ['n', 'e', 's', 'w'].map(function(c) { return '<span class="pe-fh ' + c + '" data-fh="' + c + '" title="Drag to change the frame’s shape"></span>'; }).join('');
         placeImg(st); sizeDrag(st);
       } else {
         var cv2 = document.createElement('canvas'); cv2.width = W; cv2.height = H; cv2.className = 'pe-cv';
@@ -5708,6 +5711,10 @@ function picDialog(o) {
     }).catch(function(e) { edNote(''); edErr(e.message); });
   }
   function placeImg(st) {
+    var f = edit.f, m = st.querySelector('.pe-mask');
+    m.style.cssText = 'left:' + f.x + 'px;top:' + f.y + 'px;width:' + f.w + 'px;height:' + f.h + 'px';
+    var fp = { n: [f.x + f.w / 2, f.y], s: [f.x + f.w / 2, f.y + f.h], w: [f.x, f.y + f.h / 2], e: [f.x + f.w, f.y + f.h / 2] };
+    st.querySelectorAll('.pe-fh').forEach(function(hd) { var p = fp[hd.dataset.fh]; hd.style.left = p[0] + 'px'; hd.style.top = p[1] + 'px'; });
     var i = edit.i, img = st.querySelector('.pe-img');
     img.style.cssText = 'left:' + i.x + 'px;top:' + i.y + 'px;width:' + i.w + 'px;height:' + i.h + 'px';
     var pos = { nw: [i.x, i.y], ne: [i.x + i.w, i.y], sw: [i.x, i.y + i.h], se: [i.x + i.w, i.y + i.h] };
@@ -5716,13 +5723,19 @@ function picDialog(o) {
   // Resize: drag the picture to move it; drag a corner to scale it (keeps its shape; the opposite corner stays put)
   function sizeDrag(st) {
     st.addEventListener('pointerdown', function(ev) {
-      var hd = ev.target.closest('.pe-h'), onImg = ev.target.classList.contains('pe-img') || ev.target.classList.contains('pe-mask');
-      if (!hd && !onImg) return;
+      var hd = ev.target.closest('.pe-h'), fh = ev.target.closest('.pe-fh'), onImg = ev.target.classList.contains('pe-img') || ev.target.classList.contains('pe-mask');
+      if (!hd && !fh && !onImg) return;
       ev.preventDefault(); try { st.setPointerCapture(ev.pointerId); } catch (x) {}
-      var i0 = Object.assign({}, edit.i), x0 = ev.clientX, y0 = ev.clientY, c = hd && hd.dataset.h, ratio = i0.h / i0.w;
+      var i0 = Object.assign({}, edit.i), f0 = Object.assign({}, edit.f), x0 = ev.clientX, y0 = ev.clientY, c = hd && hd.dataset.h, side = fh && fh.dataset.fh, ratio = i0.h / i0.w;
       function mv(e) {
-        var dx = e.clientX - x0, dy = e.clientY - y0, i = edit.i;
-        if (!c) { i.x = i0.x + dx; i.y = i0.y + dy; }
+        var dx = e.clientX - x0, dy = e.clientY - y0, i = edit.i, f = edit.f;
+        if (side) {   // a side of the frame: the saved picture's shape changes (the picture itself stays put)
+          if (side === 'e') f.w = Math.max(16, f0.w + dx);
+          if (side === 'w') { var nw0 = Math.max(16, f0.w - dx); f.x = f0.x + f0.w - nw0; f.w = nw0; }
+          if (side === 's') f.h = Math.max(16, f0.h + dy);
+          if (side === 'n') { var nh0 = Math.max(16, f0.h - dy); f.y = f0.y + f0.h - nh0; f.h = nh0; }
+        }
+        else if (!c) { i.x = i0.x + dx; i.y = i0.y + dy; }
         else {
           var sx = c.indexOf('e') >= 0 ? 1 : -1, sy = c.indexOf('s') >= 0 ? 1 : -1;
           var nw = Math.max(16, i0.w + Math.max(sx * dx, sy * dy / ratio));
@@ -5738,7 +5751,8 @@ function picDialog(o) {
   function editChanged() {
     if (!edit) return false;
     if (edit.mode === 'bg') return edit.undo.length > 0;
-    var i = edit.i, f = edit.f; return Math.abs(i.x - f.x) + Math.abs(i.y - f.y) + Math.abs(i.w - f.w) > .5;
+    var i = edit.i, f = edit.f, f0 = edit.f0;
+    return Math.abs(i.x - f0.x) + Math.abs(i.y - f0.y) + Math.abs(i.w - f0.w) + Math.abs(f.x - f0.x) + Math.abs(f.y - f0.y) + Math.abs(f.w - f0.w) + Math.abs(f.h - f0.h) > .5;
   }
   // Use with edits: the result is saved as a new upload, and that's what's used
   function saveWork() {

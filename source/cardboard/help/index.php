@@ -448,7 +448,7 @@ table.keys tr.h td { background:#f6f5fd; font-family:'DINBlack',sans-serif; font
   <h3 id="picedit">Editing an uploaded picture</h3>
   <p>When the picture dialog’s <b>Image</b> tab shows a picture you uploaded, three icons sit at its top left:</p>
   <ul>
-    <li><b>Resize</b> — the picture sits in its frame with handles: drag a corner to make it bigger or smaller, drag the picture to move it. What’s outside the frame is cut off.</li>
+    <li><b>Resize</b> — the picture sits in a frame (the saved picture’s edges). Drag the picture’s <b>corner handles</b> to make it bigger or smaller and drag it to move it; drag the frame’s <b>orange side handles</b> to change its shape (square, wider, taller). What’s outside the frame is cut off, and empty parts inside it are see-through.</li>
     <li><b>Remove background</b> — the pointer becomes a target: click the background colour and it’s cleared (with a soft edge). Click again for other patches; <kbd>⌘Z</kbd> (<kbd>Ctrl</kbd>+<kbd>Z</kbd> on Windows) undoes one.</li>
     <li><b>Black &amp; white</b> — straight away.</li>
   </ul>

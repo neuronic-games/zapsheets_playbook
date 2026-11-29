@@ -452,7 +452,7 @@ table.keys tr.h td { background:#f6f5fd; font-family:'DINBlack',sans-serif; font
     <li><b>Remove background</b> — the pointer becomes a target: click the background colour and it’s cleared (with a soft edge). Click again for other patches; <b>Undo</b> steps back.</li>
     <li><b>Black &amp; white</b> — straight away.</li>
   </ul>
-  <p><b>Apply</b> saves the result as a new copy — the original stays as it was — and shows it; click <b>Use</b> to put it on your card. <b>Cancel</b> drops the changes.</p>
+  <p>Click the tool’s icon again when you’re done: the result is saved as a new copy — the original stays as it was — and shown; click <b>Use</b> to put it on your card. <kbd>Esc</kbd> drops the changes.</p>
   <h3 id="icons">Icons</h3>
   <p>The picture dialog's <b>Icons</b> tab has over 4,000 icons — CardBoard’s basic set plus the whole <a href="https://game-icons.net" target="_blank" rel="noopener">game-icons.net</a> library — for tags and for picture elements alike.</p>
   <ul>

@@ -5627,9 +5627,7 @@ function picDialog(o) {
     if (!onServer() && !edit) return '';
     var b = function(k, t) { return '<button type="button" data-ed="' + k + '" title="' + t + '" class="' + (edit && edit.mode === k ? 'on' : '') + '"' + (edit && edit.mode !== k ? ' disabled' : '') + '>' + ED_ICONS[k] + '</button>'; };
     var h = '<div class="pic-tools" data-tools><div class="pic-tbtns">' + b('size', 'Resize and move') + b('bg', 'Remove background: pick its colour') + b('bw', 'Black &amp; white') + '</div>';
-    if (edit) h += '<div class="pic-edbar">' +
-      (edit.mode === 'bg' ? '<button type="button" class="attr-btn" data-ed="undo"' + (edit.undo.length ? '' : ' disabled') + '>Undo</button>' : '') +
-      '<button type="button" class="attr-btn" data-ed="cancel">Cancel</button><button type="button" class="print-go" data-ed="apply">Apply</button></div>';
+    if (edit && edit.mode === 'bg') h += '<div class="pic-edbar"><button type="button" class="attr-btn" data-ed="undo"' + (edit.undo.length ? '' : ' disabled') + '>Undo</button></div>';
     return h + '</div>';
   }
   function refreshTools() { var t = ov.querySelector('[data-toolslot]'); if (t) t.innerHTML = toolsHTML(); }
@@ -5673,7 +5671,7 @@ function picDialog(o) {
         g.putImageData(d, 0, 0); saveEdit(cv); return;
       }
       edit = { mode: mode, im: im, W: W, H: H, undo: [] };
-      edErr(mode === 'size' ? 'Drag the picture to move it; drag a corner to make it bigger or smaller. What’s outside the frame is cut off.' : 'Click the background colour to remove it — click again for more. Undo steps back.');
+      edErr(mode === 'size' ? 'Drag the picture to move it; drag a corner to make it bigger or smaller. Click the icon again when you’re done (Esc cancels).' : 'Click the background colour to remove it — click again for more. Click the icon again when you’re done (Esc cancels).');
       box.classList.add('editing'); box.querySelector('.pic-in').hidden = true;
       var st = document.createElement('div'); st.className = 'pe-stage' + (mode === 'bg' ? ' pick' : ''); box.appendChild(st);
       var sw = st.clientWidth, sh = st.clientHeight, k = Math.min(sw / W, sh / H, 1e9);
@@ -5726,6 +5724,11 @@ function picDialog(o) {
       function up() { st.removeEventListener('pointermove', mv); st.removeEventListener('pointerup', up); st.removeEventListener('pointercancel', up); }
       st.addEventListener('pointermove', mv); st.addEventListener('pointerup', up); st.addEventListener('pointercancel', up);
     });
+  }
+  function editChanged() {
+    if (!edit) return false;
+    if (edit.mode === 'bg') return edit.undo.length > 0;
+    var i = edit.i, f = edit.f; return Math.abs(i.x - f.x) + Math.abs(i.y - f.y) + Math.abs(i.w - f.w) > .5;
   }
   function applyEdit() {
     if (!edit) return;
@@ -5854,6 +5857,7 @@ function picDialog(o) {
   function key(e) {
     if (e.key === 'Escape') {
       e.stopPropagation();
+      if (edit) { e.preventDefault(); endEdit(); edErr(''); return; }   // a picture edit going on: Esc cancels it
       var f = tab === 'icons' && ov.querySelector('[data-find]');
       if (f && find) { e.preventDefault(); f.value = ''; f.oninput(); f.focus(); return; }   // first Esc clears the search, the next one closes
       close();
@@ -5870,7 +5874,7 @@ function picDialog(o) {
       if (k === 'apply') applyEdit();
       else if (k === 'cancel') { endEdit(); edErr(''); }
       else if (k === 'undo') { if (edit && edit.undo.length) { edit.cv.getContext('2d').putImageData(edit.undo.pop(), 0, 0); refreshTools(); } }
-      else if (edit && edit.mode === k) { endEdit(); edErr(''); }   // its icon again: stop
+      else if (edit && edit.mode === k) { if (editChanged()) applyEdit(); else { endEdit(); edErr(''); } }   // its icon again: done (saved, if anything changed)
       else if (!edit) startEdit(k);
       return;
     }

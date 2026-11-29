@@ -5627,7 +5627,6 @@ function picDialog(o) {
     if (!onServer() && !edit) return '';
     var b = function(k, t) { return '<button type="button" data-ed="' + k + '" title="' + t + '" class="' + (edit && edit.mode === k ? 'on' : '') + '"' + (edit && edit.mode !== k ? ' disabled' : '') + '>' + ED_ICONS[k] + '</button>'; };
     var h = '<div class="pic-tools" data-tools><div class="pic-tbtns">' + b('size', 'Resize and move') + b('bg', 'Remove background: pick its colour') + b('bw', 'Black &amp; white') + '</div>';
-    if (edit && edit.mode === 'bg') h += '<div class="pic-edbar"><button type="button" class="attr-btn" data-ed="undo"' + (edit.undo.length ? '' : ' disabled') + '>Undo</button></div>';
     return h + '</div>';
   }
   function refreshTools() { var t = ov.querySelector('[data-toolslot]'); if (t) t.innerHTML = toolsHTML(); }
@@ -5671,7 +5670,7 @@ function picDialog(o) {
         g.putImageData(d, 0, 0); saveEdit(cv); return;
       }
       edit = { mode: mode, im: im, W: W, H: H, undo: [] };
-      edErr(mode === 'size' ? 'Drag the picture to move it; drag a corner to make it bigger or smaller. Click the icon again when you’re done (Esc cancels).' : 'Click the background colour to remove it — click again for more. Click the icon again when you’re done (Esc cancels).');
+      edErr(mode === 'size' ? 'Drag the picture to move it; drag a corner to make it bigger or smaller. Click the icon again when you’re done (Esc cancels).' : 'Click the background colour to remove it — click again for more (' + (IS_MAC ? '⌘Z' : 'Ctrl+Z') + ' undoes one). Click the icon again when you’re done (Esc cancels).');
       box.classList.add('editing'); box.querySelector('.pic-in').hidden = true;
       var st = document.createElement('div'); st.className = 'pe-stage' + (mode === 'bg' ? ' pick' : ''); box.appendChild(st);
       var sw = st.clientWidth, sh = st.clientHeight, k = Math.min(sw / W, sh / H, 1e9);
@@ -5855,6 +5854,11 @@ function picDialog(o) {
   }
   function useIcon() { if (!pick) return; rememberColor(color); done('icon:' + pick + ':' + color); }
   function key(e) {
+    if (edit && edit.mode === 'bg' && (e.metaKey || e.ctrlKey) && (e.key || '').toLowerCase() === 'z') {   // undo the last background click
+      e.preventDefault(); e.stopPropagation();
+      if (edit.undo.length) edit.cv.getContext('2d').putImageData(edit.undo.pop(), 0, 0);
+      return;
+    }
     if (e.key === 'Escape') {
       e.stopPropagation();
       if (edit) { e.preventDefault(); endEdit(); edErr(''); return; }   // a picture edit going on: Esc cancels it

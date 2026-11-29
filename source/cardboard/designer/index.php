@@ -737,6 +737,7 @@ img.el-img { -webkit-user-drag:none; user-select:none; }
 .pe-h.nw, .pe-h.se { cursor:nwse-resize; } .pe-h.ne, .pe-h.sw { cursor:nesw-resize; }
 .pe-stage.pick .pe-cv { cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 28 28' fill='none'%3E%3Ccircle cx='14' cy='14' r='9' stroke='white' stroke-width='4'/%3E%3Ccircle cx='14' cy='14' r='9' stroke='%23e8572f' stroke-width='2'/%3E%3Cpath d='M14 1v7M14 20v7M1 14h7M20 14h7' stroke='white' stroke-width='4'/%3E%3Cpath d='M14 1v7M14 20v7M1 14h7M20 14h7' stroke='%23e8572f' stroke-width='2'/%3E%3Ccircle cx='14' cy='14' r='1.6' fill='%23e8572f'/%3E%3C/svg%3E") 14 14, crosshair; }
 .tag-dlg > .icon-grid, .tag-dlg > .pic-box { flex:1 1 0; min-height:140px; margin-bottom:.3rem; position:relative; overflow:hidden; justify-content:center; padding:.6rem; box-sizing:border-box; }
+.pic-in[hidden] { display:none; }   /* while editing: only the editor shows */
 .pic-in { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:.25rem; width:100%; height:100%; }
 .pic-in img { max-width:100%; max-height:100%; object-fit:contain; min-height:0; }
 .pic-warn { color:#b45309; margin-top:.3rem; }

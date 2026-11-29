@@ -401,7 +401,7 @@ table.keys tr.h td { background:#f6f5fd; font-family:'DINBlack',sans-serif; font
       <ul>
         <li><b>Column</b> — which field it shows.</li>
         <li><b>Show as</b> — <b>Text</b>, or <b>Image</b> (for a field of picture links). To show something else for some values, add a <a href="cardboard/help#rules">rule</a>.</li>
-        <li><b>Value for row N</b> — this card's value, exactly as typed in the sheet (tags still in brackets). Edit it here, or double-click the field on the card to edit it in place: <kbd>Enter</kbd> keeps it, <kbd>Shift</kbd>+<kbd>Enter</kbd> adds a line, <kbd>Esc</kbd> cancels. While you edit, the formatting bar appears — bold, italic, underline, strikethrough, colours and <b>[ Tag ]</b> — and the formatting is saved into the cell. It goes to the sheet with your next save.</li>
+        <li><b>Value for card N</b> — this card's value, exactly as typed in the sheet (tags still in brackets). Edit it here, or double-click the field on the card to edit it in place: <kbd>Enter</kbd> keeps it, <kbd>Shift</kbd>+<kbd>Enter</kbd> adds a line, <kbd>Esc</kbd> cancels. While you edit, the formatting bar appears — bold, italic, underline, strikethrough, colours and <b>[ Tag ]</b> — and the formatting is saved into the cell. It goes to the sheet with your next save.</li>
       </ul>
       <h3>The Card list</h3>
       <ul>

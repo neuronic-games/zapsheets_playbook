@@ -2948,8 +2948,38 @@ function rulesAttrs(kind, id, o) {
   h += '<button type="button" class="attr-btn rule-add" onclick="addRule(\'' + kind + '\',\'' + id + '\')">+ Add a rule</button>';
   return h;
 }
+// A rule in words, e.g. "When Type is Fire or Ice → text color ●, bold" — how rules show until one is clicked to edit
+var _ruleEdit = '';   // the rule being edited: kind|id|ri
+function ruleWords(r, o, kind) {
+  var op = r.op || 'is', opn = (RULE_OPS.filter(function(x) { return x[0] === op; })[0] || ['', 'is'])[1];
+  var list = function(v, w) { var l = String(v || '').split(',').map(function(x) { return x.trim(); }).filter(Boolean); return l.length ? l.map(function(x) { return '<b>' + esc(x) + '</b>'; }).join(' ' + w + ' ') : '<i>…</i>'; };
+  var when = '<b>' + esc(r.field || '…') + '</b> ' + opn + (op === 'empty' || op === 'filled' ? '' : ' ' +
+    (op === 'between' ? '<b>' + esc(r.value || '…') + '</b> and <b>' + esc(r.value2 || '…') + '</b>' : op === 'not' ? list(r.value, 'or') : op === 'is' ? list(r.value, 'or') : '<b>' + esc(r.value || '…') + '</b>'));
+  var sets = Object.keys(r.set || {}).map(function(k) {
+    var v = r.set[k], p = ruleProp(k), lab = p[1].replace(/ \(.*\)$/, '').toLowerCase();
+    switch (p[2]) {
+      case 'hide': return 'hide it';
+      case 'text': return 'show “' + esc(String(v).length > 24 ? String(v).slice(0, 23) + '…' : v) + '”';
+      case 'pic': { var u = v ? imageUrl(picRef(v)) : ''; return 'show ' + (u ? '<img class="rw-pic" src="' + esc(u) + '" alt="" referrerpolicy="no-referrer">' : '<i>no picture</i>'); }
+      case 'field': return 'show <b>' + esc(v) + '</b>';
+      case 'color': return lab + ' <span class="rw-sw" style="--c:' + esc(v || 'transparent') + '"></span>';
+      case 'pct': return lab + ' ' + Math.round((+v || 0) * 100) + '%';
+      case 'bool': return lab + (v ? '' : ' off');
+      case 'font': return 'font ' + esc((FONTS.filter(function(f) { return f[0] === v; })[0] || ['', v])[1]);
+      case 'align': return 'align ' + ({ left: 'left', center: 'centre', right: 'right' }[v] || v);
+      case 'fit': return ({ cover: 'fill the box', contain: 'fit the box', stretch: 'stretch' }[v] || v);
+      case 'num': return lab + ' ' + r1(+v || 0) + (/\(pt\)/.test(p[1]) ? ' pt' : /°/.test(p[1]) ? '°' : '');
+    }
+    return lab + ' ' + esc(v);
+  });
+  return 'When ' + when + ' <span class="rw-arrow">→</span> ' + (sets.length ? sets.join(', ') : '<i>no changes yet</i>');
+}
+function editRule(key) { _ruleEdit = _ruleEdit === key ? '' : key; renderAttrs(); }
 function ruleHTML(kind, id, o, r, ri, row) {
-  var a = '\'' + kind + '\',\'' + id + '\',' + ri, on = !!row && ruleMatch(r, row), op = r.op || 'is';
+  var a = '\'' + kind + '\',\'' + id + '\',' + ri, on = !!row && ruleMatch(r, row), op = r.op || 'is', key = kind + '|' + id + '|' + ri;
+  if (_ruleEdit !== key) return '<div class="rule-box rule-sum' + (on ? ' on' : '') + '" onclick="editRule(\'' + key + '\')" title="Click to edit · ' + (on ? 'this card matches' : 'this card doesn’t match') + '">' +
+    '<div class="rule-words">' + (on ? '<span class="rule-tick" aria-label="matches this card">✓</span>' : '') + ruleWords(r, o, kind) + '</div>' +
+    '<button type="button" class="rule-x" onclick="event.stopPropagation();delRule(' + a + ')" title="Remove this rule" aria-label="Remove this rule">×</button></div>';
   var vals = [], seen = {};
   ROWS.forEach(function(x) { var v = cleanVal(x[r.field]).trim(); if (v && !seen[v.toLowerCase()] && vals.length < 120) { seen[v.toLowerCase()] = 1; vals.push(v); } });
   var dl = 'rv_' + kind + id + ri;
@@ -2974,7 +3004,8 @@ function ruleHTML(kind, id, o, r, ri, row) {
       '<div class="rs-val">' + ruleValHTML(kind, id, ri, k, r.set[k]) + '</div>' +
       '<button type="button" class="rule-x" onclick="delRuleSet(' + a + ',\'' + k + '\')" title="Remove this change" aria-label="Remove this change">×</button></div>';
   });
-  h += '<button type="button" class="rule-addset" onclick="addRuleSet(' + a + ')">+ Change something</button></div>';
+  h += '<div class="rule-foot"><button type="button" class="rule-addset" onclick="addRuleSet(' + a + ')">+ Change something</button>' +
+    '<button type="button" class="rule-done" onclick="editRule(\'' + key + '\')">Done</button></div></div>';
   return h;
 }
 function ruleValHTML(kind, id, ri, k, v) {
@@ -3013,9 +3044,10 @@ function addRule(kind, id) {
   var f = fieldGuess(), cur = ROWS[rowIdx] ? cleanVal(ROWS[rowIdx][f]).trim() : '', c = ruleCat(o, kind);
   var k = c === 'g' ? 'hide' : c === 's' ? 'fill' : c === 'i' ? 'src' : 'color', set = {}; set[k] = ruleDefault(k, k === 'src' ? null : o);
   (o.rules = o.rules || []).push({ id: uid(), field: f, op: 'is', value: cur, set: set });
+  _ruleEdit = kind + '|' + id + '|' + (o.rules.length - 1);
   changed();
 }
-function delRule(kind, id, ri) { var o = ruleOwner(kind, id); if (!o || !o.rules) return; snapshot(); o.rules.splice(ri, 1); if (!o.rules.length) delete o.rules; changed(); }
+function delRule(kind, id, ri) { var o = ruleOwner(kind, id); if (!o || !o.rules) return; snapshot(); o.rules.splice(ri, 1); _ruleEdit = ''; if (!o.rules.length) delete o.rules; changed(); }
 function setRuleWhen(kind, id, ri, key, val) {
   var r = ruleAt(kind, id, ri); if (!r || r[key] === val) return;
   snapshot(); r[key] = val;

@@ -578,6 +578,19 @@ img.el-img { -webkit-user-drag:none; user-select:none; }
 .rule-addset { border:none; background:none; color:#4b3fa8; font-size:.74rem; padding:.15rem 0; cursor:pointer; }
 .rule-addset:hover { text-decoration:underline; }
 .rule-add { width:100%; }
+.rule-sum { display:flex; align-items:flex-start; gap:.3rem; padding:.5rem .45rem .5rem .65rem; cursor:pointer; }
+.rule-sum:hover { border-color:#a99cff; }
+.rule-words { flex:1; min-width:0; font-size:.78rem; line-height:1.45; color:#3a3654; }
+.rule-words b { font-family:'DINBlack',sans-serif; font-weight:400; color:#2e2763; }
+.rule-words i { color:#a0a4bb; }
+.rule-tick { color:#4b3fa8; font-weight:700; margin-right:.3rem; }
+.rw-arrow { color:#a0a4bb; margin:0 .1rem; }
+.rw-sw { display:inline-block; width:.85em; height:.85em; border-radius:3px; background:var(--c); box-shadow:inset 0 0 0 1px rgba(0,0,0,.18); vertical-align:-.1em; }
+.rw-pic { width:1.2em; height:1.2em; object-fit:contain; vertical-align:-.3em; }
+.rule-sum .rule-x { margin-left:0; margin-top:-.1rem; }
+.rule-foot { display:flex; align-items:center; justify-content:space-between; }
+.rule-done { border:1.5px solid #d6d9e6; background:#fff; border-radius:7px; padding:.2rem .7rem; font-family:'DINBlack',sans-serif; font-size:.66rem; letter-spacing:.07em; text-transform:uppercase; color:#4b3fa8; cursor:pointer; }
+.rule-done:hover { border-color:#a99cff; }
 .when-vals { display:flex; flex-wrap:wrap; gap:.3rem; }
 .when-v { border:1.5px solid #d6d9e6; border-radius:999px; background:#fff; color:#4a4e69; font:inherit; font-size:.78rem; padding:.2rem .65rem; cursor:pointer; }
 .when-v:hover { border-color:#a99cff; }

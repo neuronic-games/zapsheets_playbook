@@ -4217,12 +4217,15 @@ function publishApi(action, extra, file) {
   return cbPost(APP_BASE + 'push/cardboardPublish.php', fd)
     .then(function(r) { if (!r || r.error) throw new Error(r && r.error ? r.error : 'No response'); return r; });
 }
+// The deck's links: what this browser kept shows at once, then the server's list (links made since — by the owner,
+// on another device — show up too; anyone who can open the sheet, a read-only viewer included, can copy them)
 function loadPublished(tab) {
   return cacheGet(ck('pub:' + tab)).then(function(c) {
-    if (c) { PUBLISHED[tab] = c; if (curTab === tab && _activeTab === 'export') renderLinks(); return; }
+    if (c) { PUBLISHED[tab] = c; if (curTab === tab && _activeTab === 'export') renderLinks(); }
     return publishApi('list', { tab: tab }).then(function(r) {
+      var was = JSON.stringify(PUBLISHED[tab] || {});
       PUBLISHED[tab] = r.published || {}; savePub(tab);
-      if (curTab === tab && _activeTab === 'export') renderLinks();
+      if (was !== JSON.stringify(PUBLISHED[tab]) && curTab === tab && _activeTab === 'export') renderLinks();
     });
   }).catch(function() {});
 }
@@ -4305,7 +4308,8 @@ function renderLinks() {
     return '<div class="lk-row"><span class="lk-name">' + label + '</span><input class="inp" readonly value="' + esc(f.url) + '" onclick="this.select()"><button type="button" class="attr-btn" onclick="copyLink(this)">Copy</button><span class="lk-meta' + (extra ? '' : ' empty') + '">' + (extra || '') + '</span></div>';
   }
   var h = '<div class="lk-head"><b>Links</b> · ' + m.count + ' cards · updated ' + esc(when.toLocaleString()) +
-          ' <button type="button" class="lk-act" onclick="updateLinksNow(\'' + target + '\')">Update now</button><button type="button" class="lk-act danger" onclick="stopSharing(\'' + target + '\')">Stop sharing</button></div>';
+          (hasAccess() ? ' <button type="button" class="lk-act" onclick="updateLinksNow(\'' + target + '\')">Update now</button><button type="button" class="lk-act danger" onclick="stopSharing(\'' + target + '\')">Stop sharing</button>'
+                       : ' <span class="muted">· made by the sheet’s owner — copy them below</span>') + '</div>';
   // Unique backs: on when the back layout has something that changes per card (a Data field, {Column} text, a generated value)
   var pubUniq = !!g.uniqueBacks || m.files.some(function(f) { return f.kind === 'backs' || f.kind === 'card-back'; }), nowUniq = backVaries();
   h += '<div class="lk-backs ' + (pubUniq ? 'on' : 'off') + '"><b>Unique backs: ' + (pubUniq ? 'On' : 'Off') + '</b> — ' +
@@ -6350,6 +6354,7 @@ function signInBack() { var em = $('siEmail').value; signInStep(_siMode || 'sign
 // ── Tabs, menu, donation ──────────────────────────────────────────────────────
 function switchTab(t) {
   _activeTab = t;
+  if (t === 'export' && curTab) loadPublished(curTab);   // the links as they are now (the owner may have made some since)
   if (_gridEdit) endGridEdit(true);
   if (t !== 'data' && _rowsStale) refreshRows();
   ['data', 'tags', 'design', 'print', 'export'].forEach(function(k) {

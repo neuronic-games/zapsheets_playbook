@@ -28,6 +28,7 @@
     "version": "Nov 2026",
     "apps": ["cardboard"],
     "features": [
+      "Rules instead of Mappings — any element or group can change on the cards whose column matches (is, is not, contains, is empty, more than, less than, between): show other text, a picture, icon or column, change its color, font, size, look or place, or hide it. Every matching rule applies, and rules read as a sentence until you click to edit; designs that used Mappings or a group's Show when were turned into rules automatically",
       "Templates — start a new design from ready-made layouts (Classic, Hero, Event, Resource, Location, Tarot, and the square Tile, round Token and Hex), each with sample cards and art; link a new or existing sheet and the deck is set up for you",
       "Round and hex cards — new Circle (3.5 in) and Hex (3.75 × 3.25 in) sizes, and a Shape setting that makes any card a rectangle, circle or hexagon; they print with their own cut outline",
       "Over 4,000 icons — search the game-icons.net library by keyword, pick any colour and use an icon in a tag or a picture; the print pages credit the artists for you",

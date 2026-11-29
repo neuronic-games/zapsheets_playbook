@@ -4,10 +4,16 @@ $_base = preg_replace('#/billboard/help/?$#', '/', $_raw);
 if (!$_base || $_base === $_raw) { $_base = '/'; }
 if (substr($_base, -1) !== '/') { $_base .= '/'; }
 $IMG = 'images/help/billboard/';
+// A picture's own size as width / height, so the page keeps its place for it before it loads (otherwise a link to
+// a section further down lands short and drifts as the pictures above it load)
+function imgWH(string $rel): string {
+    $s = @getimagesize(dirname(__DIR__, 3) . '/' . $rel);
+    return $s ? ' width="' . $s[0] . '" height="' . $s[1] . '"' : '';
+}
 // A screenshot from the app: click to see it bigger
 function shot(string $file, string $caption, string $cls = ''): string {
     global $IMG;
-    return '<figure class="shot ' . $cls . '"><img loading="lazy" src="' . $IMG . $file . '.jpg" alt="' . htmlspecialchars(strip_tags($caption), ENT_QUOTES) . '">' .
+    return '<figure class="shot ' . $cls . '"><img loading="lazy" src="' . $IMG . $file . '.jpg"' . imgWH($IMG . $file . '.jpg') . ' alt="' . htmlspecialchars(strip_tags($caption), ENT_QUOTES) . '">' .
            '<figcaption>' . $caption . '</figcaption></figure>';
 }
 // Animated steps: the frames play in turn; each step's text lights up with its frame
@@ -15,7 +21,7 @@ function steps(array $frames, string $title): string {
     global $IMG;
     $h = '<div class="steps" data-steps><div class="steps-head"><span class="steps-tag">Watch</span><b>' . $title . '</b>' .
          '<button type="button" class="steps-play" aria-label="Pause">❚❚</button></div><div class="steps-stage">';
-    foreach ($frames as $i => $f) $h .= '<img loading="lazy" src="' . $IMG . $f[0] . '.jpg" alt="Step ' . ($i + 1) . '"' . ($i ? '' : ' class="on"') . '>';
+    foreach ($frames as $i => $f) $h .= '<img loading="lazy" src="' . $IMG . $f[0] . '.jpg"' . imgWH($IMG . $f[0] . '.jpg') . ' alt="Step ' . ($i + 1) . '"' . ($i ? '' : ' class="on"') . '>';
     $h .= '<div class="steps-bar"><i></i></div></div><ol class="steps-list">';
     foreach ($frames as $i => $f) $h .= '<li' . ($i ? '' : ' class="on"') . '><button type="button">' . $f[1] . '</button></li>';
     return $h . '</ol></div>';
@@ -532,6 +538,10 @@ table.keys tr.h td { background:#f8fcf9; font-family:'DINBlack',sans-serif; font
     setPlaying(playing);
   });
 })();
+</script>
+<script>
+// A link to a section (#…): land on it again once the pictures above it have their size
+window.addEventListener('load', function() { var t = location.hash && document.getElementById(decodeURIComponent(location.hash.slice(1))); if (t) t.scrollIntoView(); });
 </script>
 </body>
 </html>

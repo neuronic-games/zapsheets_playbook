@@ -47,7 +47,7 @@ function cbAdmin(array $req): array {
     $cmd = escapeshellarg($python) . ' ' . escapeshellarg(__DIR__ . '/gaccounts.py') . ' '
          . escapeshellarg(base64_encode(json_encode($req, JSON_UNESCAPED_UNICODE))) . ' 2>&1';
     $raw = trim((string) shell_exec($cmd));
-    foreach (array_reverse(preg_split('/\R/', $raw)) as $line) {
+    foreach (array_reverse(preg_split('/\r\n|\n|\r/', $raw)) as $line) {
         $line = trim($line);
         if ($line !== '' && $line[0] === '{' && is_array($r = json_decode($line, true))) return $r;
     }

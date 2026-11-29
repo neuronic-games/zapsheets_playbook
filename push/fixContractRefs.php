@@ -15,7 +15,7 @@ if (!preg_match('/^[A-Za-z0-9_-]{20,80}$/', $sheetId)) { echo json_encode(['erro
 $python = $_ENV['PYTHON'] ?? 'python3';
 $out = trim((string) shell_exec(escapeshellarg($python) . ' ' . escapeshellarg(__DIR__ . '/gfixcontractrefs.py') . ' ' . escapeshellarg($sheetId) . ' 2>&1'));
 $r = null;
-foreach (array_reverse(preg_split('/\R/', $out)) as $line) { if ($line !== '' && $line[0] === '{' && is_array($j = json_decode($line, true))) { $r = $j; break; } }
+foreach (array_reverse(preg_split('/\r\n|\n|\r/', $out)) as $line) { if ($line !== '' && $line[0] === '{' && is_array($j = json_decode($line, true))) { $r = $j; break; } }
 if (!$r || empty($r['ok'])) { echo json_encode(['error' => $r['error'] ?? ('Couldn’t update the Ref Numbers' . ($out !== '' ? ': ' . mb_substr($out, -200) : ''))]); exit; }
 
 if (!empty($r['changed'])) {

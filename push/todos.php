@@ -22,7 +22,7 @@ $cmd    = escapeshellarg($python) . ' ' . escapeshellarg(__DIR__ . '/gtodos.py')
         . escapeshellarg($sheetId . '|' . base64_encode(json_encode($data, JSON_UNESCAPED_UNICODE))) . ' 2>&1';
 $raw    = trim((string) shell_exec($cmd));
 $result = null;
-foreach (array_reverse(preg_split('/\R/', $raw)) as $line) {   // the answer is the last JSON line
+foreach (array_reverse(preg_split('/\r\n|\n|\r/', $raw)) as $line) {   // the answer is the last JSON line
     $line = trim($line);
     if ($line !== '' && $line[0] === '{' && is_array($try = json_decode($line, true))) { $result = $try; break; }
 }

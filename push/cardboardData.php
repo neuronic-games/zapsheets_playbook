@@ -36,7 +36,7 @@ function cbRun(string $python, string $sheetId, array $data): array {
             $raw = trim((string) stream_get_contents($pipes[1])); fclose($pipes[1]); proc_close($p);
         }
     }
-    foreach (array_reverse(preg_split('/\R/', $raw)) as $line) {   // the answer is the last JSON line
+    foreach (array_reverse(preg_split('/\r\n|\n|\r/', $raw)) as $line) {   // the answer is the last JSON line
         $line = trim($line);
         if ($line !== '' && $line[0] === '{' && is_array($r = json_decode($line, true))) return $r;
     }

@@ -3468,13 +3468,15 @@ function textAttrs(e) {
   var h = '<span class="lbl">Font</span><select class="sel" onchange="setProp(\'font\',this.value)">' +
           FONTS.map(function(f) { return '<option value="' + f[0] + '"' + (f[0] === (e.font || 'DINRegular') ? ' selected' : '') + '>' + f[1] + '</option>'; }).join('') + '</select>';
   h += '<div class="row2" style="margin-top:.45rem">' + numInp('a_size', 'Size (pt)', e.size || 12, 'setProp', 'size', .5) + numInp('a_lh', 'Line height', e.lh || 1.15, 'setProp', 'lh', .05) + '</div>';
-  h += '<div style="margin-top:.45rem">' + colorRow('Color', 'color', e.color, false, 'setProp') + '</div>';
-  h += '<div class="row2" style="margin-top:.45rem"><div><span class="mini">Style</span><div class="seg">' +
+  // Color and style on one row; align and vertical align on the next (symbols)
+  var vg = function(y) { return '<svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M2.5 ' + (y === 't' ? 2 : y === 'b' ? 14 : 8) + 'h11" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><rect x="5.5" y="' + (y === 't' ? 4 : y === 'b' ? 6 : 4.5) + '" width="5" height="' + (y === 'm' ? 7 : 6) + '" rx="1" fill="currentColor" opacity=".55"/></svg>'; };
+  h += '<div class="row2" style="margin-top:.45rem"><div>' + colorRow('Color', 'color', e.color, false, 'setProp') + '</div>' +
+       '<div><span class="mini">Style</span><div class="seg">' +
        '<button type="button" class="' + (e.bold ? 'on' : '') + '" onclick="setProp(\'bold\',' + !e.bold + ');renderAttrs()" title="Bold"><b>B</b></button>' +
        '<button type="button" class="' + (e.italic ? 'on' : '') + '" onclick="setProp(\'italic\',' + !e.italic + ');renderAttrs()" title="Italic"><i>I</i></button>' +
-       '<button type="button" class="' + (e.upper ? 'on' : '') + '" onclick="setProp(\'upper\',' + !e.upper + ');renderAttrs()" title="Uppercase">AA</button></div></div>' +
-       '<div><span class="mini">Align</span>' + seg('align', [['left', '⇤', 'Left'], ['center', '↔', 'Centre'], ['right', '⇥', 'Right']], e.align || 'left') + '</div></div>';
-  h += '<div style="margin-top:.45rem"><span class="mini">Vertical</span>' + seg('valign', [['top', 'Top', 'Top'], ['middle', 'Middle', 'Middle'], ['bottom', 'Bottom', 'Bottom']], e.valign || 'top') + '</div>';
+       '<button type="button" class="' + (e.upper ? 'on' : '') + '" onclick="setProp(\'upper\',' + !e.upper + ');renderAttrs()" title="Uppercase">AA</button></div></div></div>';
+  h += '<div class="row2" style="margin-top:.45rem"><div><span class="mini">Align</span>' + seg('align', [['left', '⇤', 'Left'], ['center', '↔', 'Centre'], ['right', '⇥', 'Right']], e.align || 'left') + '</div>' +
+       '<div><span class="mini">Vertical</span>' + seg('valign', [['top', vg('t'), 'Top'], ['middle', vg('m'), 'Middle'], ['bottom', vg('b'), 'Bottom']], e.valign || 'top') + '</div></div>';
   return h;
 }
 function boxAttrs(e, title) {

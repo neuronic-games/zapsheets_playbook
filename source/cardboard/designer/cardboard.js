@@ -5638,16 +5638,16 @@ function picDialog(o) {
       im.src = proxied(src);
     });
   }
-  function edErr(t) { var e = ov.querySelector('[data-err]'); if (e) e.textContent = t || ''; }
+  function edErr(t, calm) { var e = ov.querySelector('[data-err]'); if (e) { e.textContent = t || ''; e.classList.toggle('calm', !!calm); } }   // calm: a hint or a done, not a problem
   // Save a finished canvas as a new upload, and show it
   function saveEdit(cv) {
-    var box = ov.querySelector('.pic-box'); box.classList.add('busy'); edErr('Saving the new picture…');
+    var box = ov.querySelector('.pic-box'); box.classList.add('busy'); edErr('Saving the new picture…', true);
     return new Promise(function(ok) { cv.toBlob(ok, 'image/png'); }).then(function(b) {
       if (!b) throw new Error('Couldn’t make the picture');
       return uploadPicture(new File([b], 'edited.png', { type: 'image/png' }));
     }).then(function(url) {
       own = url; link = ''; var u = ov.querySelector('[data-url]'); if (u) u.value = ''; endEdit();
-      edErr('✓ Saved as a new picture — click Use to put it on your card (the original is kept)'); refreshPv();
+      edErr('✓ Saved as a new picture — click Use to put it on your card (the original is kept)', true); refreshPv();
     }).catch(function(e) { box.classList.remove('busy'); edErr(e.message); });
   }
   function endEdit() {
@@ -5659,7 +5659,7 @@ function picDialog(o) {
   function startEdit(mode) {
     var src = imageUrl(curRaw()); if (!src) return;
     if (!hasAccess()) { requirePro('upload', function() {}); return; }
-    var box = ov.querySelector('.pic-box'); edErr('Loading the picture…');
+    var box = ov.querySelector('.pic-box'); edErr('Loading the picture…', true);
     loadPic(src).then(function(im) {
       edErr('');
       var W = im.naturalWidth, H = im.naturalHeight;
@@ -5670,7 +5670,7 @@ function picDialog(o) {
         g.putImageData(d, 0, 0); saveEdit(cv); return;
       }
       edit = { mode: mode, im: im, W: W, H: H, undo: [] };
-      edErr(mode === 'size' ? 'Drag the picture to move it; drag a corner to make it bigger or smaller. Click the icon again when you’re done (Esc cancels).' : 'Click the background colour to remove it — click again for more (' + (IS_MAC ? '⌘Z' : 'Ctrl+Z') + ' undoes one). Click the icon again when you’re done (Esc cancels).');
+      edErr(mode === 'size' ? 'Drag the picture to move it; drag a corner to make it bigger or smaller. Click the icon again when you’re done (Esc cancels).' : 'Click the background colour to remove it — click again for more (' + (IS_MAC ? '⌘Z' : 'Ctrl+Z') + ' undoes one). Click the icon again when you’re done (Esc cancels).', true);
       box.classList.add('editing'); box.querySelector('.pic-in').hidden = true;
       var st = document.createElement('div'); st.className = 'pe-stage' + (mode === 'bg' ? ' pick' : ''); box.appendChild(st);
       var sw = st.clientWidth, sh = st.clientHeight, k = Math.min(sw / W, sh / H, 1e9);

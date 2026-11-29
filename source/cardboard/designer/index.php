@@ -45,8 +45,9 @@ $_cb_name  = $_cb_title !== '' ? $_cb_title : 'CardBoard';
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Cinzel:wght@500;700&family=Lilita+One&family=Merriweather:ital,wght@0,400;0,700;1,400&family=Roboto+Condensed:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet" crossorigin="anonymous">
 <style>
-@font-face { font-family:'DINBlack';   src:url('fonts/DINBlack.woff2') format('woff2'),url('fonts/DINBlack.ttf'); }
-@font-face { font-family:'DINRegular'; src:url('fonts/DINMedium.woff2') format('woff2'),url('fonts/DINMedium.ttf'); }
+/* DIN draws < and > as arrows: those two come from the next font in the list (Arial) instead, so cards show them as typed */
+@font-face { font-family:'DINBlack';   src:url('fonts/DINBlack.woff2') format('woff2'),url('fonts/DINBlack.ttf'); unicode-range:U+0000-003B, U+003D, U+003F-10FFFF; }
+@font-face { font-family:'DINRegular'; src:url('fonts/DINMedium.woff2') format('woff2'),url('fonts/DINMedium.ttf'); unicode-range:U+0000-003B, U+003D, U+003F-10FFFF; }
 *, *::before, *::after { box-sizing:border-box; }
 html, body { height:100%; }
 /* footer */

@@ -84,6 +84,8 @@ button, input, select, textarea { font-family:inherit; }
 /* ── Account menu (same style as the other apps) ───────── */
 .account-menu-wrap { position:relative; flex-shrink:0; display:flex; align-items:center; gap:.55rem; }
 /* Save (top right): everything kept in this browser goes to the sheet in the background */
+.ro-pill[hidden], .top-save[hidden] { display:none !important; }
+.ro-pill { display:inline-flex; align-items:center; height:2.1rem; padding:0 1rem; border-radius:999px; background:rgba(255,255,255,.1); border:1.5px solid rgba(255,255,255,.28); color:rgba(255,255,255,.85); font-family:'DINBlack',sans-serif; font-size:.68rem; letter-spacing:.1em; text-transform:uppercase; white-space:nowrap; cursor:default; }
 .top-save { display:inline-flex; align-items:center; gap:.4rem; height:2.1rem; padding:0 .95rem; border:none; border-radius:999px; background:#f2c14e; color:#2e2763; font-family:'DINBlack',sans-serif; font-size:.7rem; letter-spacing:.09em; text-transform:uppercase; cursor:pointer; box-shadow:0 2px 8px rgba(0,0,0,.18); transition:background .15s, opacity .15s; }
 .top-save:hover:not(:disabled) { background:#ffd36b; }
 .top-save:disabled { background:rgba(255,255,255,.14); color:rgba(255,255,255,.55); box-shadow:none; cursor:default; }
@@ -1085,6 +1087,7 @@ table.grid.grid-preview { pointer-events:none; opacity:.7; }   /* the cards, sho
     </div>
     <div class="account-menu-wrap">
       <button class="top-save" id="saveBtn" onclick="saveAll()" disabled title="Everything is saved">Save</button>
+      <span class="ro-pill" id="roPill" hidden>Read only</span>
       <button class="top-btn" id="menuBtn" onclick="toggleAccountMenu(event)" title="Menu"><img class="top-pic" id="menuPic" alt="" hidden>
         <svg id="menuIco" width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="7.5" r="4.5"/><path d="M3.5 21c0-4.14 3.81-7.5 8.5-7.5s8.5 3.36 8.5 7.5"/></svg>
       </button>

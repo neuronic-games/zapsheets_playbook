@@ -5873,6 +5873,12 @@ function applyAcct() {
     else if (!isOwner()) { $('lockMsg').innerHTML = '<b>View only.</b> This sheet was set up by another GameBoard account — you can look through its cards and layouts, but not change them.'; $('lockBtn').hidden = true; }
     else { $('lockMsg').innerHTML = '<b>Your free week has ended.</b> Your cards and decks are safe — subscribe for $4.99/month to keep designing.'; $('lockBtn').textContent = 'Subscribe'; $('lockBtn').onclick = function() { openPlansDialog('locked'); }; }
   }
+  // Only looking (a shared view, someone else's sheet, still checking): a READ ONLY pill where Save is, no bar — the bar
+  // stays for the cases with something to do (sign in, make it yours, subscribe)
+  var ro = !ok && bar && $('lockBtn').hidden, pill = $('roPill');
+  if (ro) bar.hidden = true;
+  if (pill) { pill.hidden = !ro; pill.title = ro ? $('lockMsg').textContent : ''; }
+  if ($('saveBtn')) $('saveBtn').hidden = ro;
   updateSubMenu();
   if (_activeTab === 'export' && typeof renderLinks === 'function') renderLinks();
   if (_activeTab === 'tags' && typeof renderTags === 'function') renderTags();

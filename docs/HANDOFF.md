@@ -20,6 +20,9 @@ Last updated: 2026-11-26.
 - **Commit after every change** (see `CLAUDE.md` → Auto-commit). End commit messages with the attribution lines
   the session gives (Co-Authored-By / Claude-Session).
 - **Deploying is the person's job**: `git push production main:test` (test), then `git push production main`.
+  The server's post-receive hook copies `main` to `~/public_html/app` (live: https://mygameboard.app/… and
+  https://zapsheets.com/app/…) and `test` to `~/public_html/app-test` (test: **https://zapsheets.com/app-test/cardboard**
+  etc.). Check which build is up from the version line at the bottom of each app's menu.
   Say "ready to push" — don't push.
 - **Cache-busting**: shared scripts are loaded with `?v=N`. When you change one, bump N everywhere it's loaded:
   - `js/gb-account.js` (now **v=17**): pitchboard/index.php, dashboard/index.php, devboard/index.php, devboard/dashboard/index.php, billboard/index.php (2×), billboard/setup/index.php

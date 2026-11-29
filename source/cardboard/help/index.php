@@ -437,7 +437,7 @@ table.keys tr.h td { background:#f6f5fd; font-family:'DINBlack',sans-serif; font
     <div>
       <h3>Adding a picture</h3>
       <ul>
-        <li>Click the picture box in the right panel (or double-click the picture on the card) to open the picture dialog. Its <b>Image</b> tab uploads a file (click or drop) or takes a <b>link</b>; its <b>Icons</b> tab has the same searchable icons as tags. You can also drop a file or link onto the picture.</li>
+        <li>Click the picture box in the right panel (or double-click the picture on the card) to open the picture dialog. Its <b>Image</b> tab uploads a file (click or drop) or takes a <b>link</b>; its <b>Icons</b> tab has the same searchable icons as tags. Uploaded pictures can be <a href="cardboard/help#picedit">edited</a> there too: resized or reshaped, their background removed, or made black &amp; white. You can also drop a file or link onto the picture.</li>
         <li><b>Dropbox</b> and <b>Google Drive</b> links show straight from the source, so changing the file there changes your cards. In Drive, share the file as “Anyone with the link”.</li>
         <li><b>Fit</b> — <b>Fill</b> covers the box (cropping the edges), <b>Fit</b> shows the whole picture, <b>Stretch</b> fills it exactly. <b>Frame</b> adds a fill, border and rounded corners.</li>
       </ul>
@@ -446,7 +446,7 @@ table.keys tr.h td { background:#f6f5fd; font-family:'DINBlack',sans-serif; font
     </div>
   </div>
   <h3 id="picedit">Editing an uploaded picture</h3>
-  <p>When the picture dialog’s <b>Image</b> tab shows a picture you uploaded, three icons sit at its top left:</p>
+  <p>When the picture dialog’s <b>Image</b> tab shows a picture you uploaded (or edited before), three icons sit under it at the right; while one is on, the note beside them says what to do:</p>
   <ul>
     <li><b>Resize</b> — the picture sits in a frame (the saved picture’s edges). Drag the picture’s <b>corner handles</b> to make it bigger or smaller and drag it to move it; drag the frame’s <b>orange side handles</b> to change its shape (square, wider, taller). What’s outside the frame is cut off, and empty parts inside it are see-through.</li>
     <li><b>Remove background</b> — the pointer becomes a target: click the background colour and it’s cleared (with a soft edge). Click again for other patches; <kbd>⌘Z</kbd> (<kbd>Ctrl</kbd>+<kbd>Z</kbd> on Windows) undoes one.</li>

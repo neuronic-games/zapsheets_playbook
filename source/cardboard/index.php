@@ -6,7 +6,7 @@
  */
 
 $_raw  = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
-$_base = preg_replace('#/cardboard/?$#', '/', $_raw);
+$_base = preg_replace('#/cardboard(?:/templates)?/?$#', '/', $_raw);
 if (!$_base || $_base === $_raw) { $_base = '/'; }
 if (substr($_base, -1) !== '/') { $_base .= '/'; }
 ?>
@@ -456,7 +456,7 @@ body.designs .app { display:flex; flex-direction:column; }
       <div class="d-me"><label class="d-av d-pic" id="sideAv" title="Click or drop a picture to change it" ondragover="event.preventDefault();this.classList.add('drop')" ondragleave="this.classList.remove('drop')" ondrop="picDrop(event)"><span class="ini" id="sideIni"></span><img id="sideImg" alt="" hidden><span class="cam"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 8h3l2-2.5h6L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></span><input type="file" accept="image/*" hidden onchange="picPick(this)"></label><div class="nm" id="meName"></div><div class="em" id="meEmail"></div><span class="pl" id="mePlan"></span></div>
       <nav class="d-nav">
         <a href="cardboard" class="on" id="navDesigns" onclick="return showView('designs')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg>Designs</a>
-        <a href="cardboard#templates" id="navTemplates" onclick="return showView('templates')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3.5" y="5" width="10" height="14" rx="2"/><path d="M16.5 7.5l3 .8-3 11.5-4.5-1.2"/><path d="M6.5 9h4M6.5 12h4"/></svg>Templates</a>
+        <a href="cardboard/templates" id="navTemplates" onclick="return showView('templates')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3.5" y="5" width="10" height="14" rx="2"/><path d="M16.5 7.5l3 .8-3 11.5-4.5-1.2"/><path d="M6.5 9h4M6.5 12h4"/></svg>Templates</a>
         <a href="cardboard/help"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.3a2.6 2.6 0 0 1 5 .9c0 1.7-2.5 2.3-2.5 4"/><circle cx="12" cy="17.3" r=".6" fill="currentColor"/></svg>Help</a>
         <a href="cardboard/features"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/></svg>Features</a>
         <a href="gameboard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3.5 10.5 12 4l8.5 6.5V20h-6v-5.5h-5V20h-6z"/></svg>GameBoard</a>
@@ -861,10 +861,14 @@ body.designs .app { display:flex; flex-direction:column; }
     var t = v === 'templates';
     $('tplView').hidden = !t; $('desView').hidden = t;
     $('navTemplates').classList.toggle('on', t); $('navDesigns').classList.toggle('on', !t);
-    try { history.replaceState(null, '', t ? '#templates' : location.pathname + location.search); } catch (e) {}
+    // /cardboard or /cardboard/templates in the address bar (Back goes between them)
+    var url = document.baseURI.replace(/[#?].*$/, '').replace(/\/?$/, '/') + 'cardboard' + (t ? '/templates' : '') + location.search;
+    try { if (!/\/cardboard\/templates\/?$/.test(location.pathname) !== !t || location.hash) history[_viewPop ? 'replaceState' : 'pushState']({ cbView: v }, '', url); } catch (e) {}
     if (t) tLoad();
     return false;
   };
+  var _viewPop = false;
+  window.addEventListener('popstate', function() { _viewPop = true; showView(/\/cardboard\/templates\/?$/.test(location.pathname) ? 'templates' : 'designs'); _viewPop = false; });
   function tLoad() {
     if (TPLS) { tRender(); return; }
     var fd = new FormData(); fd.append('id', TPL_SHEET); fd.append('action', 'templates');
@@ -897,7 +901,7 @@ body.designs .app { display:flex; flex-direction:column; }
     $('tplNoteName').textContent = t.name;
     $('tplNoteImg').hidden = !t.thumb; if (t.thumb) $('tplNoteImg').src = APP_BASE + t.thumb;
   }
-  if (location.hash === '#templates') setTimeout(function() { showView('templates'); }, 0);
+  if (location.hash === '#templates' || /\/cardboard\/templates\/?$/.test(location.pathname)) setTimeout(function() { _viewPop = true; showView('templates'); _viewPop = false; }, 0);
 
   // + Create (the dialog pattern: dirty-check on ×/Esc/backdrop, Cancel always closes, ⌘Enter connects)
   var _createInitial = null;

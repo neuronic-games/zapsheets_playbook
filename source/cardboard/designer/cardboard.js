@@ -5625,12 +5625,16 @@ function picDialog(o) {
     bg: '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 1.5v4M12 18.5v4M1.5 12h4M18.5 12h4"/></svg>',
     bw: '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg>'
   };
+  // Under the picture, one row: a note on the left (where uploads go; while a tool is on, how to use it; edited) and the
+  // edit icons on the right (pictures kept on this site only)
+  var _pnote = '';
+  function noteText() { return _pnote || (work && !edit ? '✓ Edited — Use saves it as a new picture (the original stays)' : 'Uploads are saved on ' + location.hostname.replace(/^www\./, '') + '.'); }
   function toolsHTML() {
-    if (!onServer() && !edit && !work) return '';
     var b = function(k, t) { return '<button type="button" data-ed="' + k + '" title="' + t + '" class="' + (edit && edit.mode === k ? 'on' : '') + '">' + ED_ICONS[k] + '</button>'; };
-    return '<div class="pic-tools" data-tools>' + (work && !edit ? '<span class="pic-edited">Edited — Use saves it</span>' : '') +
-      '<div class="pic-tbtns">' + b('size', 'Resize and move') + b('bg', 'Remove background: pick its colour') + b('bw', 'Black &amp; white') + '</div></div>';
+    return '<div class="pic-tools" data-tools><span class="pic-note' + (edit || work || _pnote ? ' on' : '') + '" data-pnote>' + esc(noteText()) + '</span>' +
+      (onServer() || edit || work ? '<div class="pic-tbtns">' + b('size', 'Resize and move') + b('bg', 'Remove background: pick its colour') + b('bw', 'Black &amp; white') + '</div>' : '') + '</div>';
   }
+  function edNote(t) { _pnote = t || ''; var n = ov.querySelector('[data-pnote]'); if (n) { n.textContent = noteText(); n.classList.toggle('on', !!(edit || work || _pnote)); } }
   function refreshTools() { var t = ov.querySelector('[data-toolslot]'); if (t) t.innerHTML = toolsHTML(); }
   function refreshPv() { if (edit) return; var b = ov.querySelector('[data-imgpv]'); if (b) b.innerHTML = imgPv(); refreshTools(); }
   function loadPic(src) {
@@ -5660,14 +5664,14 @@ function picDialog(o) {
     edit = null; var box = ov.querySelector('.pic-box'); if (!box) return;
     box.classList.remove('editing', 'busy'); var st = box.querySelector('.pe-stage'); if (st) st.remove();
     var pin = box.querySelector('.pic-in'); if (pin) pin.hidden = false;
-    edErr(''); refreshPv();
+    _pnote = ''; edErr(''); refreshPv();
   }
   function startEdit(mode) {
     if (!hasAccess()) { requirePro('upload', function() {}); return; }
     commitEdit();   // the tool in use keeps its changes
-    var box = ov.querySelector('.pic-box'); edErr('Loading the picture…', true);
+    var box = ov.querySelector('.pic-box'); edNote('Loading the picture…'); edErr('');
     editBase().then(function(src) {
-      edErr('');
+      edNote('');
       var d = dims(src), W = d.W, H = d.H;
       if (mode === 'bw') {   // straight away
         var cv = document.createElement('canvas'); cv.width = W; cv.height = H;
@@ -5676,7 +5680,7 @@ function picDialog(o) {
         g.putImageData(dd, 0, 0); work = cv; refreshPv(); return;
       }
       edit = { mode: mode, src: src, W: W, H: H, undo: [] };
-      edErr(mode === 'size' ? 'Drag the picture to move it; drag a corner to make it bigger or smaller.' : 'Click the background colour to remove it — click again for more (' + (IS_MAC ? '⌘Z' : 'Ctrl+Z') + ' undoes one).', true);
+      _pnote = mode === 'size' ? 'Drag the picture to move it; drag a corner to resize. What’s outside the dashed frame is cut off.' : 'Click the colour to remove — again for more. ' + (IS_MAC ? '⌘Z' : 'Ctrl+Z') + ' undoes one.';
       box.classList.add('editing'); box.querySelector('.pic-in').hidden = true;
       var st = document.createElement('div'); st.className = 'pe-stage' + (mode === 'bg' ? ' pick' : ''); box.appendChild(st);
       var sw = st.clientWidth, sh = st.clientHeight, k = Math.min(sw / W, sh / H);
@@ -5701,7 +5705,7 @@ function picDialog(o) {
         });
       }
       refreshTools();
-    }).catch(function(e) { edErr(e.message); });
+    }).catch(function(e) { edNote(''); edErr(e.message); });
   }
   function placeImg(st) {
     var i = edit.i, img = st.querySelector('.pe-img');
@@ -5740,11 +5744,11 @@ function picDialog(o) {
   function saveWork() {
     commitEdit();
     if (!work) return null;
-    var box = ov.querySelector('.pic-box'); if (box) box.classList.add('busy'); edErr('Saving the edited picture…', true);
+    var box = ov.querySelector('.pic-box'); if (box) box.classList.add('busy'); edNote('Saving the edited picture…');
     return new Promise(function(ok) { work.toBlob(ok, 'image/png'); }).then(function(b) {
       if (!b) throw new Error('Couldn’t make the picture');
       return uploadPicture(new File([b], 'edited.png', { type: 'image/png' }));
-    }).catch(function(e) { if (box) box.classList.remove('busy'); edErr(e.message); throw e; });
+    }).catch(function(e) { if (box) box.classList.remove('busy'); edNote(''); edErr(e.message); throw e; });
   }
   // Remove background: from the clicked point, every connected pixel close in colour to the picked one becomes
   // see-through (a soft edge for the ones nearly as close)
@@ -5802,7 +5806,7 @@ function picDialog(o) {
     } else {
       // one big box: drop or click to upload; it shows the picture (the link being typed, or the one it has now)
       h += '<div class="pic-wrap"><label class="ip-drop tag-drop pic-box" data-drop><span class="pic-in" data-imgpv>' + imgPv() + '</span>' +
-           '<input type="file" accept="image/png,image/jpeg,image/gif,image/webp" style="display:none" data-file></label><div data-toolslot>' + toolsHTML() + '</div></div><p class="dlg-sub">Uploads are saved on ' + esc(location.hostname.replace(/^www\./, '')) + '.</p>' +
+           '<input type="file" accept="image/png,image/jpeg,image/gif,image/webp" style="display:none" data-file></label><div data-toolslot>' + toolsHTML() + '</div></div>' +
            '<span class="mini" style="margin-top:.9rem">Or a picture link</span><input class="inp" data-url value="' + esc(link) + '" placeholder="Dropbox, Google Drive or web link' + (o.tags ? ', or a tag like [fire]' : '') + '">' +
            '<p class="dlg-sub" style="margin-top:.35rem">' + esc(o.linkNote || 'Shown straight from the source, so changing the picture there changes it here too. In Drive, share it as “Anyone with the link”.') + '</p>' +
            '<div class="dlg-err" data-err></div>';

@@ -718,7 +718,9 @@ img.el-img { -webkit-user-drag:none; user-select:none; }
 .pic-box.busy { opacity:.55; pointer-events:none; }
 .pic-edited { margin-right:auto; font-size:.72rem; color:#4b3fa8; font-family:'DINBlack',sans-serif; letter-spacing:.03em; }
 .tag-dlg .dlg-err.calm { color:#6b7090; }
-.pic-tools { display:flex; gap:.4rem; align-items:center; justify-content:flex-end; margin-top:.4rem; }   /* below the picture, at the right: outside its frame */
+.pic-tools { display:flex; gap:.6rem; align-items:center; justify-content:flex-end; margin-top:.4rem; min-height:30px; }
+.pic-note { flex:1; min-width:0; font-size:.74rem; line-height:1.3; color:#8a8fa8; }
+.pic-note.on { color:#4b3fa8; }   /* below the picture, at the right: outside its frame */
 .pic-tbtns { display:flex; gap:.3rem; }
 .pic-tbtns button { width:30px; height:30px; display:inline-flex; align-items:center; justify-content:center; border:1px solid #e3e0f0; border-radius:8px; background:rgba(255,255,255,.94); color:#2e2763; cursor:pointer; box-shadow:0 2px 6px rgba(20,20,60,.12); }
 .pic-tbtns button:hover { border-color:#a99cff; background:#fff; }

@@ -5590,7 +5590,14 @@ function picDialog(o) {
   var find = '', more = 0, pick = cur.name;   // pick: the icon shown big, waiting for Use
   // A sheet cell that Google turned into a link reads "[address](address)" (or =IMAGE("address")): just the address here
   o.value = (function(v) { v = String(v || '').trim(); var m = /^\[[^\]]*\]\(([^)]+)\)$/.exec(v) || /^=IMAGE\(\s*"([^"]+)"/i.exec(v); return m ? m[1] : v; })(o.value);
-  var link = parseIcon(o.value) || /\/images\/[A-Za-z0-9_\-]+\/[0-9a-f]{20}\.\w+$/.test(o.value || '') ? '' : (o.value || '');
+  // The link box shows only links to other sites: a picture kept on this site (an upload, an edit) isn't one — it's
+  // held in own (an edit just made) or stays the element's value, and Use keeps it while the box is empty
+  function ownPic(v) {
+    v = String(v || '').trim(); if (!/\/images\//.test(v)) return false;
+    try { var h = new URL(v, location.href).hostname.replace(/^www\./, ''); return h === location.hostname.replace(/^www\./, '') || /(^|\.)(mygameboard\.app|zapsheets\.com)$/.test(h); } catch (e) { return false; }
+  }
+  var own = '';
+  var link = parseIcon(o.value) || ownPic(o.value) ? '' : (o.value || '');
   if (!ICON_LIBS) iconLibs().then(function() { if (document.body.contains(ov) && tab === 'icons') body(); });
   function iconPv() {
     if (!pick) return '<div class="icon-pv empty"><span class="muted">Click an icon to see it bigger.</span></div>';
@@ -5603,7 +5610,7 @@ function picDialog(o) {
   }
   // the Image tab's big preview: the link being typed, else the picture it has now
   // The picture the Image tab shows now: the link being typed, else the one it has (raw value)
-  function curRaw() { var v = String(link || '').trim(); return v || (parseIcon(o.value) ? '' : String(o.value || '').trim()); }
+  function curRaw() { var v = String(link || '').trim(); return v || own || (parseIcon(o.value) ? '' : String(o.value || '').trim()); }
   // A picture uploaded to this site (images/{sheet}/{20 hex}.ext) can be edited — in the browser, saved as a new upload
   // (the original stays) and shown here until Use:
   //   Resize: the picture in its frame (the picture's own size), with handles to scale it and dragged to move it
@@ -5642,7 +5649,7 @@ function picDialog(o) {
       if (!b) throw new Error('Couldn’t make the picture');
       return uploadPicture(new File([b], 'edited.png', { type: 'image/png' }));
     }).then(function(url) {
-      endEdit(); link = url; var u = ov.querySelector('[data-url]'); if (u) u.value = url;
+      own = url; link = ''; var u = ov.querySelector('[data-url]'); if (u) u.value = ''; endEdit();
       edErr('✓ Saved as a new picture — click Use to put it on your card (the original is kept)'); refreshPv();
     }).catch(function(e) { box.classList.remove('busy'); edErr(e.message); });
   }
@@ -5746,7 +5753,7 @@ function picDialog(o) {
     }
   }
   function imgPv() {
-    var v = String(link || '').trim(), src = v ? imageUrl(o.tags ? picRef(v.replace(/^\{(.*)\}$/, '$1')) : v) : (parseIcon(o.value) ? '' : imageUrl(o.value || ''));
+    var v = String(link || '').trim(), src = v ? imageUrl(o.tags ? picRef(v.replace(/^\{(.*)\}$/, '$1')) : v) : own ? imageUrl(own) : (parseIcon(o.value) ? '' : imageUrl(o.value || ''));
     var empty = IMG_ICON + '<b>Drop a picture here</b><span>or click to choose a file</span>';
     if (!src) return empty + (v ? '<span class="pic-warn">That doesn’t look like a picture link yet.</span>' : '');
     return '<img src="' + esc(src) + '" alt="" onerror="this.parentNode.innerHTML=this.nextSibling.innerHTML"><span hidden>' + empty + '<span class="pic-warn">Couldn’t load that picture.</span></span>' +
@@ -5838,6 +5845,7 @@ function picDialog(o) {
   function useLink() {
     var v = (ov.querySelector('[data-url]') || {}).value || '';
     v = v.trim();
+    if (!v) v = own || (ownPic(o.value) ? o.value : '');   // no link typed: the picture on this site it shows
     if (o.tags && /^\{?\[[^\[\]]+\]\}?$/.test(v)) v = braced(v);   // an image tag
     else if (v && !imageUrl(v)) { ov.querySelector('[data-err]').textContent = 'That doesn’t look like a web address' + (o.tags ? ' or a [tag]' : ''); return; }
     done(v);

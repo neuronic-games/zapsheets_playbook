@@ -446,7 +446,13 @@ table.keys tr.h td { background:#f6f5fd; font-family:'DINBlack',sans-serif; font
     </div>
   </div>
   <h3 id="picedit">Editing an uploaded picture</h3>
-  <p>When the picture dialog’s <b>Image</b> tab shows a picture you uploaded, three buttons sit at its top right: <b>Resize</b> (type the width in pixels), <b>Remove background</b> (best on a plain, even background, like a white one) and <b>Black &amp; white</b>. Each makes a new copy — the original stays as it was — and shows it in the box; click <b>Use</b> to put it on your card.</p>
+  <p>When the picture dialog’s <b>Image</b> tab shows a picture you uploaded, three icons sit at its top left:</p>
+  <ul>
+    <li><b>Resize</b> — the picture sits in its frame with handles: drag a corner to make it bigger or smaller, drag the picture to move it. What’s outside the frame is cut off.</li>
+    <li><b>Remove background</b> — the pointer becomes a target: click the background colour and it’s cleared (with a soft edge). Click again for other patches; <b>Undo</b> steps back.</li>
+    <li><b>Black &amp; white</b> — straight away.</li>
+  </ul>
+  <p><b>Apply</b> saves the result as a new copy — the original stays as it was — and shows it; click <b>Use</b> to put it on your card. <b>Cancel</b> drops the changes.</p>
   <h3 id="icons">Icons</h3>
   <p>The picture dialog's <b>Icons</b> tab has over 4,000 icons — CardBoard’s basic set plus the whole <a href="https://game-icons.net" target="_blank" rel="noopener">game-icons.net</a> library — for tags and for picture elements alike.</p>
   <ul>

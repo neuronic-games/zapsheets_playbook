@@ -5602,23 +5602,29 @@ function picDialog(o) {
   // the Image tab's big preview: the link being typed, else the picture it has now
   // The picture the Image tab shows now: the link being typed, else the one it has (raw value)
   function curRaw() { var v = String(link || '').trim(); return v || (parseIcon(o.value) ? '' : String(o.value || '').trim()); }
-  // A picture uploaded to this site (images/{sheet}/{20 hex}.ext) can be edited: Resize, Remove background, B&W —
-  // done here in the browser, saved as a new upload (the original stays), and shown here until Use
+  // A picture uploaded to this site (images/{sheet}/{20 hex}.ext) can be edited — in the browser, saved as a new upload
+  // (the original stays) and shown here until Use:
+  //   Resize: the picture in its frame (the picture's own size), with handles to scale it and dragged to move it
+  //   Remove background: the pointer becomes a target; click the background to clear it (Undo steps back)
+  //   Black & white: straight away
   function onServer() { return /\/images\/[A-Za-z0-9_\-]+\/[0-9a-f]{20}\.\w+$/.test(curRaw()); }
+  var edit = null;   // the edit going on: {mode, im, W, H, …}
+  var ED_ICONS = {
+    size: '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>',
+    bg: '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 1.5v4M12 18.5v4M1.5 12h4M18.5 12h4"/></svg>',
+    bw: '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg>'
+  };
   function toolsHTML() {
-    if (!onServer()) return '';
-    var I = {
-      size: '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>',
-      bg: '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3h4M3 3v4M21 3h-4M21 3v4M3 21h4M3 21v-4M21 21h-4M21 21v-4"/><path d="M8 17c0-3 1.8-5 4-5s4 2 4 5"/><circle cx="12" cy="8.5" r="2.5"/></svg>',
-      bw: '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg>'
-    };
-    return '<div class="pic-tools" data-tools><div class="pic-tbtns">' +   // the icons on the left; Resize's width on the right, once its icon is clicked
-      '<button type="button" data-ed="size" title="Resize">' + I.size + '</button>' +
-      '<button type="button" data-ed="bg" title="Remove background (works best on a plain background)">' + I.bg + '</button>' +
-      '<button type="button" data-ed="bw" title="Black &amp; white">' + I.bw + '</button></div>' +
-      '<div class="pic-size" data-sizebox hidden><span>Width</span><input class="inp" type="number" min="16" max="1200" step="1" data-w><span>px</span><button type="button" class="print-go" data-ed="sizego">Resize</button></div></div>';
+    if (!onServer() && !edit) return '';
+    var b = function(k, t) { return '<button type="button" data-ed="' + k + '" title="' + t + '" class="' + (edit && edit.mode === k ? 'on' : '') + '"' + (edit && edit.mode !== k ? ' disabled' : '') + '>' + ED_ICONS[k] + '</button>'; };
+    var h = '<div class="pic-tools" data-tools><div class="pic-tbtns">' + b('size', 'Resize and move') + b('bg', 'Remove background: pick its colour') + b('bw', 'Black &amp; white') + '</div>';
+    if (edit) h += '<div class="pic-edbar">' +
+      (edit.mode === 'bg' ? '<button type="button" class="attr-btn" data-ed="undo"' + (edit.undo.length ? '' : ' disabled') + '>Undo</button>' : '') +
+      '<button type="button" class="attr-btn" data-ed="cancel">Cancel</button><button type="button" class="print-go" data-ed="apply">Apply</button></div>';
+    return h + '</div>';
   }
-  function refreshPv() { var b = ov.querySelector('[data-imgpv]'); if (b) b.innerHTML = imgPv(); var t = ov.querySelector('[data-toolslot]'); if (t) t.innerHTML = toolsHTML(); }
+  function refreshTools() { var t = ov.querySelector('[data-toolslot]'); if (t) t.innerHTML = toolsHTML(); }
+  function refreshPv() { if (edit) return; var b = ov.querySelector('[data-imgpv]'); if (b) b.innerHTML = imgPv(); refreshTools(); }
   function loadPic(src) {
     return new Promise(function(ok, no) {
       var im = new Image(); im.crossOrigin = 'anonymous';
@@ -5626,47 +5632,115 @@ function picDialog(o) {
       im.src = proxied(src);
     });
   }
-  function editPic(kind, width) {
-    var src = imageUrl(curRaw()), err = ov.querySelector('[data-err]'), box = ov.querySelector('.pic-box');
-    if (!src) return;
-    if (!hasAccess()) { requirePro('upload', function() {}); return; }
-    err.textContent = { size: 'Resizing…', bg: 'Removing the background…', bw: 'Making it black & white…' }[kind]; box.classList.add('busy');
-    loadPic(src).then(function(im) {
-      var w = im.naturalWidth, h = im.naturalHeight;
-      if (kind === 'size') { var nw = Math.max(16, Math.min(1200, Math.round(width))); h = Math.max(1, Math.round(h * nw / w)); w = nw; }
-      var cv = document.createElement('canvas'); cv.width = w; cv.height = h;
-      var g = cv.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(im, 0, 0, w, h);
-      if (kind !== 'size') {
-        var d = g.getImageData(0, 0, w, h), px = d.data;
-        if (kind === 'bw') for (var i = 0; i < px.length; i += 4) { var y = Math.round(px[i] * .299 + px[i + 1] * .587 + px[i + 2] * .114); px[i] = px[i + 1] = px[i + 2] = y; }
-        else clearBackground(px, w, h);
-        g.putImageData(d, 0, 0);
-      }
-      return new Promise(function(ok) { cv.toBlob(ok, 'image/png'); });
-    }).then(function(b) {
+  function edErr(t) { var e = ov.querySelector('[data-err]'); if (e) e.textContent = t || ''; }
+  // Save a finished canvas as a new upload, and show it
+  function saveEdit(cv) {
+    var box = ov.querySelector('.pic-box'); box.classList.add('busy'); edErr('Saving the new picture…');
+    return new Promise(function(ok) { cv.toBlob(ok, 'image/png'); }).then(function(b) {
       if (!b) throw new Error('Couldn’t make the picture');
       return uploadPicture(new File([b], 'edited.png', { type: 'image/png' }));
     }).then(function(url) {
-      link = url; var u = ov.querySelector('[data-url]'); if (u) u.value = url;
-      err.textContent = '✓ Saved as a new picture — click Use to put it on your card (the original is kept)';
-      box.classList.remove('busy'); refreshPv();
-    }).catch(function(e) { box.classList.remove('busy'); err.textContent = e.message; });
+      endEdit(); link = url; var u = ov.querySelector('[data-url]'); if (u) u.value = url;
+      edErr('✓ Saved as a new picture — click Use to put it on your card (the original is kept)'); refreshPv();
+    }).catch(function(e) { box.classList.remove('busy'); edErr(e.message); });
   }
-  // Remove background: from the edges inwards, every pixel close in colour to the edge colours it touches becomes
-  // see-through (a soft edge for the ones nearly as close) — for pictures on a plain background
-  function clearBackground(px, w, h) {
-    var n = w * h, seen = new Uint8Array(n), q = new Int32Array(n), qh = 0, qt = 0, T = 38, T2 = 70;
-    function dist(a, b) { var dr = px[a] - px[b], dg = px[a + 1] - px[b + 1], db = px[a + 2] - px[b + 2]; return Math.sqrt(dr * dr + dg * dg + db * db); }
-    var seed = new Int32Array(n);   // each background pixel remembers the edge colour it came from
-    for (var x = 0; x < w; x++) { [x, (h - 1) * w + x].forEach(function(p) { if (!seen[p]) { seen[p] = 1; seed[p] = p; q[qt++] = p; } }); }
-    for (var y = 0; y < h; y++) { [y * w, y * w + w - 1].forEach(function(p) { if (!seen[p]) { seen[p] = 1; seed[p] = p; q[qt++] = p; } }); }
+  function endEdit() {
+    edit = null; var box = ov.querySelector('.pic-box'); if (!box) return;
+    box.classList.remove('editing', 'busy'); var st = box.querySelector('.pe-stage'); if (st) st.remove();
+    var pin = box.querySelector('.pic-in'); if (pin) pin.hidden = false;
+    refreshPv();
+  }
+  function startEdit(mode) {
+    var src = imageUrl(curRaw()); if (!src) return;
+    if (!hasAccess()) { requirePro('upload', function() {}); return; }
+    var box = ov.querySelector('.pic-box'); edErr('Loading the picture…');
+    loadPic(src).then(function(im) {
+      edErr('');
+      var W = im.naturalWidth, H = im.naturalHeight;
+      if (mode === 'bw') {   // straight away
+        var cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+        var g = cv.getContext('2d'); g.drawImage(im, 0, 0); var d = g.getImageData(0, 0, W, H), px = d.data;
+        for (var i = 0; i < px.length; i += 4) { var y = Math.round(px[i] * .299 + px[i + 1] * .587 + px[i + 2] * .114); px[i] = px[i + 1] = px[i + 2] = y; }
+        g.putImageData(d, 0, 0); saveEdit(cv); return;
+      }
+      edit = { mode: mode, im: im, W: W, H: H, undo: [] };
+      edErr(mode === 'size' ? 'Drag the picture to move it; drag a corner to make it bigger or smaller. What’s outside the frame is cut off.' : 'Click the background colour to remove it — click again for more. Undo steps back.');
+      box.classList.add('editing'); box.querySelector('.pic-in').hidden = true;
+      var st = document.createElement('div'); st.className = 'pe-stage' + (mode === 'bg' ? ' pick' : ''); box.appendChild(st);
+      var sw = st.clientWidth, sh = st.clientHeight, k = Math.min(sw / W, sh / H, 1e9);
+      edit.f = { x: (sw - W * k) / 2, y: (sh - H * k) / 2, w: W * k, h: H * k };   // the frame: the picture's own size, fitted
+      if (mode === 'size') {
+        edit.i = { x: edit.f.x, y: edit.f.y, w: edit.f.w, h: edit.f.h };
+        st.innerHTML = '<img class="pe-img" src="' + esc(im.src) + '" alt="" draggable="false"><div class="pe-mask"></div>' +
+          ['nw', 'ne', 'sw', 'se'].map(function(c) { return '<span class="pe-h ' + c + '" data-h="' + c + '"></span>'; }).join('');
+        var m = st.querySelector('.pe-mask'); m.style.cssText = 'left:' + edit.f.x + 'px;top:' + edit.f.y + 'px;width:' + edit.f.w + 'px;height:' + edit.f.h + 'px';
+        placeImg(st); sizeDrag(st);
+      } else {
+        var cv2 = document.createElement('canvas'); cv2.width = W; cv2.height = H; cv2.className = 'pe-cv';
+        cv2.getContext('2d').drawImage(im, 0, 0);
+        cv2.style.cssText = 'left:' + edit.f.x + 'px;top:' + edit.f.y + 'px;width:' + edit.f.w + 'px;height:' + edit.f.h + 'px';
+        st.appendChild(cv2); edit.cv = cv2;
+        cv2.addEventListener('click', function(ev) {
+          var r = cv2.getBoundingClientRect(), x = Math.floor((ev.clientX - r.left) / r.width * W), y = Math.floor((ev.clientY - r.top) / r.height * H);
+          var g2 = cv2.getContext('2d'), d2 = g2.getImageData(0, 0, W, H);
+          edit.undo.push(g2.getImageData(0, 0, W, H)); if (edit.undo.length > 12) edit.undo.shift();
+          clearFrom(d2.data, W, H, x, y); g2.putImageData(d2, 0, 0); refreshTools();
+        });
+      }
+      refreshTools();
+    }).catch(function(e) { edErr(e.message); });
+  }
+  function placeImg(st) {
+    var i = edit.i, img = st.querySelector('.pe-img');
+    img.style.cssText = 'left:' + i.x + 'px;top:' + i.y + 'px;width:' + i.w + 'px;height:' + i.h + 'px';
+    var pos = { nw: [i.x, i.y], ne: [i.x + i.w, i.y], sw: [i.x, i.y + i.h], se: [i.x + i.w, i.y + i.h] };
+    st.querySelectorAll('.pe-h').forEach(function(hd) { var p = pos[hd.dataset.h]; hd.style.left = p[0] + 'px'; hd.style.top = p[1] + 'px'; });
+  }
+  // Resize: drag the picture to move it; drag a corner to scale it (keeps its shape; the opposite corner stays put)
+  function sizeDrag(st) {
+    st.addEventListener('pointerdown', function(ev) {
+      var hd = ev.target.closest('.pe-h'), onImg = ev.target.classList.contains('pe-img') || ev.target.classList.contains('pe-mask');
+      if (!hd && !onImg) return;
+      ev.preventDefault(); st.setPointerCapture(ev.pointerId);
+      var i0 = Object.assign({}, edit.i), x0 = ev.clientX, y0 = ev.clientY, c = hd && hd.dataset.h, ratio = i0.h / i0.w;
+      function mv(e) {
+        var dx = e.clientX - x0, dy = e.clientY - y0, i = edit.i;
+        if (!c) { i.x = i0.x + dx; i.y = i0.y + dy; }
+        else {
+          var sx = c.indexOf('e') >= 0 ? 1 : -1, sy = c.indexOf('s') >= 0 ? 1 : -1;
+          var nw = Math.max(16, i0.w + Math.max(sx * dx, sy * dy / ratio));
+          i.w = nw; i.h = nw * ratio;
+          i.x = sx > 0 ? i0.x : i0.x + i0.w - nw; i.y = sy > 0 ? i0.y : i0.y + i0.h - i.h;
+        }
+        placeImg(st);
+      }
+      function up() { st.removeEventListener('pointermove', mv); st.removeEventListener('pointerup', up); st.removeEventListener('pointercancel', up); }
+      st.addEventListener('pointermove', mv); st.addEventListener('pointerup', up); st.addEventListener('pointercancel', up);
+    });
+  }
+  function applyEdit() {
+    if (!edit) return;
+    var cv = document.createElement('canvas'), W = edit.W, H = edit.H; cv.width = W; cv.height = H;
+    if (edit.mode === 'size') {   // the frame at the picture's own size; whatever sits outside it is cut off
+      var g = cv.getContext('2d'), k = W / edit.f.w, i = edit.i; g.imageSmoothingQuality = 'high';
+      g.drawImage(edit.im, (i.x - edit.f.x) * k, (i.y - edit.f.y) * k, i.w * k, i.h * k);
+    } else cv.getContext('2d').drawImage(edit.cv, 0, 0);
+    saveEdit(cv);
+  }
+  // Remove background: from the clicked point, every connected pixel close in colour to the picked one becomes
+  // see-through (a soft edge for the ones nearly as close)
+  function clearFrom(px, w, h, x, y) {
+    var n = w * h, seen = new Uint8Array(n), q = new Int32Array(n), qh = 0, qt = 0, T = 40, T2 = 72, s0 = (y * w + x) * 4;
+    var r0 = px[s0], g0 = px[s0 + 1], b0 = px[s0 + 2];
+    function dist(a) { var dr = px[a] - r0, dg = px[a + 1] - g0, db = px[a + 2] - b0; return Math.sqrt(dr * dr + dg * dg + db * db); }
+    q[qt++] = y * w + x; seen[y * w + x] = 1;
     while (qh < qt) {
-      var p = q[qh++], s0 = seed[p] * 4, d = dist(p * 4, s0);
+      var p = q[qh++], d = dist(p * 4);
       if (d > T2) continue;
       px[p * 4 + 3] = d <= T ? 0 : Math.round(px[p * 4 + 3] * (d - T) / (T2 - T));
       if (d > T) continue;   // a soft edge pixel: don't spread past it
       var px0 = p % w, nb = [px0 > 0 ? p - 1 : -1, px0 < w - 1 ? p + 1 : -1, p - w, p + w];
-      for (var k = 0; k < 4; k++) { var m = nb[k]; if (m < 0 || m >= n || seen[m]) continue; seen[m] = 1; seed[m] = seed[p]; q[qt++] = m; }
+      for (var k = 0; k < 4; k++) { var m = nb[k]; if (m < 0 || m >= n || seen[m]) continue; seen[m] = 1; q[qt++] = m; }
     }
   }
   function imgPv() {
@@ -5724,8 +5798,9 @@ function picDialog(o) {
     if (drop) {
       drop.addEventListener('dragover', function(e) { e.preventDefault(); drop.classList.add('over'); });
       drop.addEventListener('dragleave', function() { drop.classList.remove('over'); });
+      drop.addEventListener('click', function(e) { if (edit) e.preventDefault(); });   // editing: no file chooser
       drop.addEventListener('drop', function(e) {
-        e.preventDefault(); drop.classList.remove('over');
+        e.preventDefault(); drop.classList.remove('over'); if (edit) return;
         var f = droppedFile(e.dataTransfer), l = droppedLink(e.dataTransfer);
         if (f) upload(f); else if (l) done(l);
       });
@@ -5781,15 +5856,15 @@ function picDialog(o) {
     var ed = e.target.closest('[data-ed]');
     if (ed) {
       e.preventDefault();
-      var k = ed.dataset.ed, sb = ov.querySelector('[data-sizebox]');
-      if (k === 'size') {   // the width to resize to: starts at the picture's own
-        sb.hidden = !sb.hidden; ed.classList.toggle('on', !sb.hidden);
-        if (!sb.hidden) { var wi = sb.querySelector('[data-w]'); loadPic(imageUrl(curRaw())).then(function(im) { wi.value = im.naturalWidth; wi.focus(); wi.select(); }, function() {}); }
-      } else if (k === 'sizego') { var wv = +sb.querySelector('[data-w]').value; if (wv >= 16) { sb.hidden = true; editPic('size', wv); } }
-      else editPic(k);
+      var k = ed.dataset.ed;
+      if (k === 'apply') applyEdit();
+      else if (k === 'cancel') { endEdit(); edErr(''); }
+      else if (k === 'undo') { if (edit && edit.undo.length) { edit.cv.getContext('2d').putImageData(edit.undo.pop(), 0, 0); refreshTools(); } }
+      else if (edit && edit.mode === k) { endEdit(); edErr(''); }   // its icon again: stop
+      else if (!edit) startEdit(k);
       return;
     }
-    var tb = e.target.closest('[data-tab]'); if (tb) { tab = tb.dataset.tab; body(); return; }
+    var tb = e.target.closest('[data-tab]'); if (tb) { edit = null; tab = tb.dataset.tab; body(); return; }
     var pc = e.target.closest('[data-pc]'); if (pc) { setIconColor(pc.dataset.pc); return; }
     if (e.target.closest('[data-more]')) { more += 480; var gg = ov.querySelector('.icon-grid'); if (gg) gg.innerHTML = iconCells(); return; }
     if (e.target.closest('[data-useicon]')) { useIcon(); return; }

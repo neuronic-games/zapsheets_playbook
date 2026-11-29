@@ -1313,7 +1313,7 @@ function sheetRowFor(row, like) {   // like: the row's values as the sheet has t
 function setRowPicture(e, url) {   // the picture's address goes into this row's cell — kept in this browser until Save
   if (!ROWS[rowIdx]) { if (!url) return; newCardRow(); }   // no cards yet: the picture starts the first one
   setRowCell(e, url);
-  toast(url ? 'Picture set for this row — Save to put it in the sheet' : 'Picture removed from this row — Save to update the sheet');
+  toast(url ? 'Picture set for this card — Save to put it in the sheet' : 'Picture removed from this card — Save to update the sheet');
 }
 function uploadImage(id, file, slot) {   // slot: a function to hand the uploaded picture to (else it's the element's)
   if (!isImageFile(file)) { toast('Use a PNG, JPG, GIF or WebP picture', true); return; }
@@ -1336,9 +1336,9 @@ function openImagePicker(ev, id) {
   closeImagePicker();
   var cur = curSrc(e);
   picDialog({
-    title: e.kind === 'data' ? 'Picture for row ' + (rowIdx + 1) : 'Picture',
+    title: e.kind === 'data' ? 'Picture for card ' + (rowIdx + 1) : 'Picture',
     value: cur, tab: parseIcon(cur) ? 'icons' : 'image', tags: true, remove: !!cur,
-    note: e.kind === 'data' ? 'Saved in row ' + (rowIdx + 1) + '’s <b>' + esc(e.field) + '</b> cell in the sheet.' : '',
+    note: e.kind === 'data' ? 'Saved in card ' + (rowIdx + 1) + '’s <b>' + esc(e.field) + '</b> cell in the sheet.' : '',
     pick: function(u) { setImageSrc(id, u); },
     file: function(f) { uploadImage(id, f); }   // shows its progress on the card
   });
@@ -1847,7 +1847,7 @@ document.addEventListener('pointerdown', function(ev) {   // a click elsewhere c
 }, true);
 function fmtBoxHtml(row, field, rv) {
   return '<div class="fmt-box">' + fmtBarHtml() +
-    '<div class="ta fmt-ed" id="a_val" contenteditable="true" spellcheck="true" data-ph="' + esc(row ? 'Empty in this row — type to fill it in' : 'No cards yet — type to add one') + '"' +
+    '<div class="ta fmt-ed" id="a_val" contenteditable="true" spellcheck="true" data-ph="' + esc(row ? 'Empty on this card — type to fill it in' : 'No cards yet — type to add one') + '"' +
       ' onfocus="fmtFocus(this)" onblur="fmtBlur(this)" onpaste="fmtPaste(event)" onkeydown="fmtKey(event)">' + fmtHtml(row, field, rv) + '</div></div>';
 }
 function fmtStyle(d) {
@@ -3516,15 +3516,15 @@ function _renderAttrs() {
     h += '<span class="lbl">Show as</span>' + seg('as', [['text', 'Text', 'Show the value as text'], ['image', 'Image', 'The value is a picture link']], e.as || 'text');
     if (e.as === 'image') {
       var ru = ROWS[rowIdx] ? imageUrl(curSrc(e)) : '';
-      h += '<span class="lbl">Picture for row ' + (rowIdx + 1) + '</span><div class="img-slot' + (UPLOADING[e.id] ? ' img-loading' : '') + '" id="imgSlot" onclick="openImagePicker(event,\'' + e.id + '\')" title="Click or drop a picture to change it">' +
-        (ru ? '<div class="el-img" style="background-image:url(&quot;' + esc(ru) + '&quot;);background-size:contain"></div>' : '<div class="img-slot-empty">' + IMG_ICON + '<span>' + (ROWS[rowIdx] ? 'No picture in this row — drop one, or click to choose' : 'No cards yet — drop a picture to add one') + '</span></div>') +
+      h += '<span class="lbl">Picture for card ' + (rowIdx + 1) + '</span><div class="img-slot' + (UPLOADING[e.id] ? ' img-loading' : '') + '" id="imgSlot" onclick="openImagePicker(event,\'' + e.id + '\')" title="Click or drop a picture to change it">' +
+        (ru ? '<div class="el-img" style="background-image:url(&quot;' + esc(ru) + '&quot;);background-size:contain"></div>' : '<div class="img-slot-empty">' + IMG_ICON + '<span>' + (ROWS[rowIdx] ? 'No picture on this card — drop one, or click to choose' : 'No cards yet — drop a picture to add one') + '</span></div>') +
         '<span class="img-btn">' + IMG_ICON + '</span></div>' +
-        '<p class="muted" style="margin:.35rem 0 0">Each row has its own picture, saved in its <b>' + esc(e.field) + '</b> cell. Click or drop a picture here, or double-click it on the card. Step through the rows to set the others.</p>';
+        '<p class="muted" style="margin:.35rem 0 0">Each card has its own picture, saved in its <b>' + esc(e.field) + '</b> cell. Click or drop a picture here, or double-click it on the card. Step through the cards to set the others.</p>';
     }
     if (e.as !== 'image') {   // this row's value as typed in the sheet (tags not yet turned into words or pictures) — handy when it's empty on the card
       var rv = ROWS[rowIdx] ? (ROWS[rowIdx][e.field] == null ? '' : String(ROWS[rowIdx][e.field])) : '';
-      h += '<span class="lbl">Value for row ' + (rowIdx + 1) + '</span>' + fmtBoxHtml(ROWS[rowIdx], e.field, rv) +
-           '<p class="muted" style="margin:.3rem 0 0">Saved in the <b>' + esc(e.field) + '</b> cell for this row. Select words to make them bold, italic or a colour — as in the sheet.</p>';
+      h += '<span class="lbl">Value for card ' + (rowIdx + 1) + '</span>' + fmtBoxHtml(ROWS[rowIdx], e.field, rv) +
+           '<p class="muted" style="margin:.3rem 0 0">Saved in the <b>' + esc(e.field) + '</b> cell for this card. Select words to make them bold, italic or a colour — as in the sheet.</p>';
     }
     h += dataIsImage(e) ? fitAttrs(e) + boxAttrs(e, 'Frame') : textAttrs(e) + boxAttrs(e, 'Background');
   }

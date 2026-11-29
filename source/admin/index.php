@@ -111,7 +111,7 @@ input[type=checkbox] { width:16px; height:16px; accent-color:var(--red); cursor:
 .p-me { display:flex; align-items:center; gap:1rem; margin:0 0 1.2rem; padding-right:2.5rem; }
 .p-me .av { width:64px; height:64px; font-size:1.6rem; }
 .p-me b { display:block; font-family:'DINBlack',sans-serif; font-weight:400; font-size:1.25rem; color:var(--navy); }
-.p-me span { display:block; color:var(--mid); font-size:.9rem; word-break:break-all; }
+.p-me > div > span { display:block; color:var(--mid); font-size:.9rem; word-break:break-all; }
 .sec { border-top:1px solid var(--line); padding:1rem 0 .4rem; }
 .sec h3 { font-family:'DINBlack',sans-serif; font-weight:400; font-size:.7rem; text-transform:uppercase; letter-spacing:.09em; color:var(--muted); margin-bottom:.6rem; }
 .kv { display:grid; grid-template-columns:150px minmax(0,1fr); gap:.3rem .8rem; font-size:.86rem; }

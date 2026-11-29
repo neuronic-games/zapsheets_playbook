@@ -716,10 +716,9 @@ img.el-img { -webkit-user-drag:none; user-select:none; }
 .tag-dlg > .pic-wrap { flex:1 1 0; min-height:140px; position:relative; display:flex; flex-direction:column; margin-bottom:.3rem; }
 .pic-wrap > .pic-box { flex:1 1 0; min-height:0; margin:0; position:relative; overflow:hidden; justify-content:center; padding:.6rem; box-sizing:border-box; }
 .pic-box.busy { opacity:.55; pointer-events:none; }
-.pic-tools { position:absolute; top:.45rem; left:.45rem; right:.45rem; display:flex; gap:.4rem; align-items:center; justify-content:space-between; pointer-events:none; }
-.pic-tools > * { pointer-events:auto; }
+.pic-tools { display:flex; gap:.4rem; align-items:center; justify-content:flex-end; margin-top:.4rem; }   /* below the picture, at the right: outside its frame */
 .pic-tbtns { display:flex; gap:.3rem; }
-.pic-tbtns button { width:32px; height:32px; display:inline-flex; align-items:center; justify-content:center; border:1px solid #e3e0f0; border-radius:8px; background:rgba(255,255,255,.94); color:#2e2763; cursor:pointer; box-shadow:0 2px 6px rgba(20,20,60,.12); }
+.pic-tbtns button { width:30px; height:30px; display:inline-flex; align-items:center; justify-content:center; border:1px solid #e3e0f0; border-radius:8px; background:rgba(255,255,255,.94); color:#2e2763; cursor:pointer; box-shadow:0 2px 6px rgba(20,20,60,.12); }
 .pic-tbtns button:hover { border-color:#a99cff; background:#fff; }
 .pic-tbtns button.on { border-color:#4b3fa8; background:#ece9ff; }
 .pic-tbtns button:disabled { opacity:.4; cursor:default; }
@@ -728,7 +727,7 @@ img.el-img { -webkit-user-drag:none; user-select:none; }
 .pic-edbar .attr-btn, .pic-edbar .print-go { height:1.75rem; padding:0 .6rem; font-size:.66rem; flex:none; margin:0; }
 .pic-box.editing { cursor:default; }
 .pic-box.editing .pic-hint { display:none; }
-.pe-stage { position:absolute; left:.6rem; right:.6rem; top:3.2rem; bottom:.6rem; overflow:hidden; touch-action:none;
+.pe-stage { position:absolute; left:.6rem; right:.6rem; top:.6rem; bottom:.6rem; overflow:hidden; touch-action:none;
   background:repeating-conic-gradient(#f1eff8 0 25%, #fff 0 50%) 0 0 / 14px 14px; border-radius:6px; }   /* a checkerboard: see-through shows */
 .pe-img, .pe-cv { position:absolute; display:block; user-select:none; }
 .pe-img { cursor:move; }

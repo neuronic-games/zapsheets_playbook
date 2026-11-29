@@ -2975,6 +2975,16 @@ function ruleWords(r, o, kind) {
   return 'When ' + when + ' <span class="rw-arrow">→</span> ' + (sets.length ? sets.join(', ') : '<i>no changes yet</i>');
 }
 function editRule(key) { _ruleEdit = _ruleEdit === key ? '' : key; renderAttrs(); }
+// A click anywhere outside the open rule folds it back into its sentence (its color picker and picture dialog count as inside)
+document.addEventListener('pointerdown', function(ev) {
+  if (!_ruleEdit) return;
+  var t = ev.target;
+  if (!t.closest || t.closest('.rule-open, #colorPop, .overlay, .rule-sum')) return;
+  var a = document.activeElement;
+  if (a && a.closest && a.closest('.rule-open') && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)) a.blur();   // keep what was typed
+  _ruleEdit = '';
+  setTimeout(function() { if (!_ruleEdit) renderAttrs(); }, 0);
+}, true);
 function ruleHTML(kind, id, o, r, ri, row) {
   var a = '\'' + kind + '\',\'' + id + '\',' + ri, on = !!row && ruleMatch(r, row), op = r.op || 'is', key = kind + '|' + id + '|' + ri;
   if (_ruleEdit !== key) return '<div class="rule-box rule-sum' + (on ? ' on' : '') + '" onclick="editRule(\'' + key + '\')" title="Click to edit · ' + (on ? 'this card matches' : 'this card doesn’t match') + '">' +
@@ -2983,7 +2993,7 @@ function ruleHTML(kind, id, o, r, ri, row) {
   var vals = [], seen = {};
   ROWS.forEach(function(x) { var v = cleanVal(x[r.field]).trim(); if (v && !seen[v.toLowerCase()] && vals.length < 120) { seen[v.toLowerCase()] = 1; vals.push(v); } });
   var dl = 'rv_' + kind + id + ri;
-  var h = '<div class="rule-box' + (on ? ' on' : '') + '">' +
+  var h = '<div class="rule-box rule-open' + (on ? ' on' : '') + '">' +
     '<div class="rule-head"><span>When</span>' + (row ? '<span class="rule-hit" title="' + (on ? 'This card matches — its changes show now' : 'This card doesn’t match') + '">' + (on ? '✓ this card' : 'not this card') + '</span>' : '') +
       '<button type="button" class="rule-x" onclick="delRule(' + a + ')" title="Remove this rule" aria-label="Remove this rule">×</button></div>' +
     '<div class="rule-when"><select class="sel" onchange="setRuleWhen(' + a + ',\'field\',this.value)">' +

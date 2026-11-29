@@ -5437,6 +5437,33 @@ function tagEdFocus(ed, idx) {
   };
   ed.onblur = function() { setTimeout(function() { if (ed._picking || (document.activeElement && bar.contains(document.activeElement))) return; if (ed._finish) ed._finish(true); }, 0); };
 }
+// Tags written on cards ([name] in a cell, a text element or a rule) that aren't in the list yet: shown in the Tags view
+// with a ? until they're given a picture or words (that adds them). Kept as the same objects while you work on them.
+var _missingTags = {};
+function missingTags() {
+  var seen = {}, out = [], re = /\[([^\[\]{}<>]{1,60})\](?!\()/g;
+  function scan(v, card) {
+    String(v == null ? '' : v).replace(re, function(all, name) {
+      var k = tagKey(name); if (!k || TAGMAP[k] || /^\d+$/.test(k)) return all;
+      if (!seen[k]) { seen[k] = { n: 0, cards: {} }; out.push(k); }
+      if (card != null && !seen[k].cards[card]) { seen[k].cards[card] = 1; seen[k].n++; }
+      return all;
+    });
+  }
+  ROWS.forEach(function(r, i) { Object.keys(r).forEach(function(f) { if (!isInternal(f)) scan(cleanVal(r[f]), i); }); });
+  if (layout) [layout, layout.back].forEach(function(f) {
+    (f.els || []).concat(f.groups || []).forEach(function(e) {
+      if (e.kind === 'text') scan(e.text);
+      (e.rules || []).forEach(function(r) { if (r.set) { scan(r.set.text); if (/^\[[^\]]+\]$/.test(r.set.src || '')) scan(r.set.src); } });
+      if (/^\[[^\]]+\]$/.test(e.src || '')) scan(e.src);
+    });
+  });
+  return out.map(function(k) {
+    var t = _missingTags[k] || (_missingTags[k] = { tag: braced(k), value: '', kind: 'image', _missing: true });
+    t._uses = seen[k].n; return t;
+  }).filter(function(t) { return t._missing; });
+}
+var _missing = [];
 function renderTags() {
   var box = $('tagList'); if (!box) return;
   var pro = hasAccess();   // read-only once the free week is over
@@ -5444,23 +5471,25 @@ function renderTags() {
   $('tagsInfo').textContent = TAGS.length + (TAGS.length === 1 ? ' tag' : ' tags');
   // A new tag is typed into the empty row at the bottom; once it has a name, a fresh empty row appears below it
   if (pro && !_tagDraft) _tagDraft = { tag: '', value: '', kind: 'image' };
-  var list = TAGS.concat(pro && _tagDraft ? [_tagDraft] : []);
+  _missing = missingTags();
+  var list = TAGS.concat(_missing, pro && _tagDraft ? [_tagDraft] : []);
   if (!list.length) { box.innerHTML = '<div class="tag-empty">No tags yet.</div>'; return; }
   box.innerHTML = (TAGS.length ? '' : '<div class="tag-empty">No tags yet. Type a name in the row below (like <code>energy</code>) and give it a word or a picture. Then write <code>[energy]</code> in any text or data on your cards.</div>') + list.map(function(t, i) {
     var draft = t === _tagDraft, img = draft ? t.kind === 'image' : (t.kind || (tagPicture(t.value) ? 'image' : 'text')) === 'image';
-    var idx = draft ? -1 : TAGS.indexOf(t);
+    var miss = !!t._missing, idx = draft ? -1 : miss ? -2 - _missing.indexOf(t) : TAGS.indexOf(t);
     // An image tag: a picture button — the picture itself once it has one; click it to choose another
     var pic = img && tagPicture(t.value);
     var val = img
       ? '<button type="button" class="tag-imgbtn' + (pic ? ' has' : '') + '" onclick="pickTagImage(' + idx + ')" title="' + (pic ? 'Change the picture' : 'Choose a picture') + '"' + (pro ? '' : ' disabled') + '>' +
-          (pic ? '<img src="' + esc(pic) + '" alt="" referrerpolicy="no-referrer">' : IMG_ICON) + '</button>'
+          (pic ? '<img src="' + esc(pic) + '" alt="" referrerpolicy="no-referrer">' : miss ? '<span class="tag-q">?</span>' : IMG_ICON) + '</button>'
       : '<div class="inp tag-text" contenteditable="' + (pro ? 'true' : 'false') + '" spellcheck="true" data-ph="What [tag] becomes" onfocus="tagEdFocus(this,' + idx + ')" onpaste="fmtPaste(event)">' + tagTextHtml(t) + '</div>';
-    return '<div class="tag-row' + (draft ? ' draft' : '') + '">' +
+    return '<div class="tag-row' + (draft ? ' draft' : '') + (miss ? ' missing' : '') + '">' +
       '<input class="inp tag-name" value="' + esc(draft ? t.tag : t.tag) + '" placeholder="' + (draft ? 'New tag…' : '[name]') + '" onchange="renameTag(' + idx + ',this.value,this)"' + (draft ? ' id="tagDraftName"' : '') + (pro ? '' : ' disabled') + '>' +
       '<select class="sel tag-kind" onchange="setTagKind(' + idx + ',this.value)"' + (pro ? '' : ' disabled') + '><option value="image"' + (img ? ' selected' : '') + '>Image</option><option value="text"' + (img ? '' : ' selected') + '>Text</option></select>' +
       '<div class="tag-val">' + val + '</div>' +
-      '<div class="tag-prev" title="How it looks on a card">Gain 1 ' + (draft && !t.value ? '<span class="muted">' + esc(t.tag || '[…]') + '</span>' : tagPreview(t)) + '</div>' +
-      (draft ? '<span class="tag-del"></span>' : '<button type="button" class="tag-del" onclick="deleteTag(' + idx + ')" title="Delete this tag"' + (pro ? '' : ' disabled') + '>✕</button>') + '</div>';
+      (miss ? '<div class="tag-prev tag-missing" title="Written on your cards, but not set up yet — give it a picture (or switch to Text and type its words)"><span class="tag-q">?</span> Not set yet · on ' + t._uses + (t._uses === 1 ? ' card' : ' cards') + '</div>'
+            : '<div class="tag-prev" title="How it looks on a card">Gain 1 ' + (draft && !t.value ? '<span class="muted">' + esc(t.tag || '[…]') + '</span>' : tagPreview(t)) + '</div>') +
+      (draft || miss ? '<span class="tag-del"></span>' : '<button type="button" class="tag-del" onclick="deleteTag(' + idx + ')" title="Delete this tag"' + (pro ? '' : ' disabled') + '>✕</button>') + '</div>';
   }).join('');
 }
 function addTag() {
@@ -5479,7 +5508,7 @@ function laterRenderTags() {
   if (_tagPtr || typing) { _tagRedraw = true; if (typing) a.addEventListener('blur', function() { setTimeout(laterRenderTags, 0); }, { once: true }); return; }
   _tagRedraw = false; renderTags();
 }
-function tagAt(i) { return i < 0 ? (_tagDraft || _lastDraft) : TAGS[i]; }
+function tagAt(i) { return i <= -2 ? _missing[-2 - i] : i < 0 ? (_tagDraft || _lastDraft) : TAGS[i]; }
 // Tag changes are kept in this browser (cb_tags:{sheet}) like every other change, and Save (or the pause after
 // you stop) sends them to the tags tab in order: [{op: 'set', tag, value, old}, {op: 'del', tag}]
 function tagOps() { var l = lsGet('cb_tags:' + SHEET_ID); return Array.isArray(l) ? l : []; }
@@ -5505,6 +5534,7 @@ function saveTag(t, old) {   // kept until Save
   if (!requirePro('edit', function() {})) { renderTags(); return Promise.resolve(); }
   queueTagOp({ op: 'set', tag: t.tag, value: t.value || '', fmt: tagPicture(t.value) ? [] : (t.fmt || []), old: old && tagKey(old) !== tagKey(t.tag) ? old : '' });
   if (t === _tagDraft) { _tagDraft = null; _lastDraft = t; TAGS.push(t); }
+  else if (t._missing) { delete t._missing; delete t._uses; TAGS.push(t); }   // a tag written on the cards, set up now
   setTags(TAGS); refreshCards();
   laterRenderTags();
   return Promise.resolve();
@@ -5513,7 +5543,7 @@ function renameTag(i, v, input) {
   var t = tagAt(i), name = braced(v); if (!t) return;
   if (!name) { if (t === _tagDraft) { _tagDraft = null; renderTags(); } else renderTags(); return; }
   if (TAGS.some(function(x) { return x !== t && tagKey(x.tag) === tagKey(name); })) { toast('There\'s already a tag called ' + name, true); renderTags(); return; }
-  var old = t === _tagDraft ? '' : t.tag;
+  var old = t === _tagDraft || t._missing ? '' : t.tag;
   // Show the braces now, but don't redraw the list yet: the click that moved focus away (Image, Choose…) must still land
   t.tag = name; if (input) input.value = name; saveTag(t, old);
 }

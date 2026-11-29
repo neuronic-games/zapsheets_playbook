@@ -689,6 +689,9 @@ img.el-img { -webkit-user-drag:none; user-select:none; }
 .tag-row.draft { border-color:#a99cff; box-shadow:0 0 0 3px rgba(123,108,246,.12); }
 .tag-name { font-family:ui-monospace,Menlo,monospace; font-size:.8rem; color:#4b3fa8; }
 .tag-kind { width:100%; }
+.tag-q { display:inline-flex; align-items:center; justify-content:center; width:1.2rem; height:1.2rem; border-radius:50%; background:#f2c14e; color:#2e2763; font-family:'DINBlack',sans-serif; font-size:.75rem; line-height:1; }
+.tag-row.missing { border-style:dashed; border-color:#f2c14e; background:#fffdf5; }
+.tag-missing { color:#8a6d1a; font-size:.8rem; white-space:normal; }
 .tag-imgbtn { width:2.05rem; height:2.05rem; box-sizing:border-box; display:inline-flex; align-items:center; justify-content:center; padding:0; border:1.5px dashed #c9cce0; border-radius:8px; background:#faf9fd; color:#8a8fa8; cursor:pointer; vertical-align:middle; }
 .tag-imgbtn svg { width:20px; height:20px; }
 .tag-imgbtn.has { border-style:solid; border-color:#e3e0f0; background:#f4f3fa; }

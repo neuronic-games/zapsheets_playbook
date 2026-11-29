@@ -5683,7 +5683,7 @@ function picDialog(o) {
       _pnote = mode === 'size' ? 'Drag the picture to move it; drag a corner to resize. What’s outside the dashed frame is cut off.' : 'Click the colour to remove — again for more. ' + (IS_MAC ? '⌘Z' : 'Ctrl+Z') + ' undoes one.';
       box.classList.add('editing'); box.querySelector('.pic-in').hidden = true;
       var st = document.createElement('div'); st.className = 'pe-stage' + (mode === 'bg' ? ' pick' : ''); box.appendChild(st);
-      var sw = st.clientWidth, sh = st.clientHeight, k = Math.min(sw / W, sh / H);
+      var sw = st.clientWidth, sh = st.clientHeight, k = Math.min((sw - 28) / W, (sh - 28) / H);   // a margin all round, so the whole frame and its corners show
       edit.f = { x: (sw - W * k) / 2, y: (sh - H * k) / 2, w: W * k, h: H * k };   // the frame: the picture's own size, fitted
       if (mode === 'size') {
         edit.i = { x: edit.f.x, y: edit.f.y, w: edit.f.w, h: edit.f.h };

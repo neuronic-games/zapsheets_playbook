@@ -735,7 +735,7 @@ img.el-img { -webkit-user-drag:none; user-select:none; }
   background:repeating-conic-gradient(#f1eff8 0 25%, #fff 0 50%) 0 0 / 14px 14px; border-radius:6px; }   /* a checkerboard: see-through shows */
 .pe-img, .pe-cv { position:absolute; display:block; user-select:none; }
 .pe-img { cursor:move; }
-.pe-mask { position:absolute; box-shadow:0 0 0 9999px rgba(250,249,253,.72); outline:1.5px dashed #7b6cf6; cursor:move; }
+.pe-mask { position:absolute; box-shadow:0 0 0 9999px rgba(246,245,251,.82); outline:1.5px dashed #7b6cf6; cursor:move; }   /* the frame: the picture's own size; outside it is cut off */
 .pe-h { position:absolute; width:12px; height:12px; margin:-6px 0 0 -6px; background:#fff; border:2px solid #4b3fa8; border-radius:3px; z-index:2; }
 .pe-h.nw, .pe-h.se { cursor:nwse-resize; } .pe-h.ne, .pe-h.sw { cursor:nesw-resize; }
 .pe-stage.pick .pe-cv { cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 28 28' fill='none'%3E%3Ccircle cx='14' cy='14' r='9' stroke='white' stroke-width='4'/%3E%3Ccircle cx='14' cy='14' r='9' stroke='%23e8572f' stroke-width='2'/%3E%3Cpath d='M14 1v7M14 20v7M1 14h7M20 14h7' stroke='white' stroke-width='4'/%3E%3Cpath d='M14 1v7M14 20v7M1 14h7M20 14h7' stroke='%23e8572f' stroke-width='2'/%3E%3Ccircle cx='14' cy='14' r='1.6' fill='%23e8572f'/%3E%3C/svg%3E") 14 14, crosshair; }

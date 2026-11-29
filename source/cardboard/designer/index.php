@@ -85,7 +85,7 @@ button, input, select, textarea { font-family:inherit; }
 .account-menu-wrap { position:relative; flex-shrink:0; display:flex; align-items:center; gap:.55rem; }
 /* Save (top right): everything kept in this browser goes to the sheet in the background */
 .ro-pill[hidden], .top-save[hidden] { display:none !important; }
-.ro-pill { display:inline-flex; align-items:center; height:2.1rem; padding:0 1rem; border-radius:999px; background:rgba(255,255,255,.1); border:1.5px solid rgba(255,255,255,.28); color:rgba(255,255,255,.85); font-family:'DINBlack',sans-serif; font-size:.68rem; letter-spacing:.1em; text-transform:uppercase; white-space:nowrap; cursor:default; }
+.ro-pill { display:inline-flex; align-items:center; height:2.1rem; padding:0 1rem; border-radius:999px; background:#e8572f; border:none; color:#fff; box-shadow:0 2px 8px rgba(0,0,0,.18); font-family:'DINBlack',sans-serif; font-size:.68rem; letter-spacing:.1em; text-transform:uppercase; white-space:nowrap; cursor:default; }
 .top-save { display:inline-flex; align-items:center; gap:.4rem; height:2.1rem; padding:0 .95rem; border:none; border-radius:999px; background:#f2c14e; color:#2e2763; font-family:'DINBlack',sans-serif; font-size:.7rem; letter-spacing:.09em; text-transform:uppercase; cursor:pointer; box-shadow:0 2px 8px rgba(0,0,0,.18); transition:background .15s, opacity .15s; }
 .top-save:hover:not(:disabled) { background:#ffd36b; }
 .top-save:disabled { background:rgba(255,255,255,.14); color:rgba(255,255,255,.55); box-shadow:none; cursor:default; }

@@ -2748,12 +2748,27 @@ function toggleLayers() {
   try { localStorage.setItem('cb_layers', _layersOpen ? '1' : '0'); } catch (e) {}
   renderLayers();
 }
+// A picture's name for the Layers list: the icon's or tag's name, else the file's name (an upload has no name of its own)
+function picName(src) {
+  src = String(src || '').trim(); if (!src) return '';
+  var ic = parseIcon(src); if (ic) return ic.name.split('/').pop().replace(/-/g, ' ');
+  if (/^\[[^\]]+\]$/.test(src)) return src;
+  if (/^data:/.test(src)) return 'Pasted picture';
+  if (/\/images\/[A-Za-z0-9_\-]+\/[0-9a-f]{20}\.\w+$/.test(src)) return 'Uploaded picture';
+  if (/(drive|docs)\.google\.com/.test(src)) return 'Google Drive picture';
+  var f = ''; try { f = decodeURIComponent(new URL(src, location.href).pathname.split('/').pop()); } catch (x) { f = src.split(/[?#]/)[0].split('/').pop(); }
+  f = f.replace(/\.(png|jpe?g|gif|webp|svg)$/i, '').replace(/[_+]+/g, ' ').trim();
+  return f ? (f.length > 32 ? f.slice(0, 31) + '…' : f) : (/dropbox/i.test(src) ? 'Dropbox picture' : '');
+}
 function elLabel(e) {
   if (e.kind === 'data') return e.field;
-  if (e.kind === 'text') return (e.text || 'Text').replace(/\s+/g, ' ').slice(0, 40);
+  if (e.kind === 'text') {   // its first few words
+    var w = String(e.text || '').replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim().split(' ');
+    return !w[0] ? 'Text' : w.slice(0, 5).join(' ').slice(0, 36) + (w.length > 5 || w.slice(0, 5).join(' ').length > 36 ? '…' : '');
+  }
   if (e.kind === 'shape') return (SHAPES.filter(function(s) { return s[0] === e.shape; })[0] || ['', 'Shape'])[1];
   if (e.kind === 'gen') return (GENS.filter(function(g) { return g[0] === e.mode; })[0] || ['', '', 'Generated'])[2];
-  if (e.kind === 'image') return 'Image';
+  if (e.kind === 'image') return picName(e.src) || 'Image';
   return KIND_NAME[e.kind] || e.kind;
 }
 function elIcon(e) {

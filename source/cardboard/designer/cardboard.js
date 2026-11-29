@@ -5588,6 +5588,8 @@ function pickTagImage(i) {
 function picDialog(o) {
   var cur = parseIcon(o.value) || { name: '', color: '#2e2763' }, color = cur.color, tab = o.tab || 'icons';
   var find = '', more = 0, pick = cur.name;   // pick: the icon shown big, waiting for Use
+  // A sheet cell that Google turned into a link reads "[address](address)" (or =IMAGE("address")): just the address here
+  o.value = (function(v) { v = String(v || '').trim(); var m = /^\[[^\]]*\]\(([^)]+)\)$/.exec(v) || /^=IMAGE\(\s*"([^"]+)"/i.exec(v); return m ? m[1] : v; })(o.value);
   var link = parseIcon(o.value) || /\/images\/[A-Za-z0-9_\-]+\/[0-9a-f]{20}\.\w+$/.test(o.value || '') ? '' : (o.value || '');
   if (!ICON_LIBS) iconLibs().then(function() { if (document.body.contains(ov) && tab === 'icons') body(); });
   function iconPv() {

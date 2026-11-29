@@ -5631,7 +5631,7 @@ function picDialog(o) {
   function noteText() { return _pnote || (work && !edit ? '✓ Edited — Use saves it as a new picture (the original stays)' : 'Uploads are saved on ' + location.hostname.replace(/^www\./, '') + '.'); }
   function toolsHTML() {
     var b = function(k, t) { return '<button type="button" data-ed="' + k + '" title="' + t + '" class="' + (edit && edit.mode === k ? 'on' : '') + '">' + ED_ICONS[k] + '</button>'; };
-    return '<div class="pic-tools" data-tools><span class="pic-note' + (edit || work || _pnote ? ' on' : '') + '" data-pnote>' + esc(noteText()) + '</span>' +
+    return '<div class="pic-tools" data-tools><span class="pic-tnote' + (edit || work || _pnote ? ' on' : '') + '" data-pnote>' + esc(noteText()) + '</span>' +
       (onServer() || edit || work ? '<div class="pic-tbtns">' + b('size', 'Resize and move') + b('bg', 'Remove background: pick its colour') + b('bw', 'Black &amp; white') + '</div>' : '') + '</div>';
   }
   function edNote(t) { _pnote = t || ''; var n = ov.querySelector('[data-pnote]'); if (n) { n.textContent = noteText(); n.classList.toggle('on', !!(edit || work || _pnote)); } }

@@ -716,6 +716,7 @@ img.el-img { -webkit-user-drag:none; user-select:none; }
 .tag-dlg > .pic-wrap { flex:1 1 0; min-height:140px; position:relative; display:flex; flex-direction:column; margin-bottom:.3rem; }
 .pic-wrap > .pic-box { flex:1 1 0; min-height:0; margin:0; position:relative; overflow:hidden; justify-content:center; padding:.6rem; box-sizing:border-box; }
 .pic-box.busy { opacity:.55; pointer-events:none; }
+.pic-edited { margin-right:auto; font-size:.72rem; color:#4b3fa8; font-family:'DINBlack',sans-serif; letter-spacing:.03em; }
 .tag-dlg .dlg-err.calm { color:#6b7090; }
 .pic-tools { display:flex; gap:.4rem; align-items:center; justify-content:flex-end; margin-top:.4rem; }   /* below the picture, at the right: outside its frame */
 .pic-tbtns { display:flex; gap:.3rem; }

@@ -5611,23 +5611,25 @@ function picDialog(o) {
   // the Image tab's big preview: the link being typed, else the picture it has now
   // The picture the Image tab shows now: the link being typed, else the one it has (raw value)
   function curRaw() { var v = String(link || '').trim(); return v || own || (parseIcon(o.value) ? '' : String(o.value || '').trim()); }
-  // A picture uploaded to this site (images/{sheet}/{20 hex}.ext) can be edited — in the browser, saved as a new upload
-  // (the original stays) and shown here until Use:
+  // A picture uploaded to this site (images/{sheet}/{20 hex}.ext) can be edited here, in the browser:
   //   Resize: the picture in its frame (the picture's own size), with handles to scale it and dragged to move it
-  //   Remove background: the pointer becomes a target; click the background to clear it (Undo steps back)
+  //   Remove background: the pointer becomes a target; click the background to clear it (⌘Z undoes a click)
   //   Black & white: straight away
+  // Edits add up in a working copy (work): switching tools keeps them, and Use saves the result as a new upload
+  // (the original stays). Esc while a tool is on drops that tool's changes.
   function onServer() { return /\/images\/[A-Za-z0-9_\-]+\/[0-9a-f]{20}\.\w+$/.test(curRaw()); }
-  var edit = null;   // the edit going on: {mode, im, W, H, …}
+  var edit = null;   // the tool in use: {mode, src (image or canvas), W, H, …}
+  var work = null;   // the edited picture so far (a canvas), or null
   var ED_ICONS = {
     size: '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>',
     bg: '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 1.5v4M12 18.5v4M1.5 12h4M18.5 12h4"/></svg>',
     bw: '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg>'
   };
   function toolsHTML() {
-    if (!onServer() && !edit) return '';
-    var b = function(k, t) { return '<button type="button" data-ed="' + k + '" title="' + t + '" class="' + (edit && edit.mode === k ? 'on' : '') + '"' + (edit && edit.mode !== k ? ' disabled' : '') + '>' + ED_ICONS[k] + '</button>'; };
-    var h = '<div class="pic-tools" data-tools><div class="pic-tbtns">' + b('size', 'Resize and move') + b('bg', 'Remove background: pick its colour') + b('bw', 'Black &amp; white') + '</div>';
-    return h + '</div>';
+    if (!onServer() && !edit && !work) return '';
+    var b = function(k, t) { return '<button type="button" data-ed="' + k + '" title="' + t + '" class="' + (edit && edit.mode === k ? 'on' : '') + '">' + ED_ICONS[k] + '</button>'; };
+    return '<div class="pic-tools" data-tools>' + (work && !edit ? '<span class="pic-edited">Edited — Use saves it</span>' : '') +
+      '<div class="pic-tbtns">' + b('size', 'Resize and move') + b('bg', 'Remove background: pick its colour') + b('bw', 'Black &amp; white') + '</div></div>';
   }
   function refreshTools() { var t = ov.querySelector('[data-toolslot]'); if (t) t.innerHTML = toolsHTML(); }
   function refreshPv() { if (edit) return; var b = ov.querySelector('[data-imgpv]'); if (b) b.innerHTML = imgPv(); refreshTools(); }
@@ -5639,58 +5641,63 @@ function picDialog(o) {
     });
   }
   function edErr(t, calm) { var e = ov.querySelector('[data-err]'); if (e) { e.textContent = t || ''; e.classList.toggle('calm', !!calm); } }   // calm: a hint or a done, not a problem
-  // Save a finished canvas as a new upload, and show it
-  function saveEdit(cv) {
-    var box = ov.querySelector('.pic-box'); box.classList.add('busy'); edErr('Saving the new picture…', true);
-    return new Promise(function(ok) { cv.toBlob(ok, 'image/png'); }).then(function(b) {
-      if (!b) throw new Error('Couldn’t make the picture');
-      return uploadPicture(new File([b], 'edited.png', { type: 'image/png' }));
-    }).then(function(url) {
-      own = url; link = ''; var u = ov.querySelector('[data-url]'); if (u) u.value = ''; endEdit();
-      edErr('✓ Saved as a new picture — click Use to put it on your card (the original is kept)', true); refreshPv();
-    }).catch(function(e) { box.classList.remove('busy'); edErr(e.message); });
+  // What the next tool starts from: the edits so far, else the picture itself
+  function editBase() { return work ? Promise.resolve(work) : loadPic(imageUrl(curRaw())); }
+  function dims(x) { return { W: x.naturalWidth || x.width, H: x.naturalHeight || x.height }; }
+  // The tool in use, put into the working copy (if it changed anything) and closed
+  function commitEdit() {
+    if (!edit) return;
+    var m = edit.mode, W = edit.W, H = edit.H, cv = null;
+    if (m === 'size' && editChanged()) {
+      cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+      var g = cv.getContext('2d'), k = W / edit.f.w, i = edit.i; g.imageSmoothingQuality = 'high';
+      g.drawImage(edit.src, (i.x - edit.f.x) * k, (i.y - edit.f.y) * k, i.w * k, i.h * k);   // the frame at the picture's own size; outside it is cut off
+    } else if (m === 'bg' && editChanged()) cv = edit.cv;
+    if (cv) work = cv;
+    closeEdit();
   }
-  function endEdit() {
+  function closeEdit() {
     edit = null; var box = ov.querySelector('.pic-box'); if (!box) return;
     box.classList.remove('editing', 'busy'); var st = box.querySelector('.pe-stage'); if (st) st.remove();
     var pin = box.querySelector('.pic-in'); if (pin) pin.hidden = false;
-    refreshPv();
+    edErr(''); refreshPv();
   }
   function startEdit(mode) {
-    var src = imageUrl(curRaw()); if (!src) return;
     if (!hasAccess()) { requirePro('upload', function() {}); return; }
+    commitEdit();   // the tool in use keeps its changes
     var box = ov.querySelector('.pic-box'); edErr('Loading the picture…', true);
-    loadPic(src).then(function(im) {
+    editBase().then(function(src) {
       edErr('');
-      var W = im.naturalWidth, H = im.naturalHeight;
+      var d = dims(src), W = d.W, H = d.H;
       if (mode === 'bw') {   // straight away
         var cv = document.createElement('canvas'); cv.width = W; cv.height = H;
-        var g = cv.getContext('2d'); g.drawImage(im, 0, 0); var d = g.getImageData(0, 0, W, H), px = d.data;
+        var g = cv.getContext('2d'); g.drawImage(src, 0, 0); var dd = g.getImageData(0, 0, W, H), px = dd.data;
         for (var i = 0; i < px.length; i += 4) { var y = Math.round(px[i] * .299 + px[i + 1] * .587 + px[i + 2] * .114); px[i] = px[i + 1] = px[i + 2] = y; }
-        g.putImageData(d, 0, 0); saveEdit(cv); return;
+        g.putImageData(dd, 0, 0); work = cv; refreshPv(); return;
       }
-      edit = { mode: mode, im: im, W: W, H: H, undo: [] };
-      edErr(mode === 'size' ? 'Drag the picture to move it; drag a corner to make it bigger or smaller. Click the icon again when you’re done (Esc cancels).' : 'Click the background colour to remove it — click again for more (' + (IS_MAC ? '⌘Z' : 'Ctrl+Z') + ' undoes one). Click the icon again when you’re done (Esc cancels).', true);
+      edit = { mode: mode, src: src, W: W, H: H, undo: [] };
+      edErr(mode === 'size' ? 'Drag the picture to move it; drag a corner to make it bigger or smaller.' : 'Click the background colour to remove it — click again for more (' + (IS_MAC ? '⌘Z' : 'Ctrl+Z') + ' undoes one).', true);
       box.classList.add('editing'); box.querySelector('.pic-in').hidden = true;
       var st = document.createElement('div'); st.className = 'pe-stage' + (mode === 'bg' ? ' pick' : ''); box.appendChild(st);
-      var sw = st.clientWidth, sh = st.clientHeight, k = Math.min(sw / W, sh / H, 1e9);
+      var sw = st.clientWidth, sh = st.clientHeight, k = Math.min(sw / W, sh / H);
       edit.f = { x: (sw - W * k) / 2, y: (sh - H * k) / 2, w: W * k, h: H * k };   // the frame: the picture's own size, fitted
       if (mode === 'size') {
         edit.i = { x: edit.f.x, y: edit.f.y, w: edit.f.w, h: edit.f.h };
-        st.innerHTML = '<img class="pe-img" src="' + esc(im.src) + '" alt="" draggable="false"><div class="pe-mask"></div>' +
+        var url = src.toDataURL ? src.toDataURL('image/png') : src.src;
+        st.innerHTML = '<img class="pe-img" src="' + esc(url) + '" alt="" draggable="false"><div class="pe-mask"></div>' +
           ['nw', 'ne', 'sw', 'se'].map(function(c) { return '<span class="pe-h ' + c + '" data-h="' + c + '"></span>'; }).join('');
         var m = st.querySelector('.pe-mask'); m.style.cssText = 'left:' + edit.f.x + 'px;top:' + edit.f.y + 'px;width:' + edit.f.w + 'px;height:' + edit.f.h + 'px';
         placeImg(st); sizeDrag(st);
       } else {
         var cv2 = document.createElement('canvas'); cv2.width = W; cv2.height = H; cv2.className = 'pe-cv';
-        cv2.getContext('2d').drawImage(im, 0, 0);
+        cv2.getContext('2d').drawImage(src, 0, 0);
         cv2.style.cssText = 'left:' + edit.f.x + 'px;top:' + edit.f.y + 'px;width:' + edit.f.w + 'px;height:' + edit.f.h + 'px';
         st.appendChild(cv2); edit.cv = cv2;
         cv2.addEventListener('click', function(ev) {
           var r = cv2.getBoundingClientRect(), x = Math.floor((ev.clientX - r.left) / r.width * W), y = Math.floor((ev.clientY - r.top) / r.height * H);
           var g2 = cv2.getContext('2d'), d2 = g2.getImageData(0, 0, W, H);
           edit.undo.push(g2.getImageData(0, 0, W, H)); if (edit.undo.length > 12) edit.undo.shift();
-          clearFrom(d2.data, W, H, x, y); g2.putImageData(d2, 0, 0); refreshTools();
+          clearFrom(d2.data, W, H, x, y); g2.putImageData(d2, 0, 0);
         });
       }
       refreshTools();
@@ -5707,7 +5714,7 @@ function picDialog(o) {
     st.addEventListener('pointerdown', function(ev) {
       var hd = ev.target.closest('.pe-h'), onImg = ev.target.classList.contains('pe-img') || ev.target.classList.contains('pe-mask');
       if (!hd && !onImg) return;
-      ev.preventDefault(); st.setPointerCapture(ev.pointerId);
+      ev.preventDefault(); try { st.setPointerCapture(ev.pointerId); } catch (x) {}
       var i0 = Object.assign({}, edit.i), x0 = ev.clientX, y0 = ev.clientY, c = hd && hd.dataset.h, ratio = i0.h / i0.w;
       function mv(e) {
         var dx = e.clientX - x0, dy = e.clientY - y0, i = edit.i;
@@ -5729,14 +5736,15 @@ function picDialog(o) {
     if (edit.mode === 'bg') return edit.undo.length > 0;
     var i = edit.i, f = edit.f; return Math.abs(i.x - f.x) + Math.abs(i.y - f.y) + Math.abs(i.w - f.w) > .5;
   }
-  function applyEdit() {
-    if (!edit) return;
-    var cv = document.createElement('canvas'), W = edit.W, H = edit.H; cv.width = W; cv.height = H;
-    if (edit.mode === 'size') {   // the frame at the picture's own size; whatever sits outside it is cut off
-      var g = cv.getContext('2d'), k = W / edit.f.w, i = edit.i; g.imageSmoothingQuality = 'high';
-      g.drawImage(edit.im, (i.x - edit.f.x) * k, (i.y - edit.f.y) * k, i.w * k, i.h * k);
-    } else cv.getContext('2d').drawImage(edit.cv, 0, 0);
-    saveEdit(cv);
+  // Use with edits: the result is saved as a new upload, and that's what's used
+  function saveWork() {
+    commitEdit();
+    if (!work) return null;
+    var box = ov.querySelector('.pic-box'); if (box) box.classList.add('busy'); edErr('Saving the edited picture…', true);
+    return new Promise(function(ok) { work.toBlob(ok, 'image/png'); }).then(function(b) {
+      if (!b) throw new Error('Couldn’t make the picture');
+      return uploadPicture(new File([b], 'edited.png', { type: 'image/png' }));
+    }).catch(function(e) { if (box) box.classList.remove('busy'); edErr(e.message); throw e; });
   }
   // Remove background: from the clicked point, every connected pixel close in colour to the picked one becomes
   // see-through (a soft edge for the ones nearly as close)
@@ -5755,7 +5763,7 @@ function picDialog(o) {
     }
   }
   function imgPv() {
-    var v = String(link || '').trim(), src = v ? imageUrl(o.tags ? picRef(v.replace(/^\{(.*)\}$/, '$1')) : v) : own ? imageUrl(own) : (parseIcon(o.value) ? '' : imageUrl(o.value || ''));
+    var v = String(link || '').trim(), src = v ? imageUrl(o.tags ? picRef(v.replace(/^\{(.*)\}$/, '$1')) : v) : work ? work.toDataURL('image/png') : own ? imageUrl(own) : (parseIcon(o.value) ? '' : imageUrl(o.value || ''));
     var empty = IMG_ICON + '<b>Drop a picture here</b><span>or click to choose a file</span>';
     if (!src) return empty + (v ? '<span class="pic-warn">That doesn’t look like a picture link yet.</span>' : '');
     return '<img src="' + esc(src) + '" alt="" onerror="this.parentNode.innerHTML=this.nextSibling.innerHTML"><span hidden>' + empty + '<span class="pic-warn">Couldn’t load that picture.</span></span>' +
@@ -5817,7 +5825,7 @@ function picDialog(o) {
       });
     }
     var u = ov.querySelector('[data-url]'), pvT;
-    if (u) u.oninput = function() { link = u.value; clearTimeout(pvT); pvT = setTimeout(refreshPv, 250); };
+    if (u) u.oninput = function() { link = u.value; if (link.trim()) { work = null; if (edit) closeEdit(); } clearTimeout(pvT); pvT = setTimeout(refreshPv, 250); };   // a typed link replaces any edits
     var fi = ov.querySelector('[data-find]');
     if (fi) fi.oninput = function() { find = fi.value; more = 0; fi.parentNode.classList.toggle('has', !!find); var g = ov.querySelector('.icon-grid'); if (g) g.innerHTML = iconCells(); };
     var cin = ov.querySelector('[data-color]');
@@ -5847,6 +5855,10 @@ function picDialog(o) {
   function useLink() {
     var v = (ov.querySelector('[data-url]') || {}).value || '';
     v = v.trim();
+    if (!v && (work || editChanged())) {   // edited: saved as a new picture, and that's used
+      var pr = saveWork(); if (pr) pr.then(function(url) { done(url); }, function() {});
+      return;
+    }
     if (!v) v = own || (ownPic(o.value) ? o.value : '');   // no link typed: the picture on this site it shows
     if (o.tags && /^\{?\[[^\[\]]+\]\}?$/.test(v)) v = braced(v);   // an image tag
     else if (v && !imageUrl(v)) { ov.querySelector('[data-err]').textContent = 'That doesn’t look like a web address' + (o.tags ? ' or a [tag]' : ''); return; }
@@ -5861,7 +5873,7 @@ function picDialog(o) {
     }
     if (e.key === 'Escape') {
       e.stopPropagation();
-      if (edit) { e.preventDefault(); endEdit(); edErr(''); return; }   // a picture edit going on: Esc cancels it
+      if (edit) { e.preventDefault(); closeEdit(); return; }   // a tool in use: Esc drops its changes (earlier edits stay)
       var f = tab === 'icons' && ov.querySelector('[data-find]');
       if (f && find) { e.preventDefault(); f.value = ''; f.oninput(); f.focus(); return; }   // first Esc clears the search, the next one closes
       close();
@@ -5875,11 +5887,8 @@ function picDialog(o) {
     if (ed) {
       e.preventDefault();
       var k = ed.dataset.ed;
-      if (k === 'apply') applyEdit();
-      else if (k === 'cancel') { endEdit(); edErr(''); }
-      else if (k === 'undo') { if (edit && edit.undo.length) { edit.cv.getContext('2d').putImageData(edit.undo.pop(), 0, 0); refreshTools(); } }
-      else if (edit && edit.mode === k) { if (editChanged()) applyEdit(); else { endEdit(); edErr(''); } }   // its icon again: done (saved, if anything changed)
-      else if (!edit) startEdit(k);
+      if (edit && edit.mode === k) commitEdit();   // its icon again: put away (the changes stay)
+      else startEdit(k);
       return;
     }
     var tb = e.target.closest('[data-tab]'); if (tb) { edit = null; tab = tb.dataset.tab; body(); return; }

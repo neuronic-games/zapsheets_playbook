@@ -452,7 +452,7 @@ table.keys tr.h td { background:#f6f5fd; font-family:'DINBlack',sans-serif; font
     <li><b>Remove background</b> — the pointer becomes a target: click the background colour and it’s cleared (with a soft edge). Click again for other patches; <kbd>⌘Z</kbd> (<kbd>Ctrl</kbd>+<kbd>Z</kbd> on Windows) undoes one.</li>
     <li><b>Black &amp; white</b> — straight away.</li>
   </ul>
-  <p>Click the tool’s icon again when you’re done: the result is saved as a new copy — the original stays as it was — and shown; click <b>Use</b> to put it on your card. <kbd>Esc</kbd> drops the changes.</p>
+  <p>Your edits add up — switch between the tools freely, or click a tool’s icon again to put it away. <b>Use</b> saves the edited picture as a new copy (the original stays as it was) and puts it on your card. <kbd>Esc</kbd> while a tool is on drops that tool’s changes; typing a link instead drops the edits.</p>
   <h3 id="icons">Icons</h3>
   <p>The picture dialog's <b>Icons</b> tab has over 4,000 icons — CardBoard’s basic set plus the whole <a href="https://game-icons.net" target="_blank" rel="noopener">game-icons.net</a> library — for tags and for picture elements alike.</p>
   <ul>

@@ -2987,14 +2987,16 @@ document.addEventListener('pointerdown', function(ev) {
 }, true);
 function ruleHTML(kind, id, o, r, ri, row) {
   var a = '\'' + kind + '\',\'' + id + '\',' + ri, on = !!row && ruleMatch(r, row), op = r.op || 'is', key = kind + '|' + id + '|' + ri;
-  if (_ruleEdit !== key) return '<div class="rule-box rule-sum' + (on ? ' on' : '') + '" onclick="editRule(\'' + key + '\')" title="Click to edit · ' + (on ? 'this card matches' : 'this card doesn’t match') + '">' +
-    '<div class="rule-words">' + (on ? '<span class="rule-tick" aria-label="matches this card">✓</span>' : '') + ruleWords(r, o, kind) + '</div>' +
+  // Whether the card on screen (card N) matches — said at the bottom, apart from the When
+  var status = row ? '<div class="rule-status' + (on ? ' on' : '') + '">' + (on ? '✓ Applies to card ' : 'Doesn’t apply to card ') + (rowIdx + 1) + '</div>' : '';
+  if (_ruleEdit !== key) return '<div class="rule-box rule-sum' + (on ? ' on' : '') + '" onclick="editRule(\'' + key + '\')" title="Click to edit">' +
+    '<div class="rule-words">' + ruleWords(r, o, kind) + status + '</div>' +
     '<button type="button" class="rule-x" onclick="event.stopPropagation();delRule(' + a + ')" title="Remove this rule" aria-label="Remove this rule">×</button></div>';
   var vals = [], seen = {};
   ROWS.forEach(function(x) { var v = cleanVal(x[r.field]).trim(); if (v && !seen[v.toLowerCase()] && vals.length < 120) { seen[v.toLowerCase()] = 1; vals.push(v); } });
   var dl = 'rv_' + kind + id + ri;
   var h = '<div class="rule-box rule-open' + (on ? ' on' : '') + '">' +
-    '<div class="rule-head"><span>When</span>' + (row ? '<span class="rule-hit" title="' + (on ? 'This card matches — its changes show now' : 'This card doesn’t match') + '">' + (on ? '✓ this card' : 'not this card') + '</span>' : '') +
+    '<div class="rule-head"><span>When</span>' +
       '<button type="button" class="rule-x" onclick="delRule(' + a + ')" title="Remove this rule" aria-label="Remove this rule">×</button></div>' +
     '<div class="rule-when"><select class="sel" onchange="setRuleWhen(' + a + ',\'field\',this.value)">' +
       FIELDS.map(function(f) { return '<option' + (f === r.field ? ' selected' : '') + '>' + esc(f) + '</option>'; }).join('') + (FIELDS.indexOf(r.field) < 0 ? '<option selected>' + esc(r.field || '') + '</option>' : '') + '</select>' +
@@ -3014,7 +3016,7 @@ function ruleHTML(kind, id, o, r, ri, row) {
       '<div class="rs-val">' + ruleValHTML(kind, id, ri, k, r.set[k]) + '</div>' +
       '<button type="button" class="rule-x" onclick="delRuleSet(' + a + ',\'' + k + '\')" title="Remove this change" aria-label="Remove this change">×</button></div>';
   });
-  h += '<button type="button" class="rule-addset" onclick="addRuleSet(' + a + ')">+ Change something</button></div>';
+  h += '<button type="button" class="rule-addset" onclick="addRuleSet(' + a + ')">+ Change something</button>' + status + '</div>';
   return h;
 }
 function ruleValHTML(kind, id, ri, k, v) {

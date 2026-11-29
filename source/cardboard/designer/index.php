@@ -583,7 +583,9 @@ img.el-img { -webkit-user-drag:none; user-select:none; }
 .rule-words { flex:1; min-width:0; font-size:.78rem; line-height:1.45; color:#3a3654; }
 .rule-words b { font-family:'DINBlack',sans-serif; font-weight:400; color:#2e2763; }
 .rule-words i { color:#a0a4bb; }
-.rule-tick { color:#4b3fa8; font-weight:700; margin-right:.3rem; }
+.rule-status { margin-top:.35rem; font-size:.7rem; color:#a0a4bb; }
+.rule-status.on { color:#4b3fa8; font-family:'DINBlack',sans-serif; letter-spacing:.02em; }
+.rule-open .rule-status { padding-top:.35rem; border-top:1px dashed #e3e0f0; }
 .rw-arrow { color:#a0a4bb; margin:0 .1rem; }
 .rw-sw { display:inline-block; width:.85em; height:.85em; border-radius:3px; background:var(--c); box-shadow:inset 0 0 0 1px rgba(0,0,0,.18); vertical-align:-.1em; }
 .rw-pic { width:1.2em; height:1.2em; object-fit:contain; vertical-align:-.3em; }

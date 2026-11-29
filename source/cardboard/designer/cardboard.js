@@ -3999,7 +3999,8 @@ function drawCard(html, w, c) {
   holder.innerHTML = html;
   var node = holder.firstChild;
   node.style.boxShadow = 'none'; node.style.transform = 'none';
-  var opts = { width: c.w * PX, height: c.h * PX, pixelRatio: w / (c.w * PX), cacheBust: false,   // vector-scaled, so it stays sharp
+  var opts = { width: c.w * PX, height: c.h * PX, pixelRatio: w / (c.w * PX), cacheBust: false, includeQueryParams: true,   // pictures told apart by their whole address: proxied and icon pictures share a path (else every one drew as the first)
+                 // vector-scaled, so it stays sharp
                imagePlaceholder: 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==' };
   var fp = _fontCSS ? Promise.resolve(_fontCSS) : fontSampler().then(function(css) { return (_fontCSS = css); }).catch(function() { return ''; });
   return fp.then(function(css) { opts.fontEmbedCSS = css; return htmlToImage.toCanvas(node, opts); });
@@ -4060,7 +4061,7 @@ function keepTemplateThumbs() {
       return api('rows', { tab: tab }).then(function(r) {
         var row = (r.rows || [])[0]; if (!row) return;
         var lay = normalize(JSON.parse(JSON.stringify(LAYOUTS[tab]))), html = renderCardHTML(lay, row, false, { card: 0, row: 0, proxy: true });
-        var sig = String(html.length) + ':' + hashStr(html), k = 'cb_thumb:' + SHEET_ID + ':' + tab;
+        var sig = 'q2:' + String(html.length) + ':' + hashStr(html), k = 'cb_thumb:' + SHEET_ID + ':' + tab;
         try { if (localStorage.getItem(k) === sig) return; } catch (e) {}
         return exportLibs().then(function() { return drawCard(html, 360, lay.card); }).then(function(cv) {
           var t = document.createElement('canvas'); t.width = cv.width; t.height = cv.height;
@@ -4082,7 +4083,7 @@ function keepThumb() {
   var lay = JSON.parse(JSON.stringify(layout)), row = ROWS[0], c = lay.card, w = 360;
   var html = renderCardHTML(lay, row, false, { card: 0, row: 0, proxy: true });
   var decks = TABS.filter(function(t) { return !t.pending; }).map(function(t) { return t.title; });
-  var sig = String(html.length) + ':' + hashStr(html + '|' + decks.join('|') + '|' + SHEET_TITLE), k = 'cb_thumb:' + SHEET_ID + ':' + curTab, tab = curTab;   // per deck
+  var sig = 'q2:' + String(html.length) + ':' + hashStr(html + '|' + decks.join('|') + '|' + SHEET_TITLE), k = 'cb_thumb:' + SHEET_ID + ':' + curTab, tab = curTab;   // per deck
   try { if (localStorage.getItem(k) === sig) return; } catch (e) {}
   _thumbBusy = true;
   _drawQueue = _drawQueue.then(function() {

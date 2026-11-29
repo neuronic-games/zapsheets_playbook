@@ -713,6 +713,15 @@ img.el-img { -webkit-user-drag:none; user-select:none; }
 .tag-empty { background:#fff; border:1.5px dashed #d6d1f5; border-radius:12px; padding:1.6rem; text-align:center; font-size:.86rem; color:#6b7090; line-height:1.6; }
 .tag-dlg { width:min(470px,94vw); height:min(720px,92vh); box-sizing:border-box; display:flex; flex-direction:column; }   /* one size on both tabs */
 .tag-dlg > * { flex-shrink:0; }
+.tag-dlg > .pic-wrap { flex:1 1 0; min-height:140px; position:relative; display:flex; flex-direction:column; margin-bottom:.3rem; }
+.pic-wrap > .pic-box { flex:1 1 0; min-height:0; margin:0; position:relative; overflow:hidden; justify-content:center; padding:.6rem; box-sizing:border-box; }
+.pic-box.busy { opacity:.55; pointer-events:none; }
+.pic-tools { position:absolute; top:.45rem; right:.45rem; display:flex; gap:.3rem; align-items:flex-start; flex-wrap:wrap; justify-content:flex-end; max-width:calc(100% - .9rem); }
+.pic-tools > button { width:32px; height:32px; display:inline-flex; align-items:center; justify-content:center; border:1px solid #e3e0f0; border-radius:8px; background:rgba(255,255,255,.94); color:#2e2763; cursor:pointer; box-shadow:0 2px 6px rgba(20,20,60,.12); }
+.pic-tools > button:hover { border-color:#a99cff; background:#fff; }
+.pic-size { flex-basis:100%; display:flex; align-items:center; justify-content:flex-end; gap:.35rem; background:#fff; border:1px solid #e3e0f0; border-radius:8px; padding:.3rem .4rem; font-size:.75rem; color:#6b7090; box-shadow:0 2px 6px rgba(20,20,60,.12); }
+.pic-size .inp { width:5rem; height:1.8rem; }
+.pic-size .print-go { height:1.8rem; padding:0 .7rem; font-size:.66rem; }
 .tag-dlg > .icon-grid, .tag-dlg > .pic-box { flex:1 1 0; min-height:140px; margin-bottom:.3rem; position:relative; overflow:hidden; justify-content:center; padding:.6rem; box-sizing:border-box; }
 .pic-in { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:.25rem; width:100%; height:100%; }
 .pic-in img { max-width:100%; max-height:100%; object-fit:contain; min-height:0; }

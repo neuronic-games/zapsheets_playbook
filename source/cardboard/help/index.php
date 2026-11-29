@@ -445,6 +445,8 @@ table.keys tr.h td { background:#f6f5fd; font-family:'DINBlack',sans-serif; font
       <p>A field of picture links shows each card's own picture. Drop or choose a new one in the right panel and it's saved into that card's cell.</p>
     </div>
   </div>
+  <h3 id="picedit">Editing an uploaded picture</h3>
+  <p>When the picture dialog’s <b>Image</b> tab shows a picture you uploaded, three buttons sit at its top right: <b>Resize</b> (type the width in pixels), <b>Remove background</b> (best on a plain, even background, like a white one) and <b>Black &amp; white</b>. Each makes a new copy — the original stays as it was — and shows it in the box; click <b>Use</b> to put it on your card.</p>
   <h3 id="icons">Icons</h3>
   <p>The picture dialog's <b>Icons</b> tab has over 4,000 icons — CardBoard’s basic set plus the whole <a href="https://game-icons.net" target="_blank" rel="noopener">game-icons.net</a> library — for tags and for picture elements alike.</p>
   <ul>

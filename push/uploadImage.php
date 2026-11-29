@@ -91,6 +91,7 @@ if (function_exists('imagewebp')) {
         if ($src) {
             // WebP can't be written from a palette image (8-bit PNG/GIF): GD writes an empty file. Make it full colour, keeping transparency.
             if (!imageistruecolor($src)) { imagepalettetotruecolor($src); imagealphablending($src, false); imagesavealpha($src, true); }
+            imagealphablending($src, false); imagesavealpha($src, true);   // keep see-through parts (a removed background) in the WebP
             $ow = imagesx($src);
             $oh = imagesy($src);
             $maxDim = 1200;

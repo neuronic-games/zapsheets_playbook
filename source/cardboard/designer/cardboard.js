@@ -5600,6 +5600,75 @@ function picDialog(o) {
       (l && l.license !== 'CC0' ? '<span class="muted">Credited on your print pages.</span>' : '') + '</div></div>';
   }
   // the Image tab's big preview: the link being typed, else the picture it has now
+  // The picture the Image tab shows now: the link being typed, else the one it has (raw value)
+  function curRaw() { var v = String(link || '').trim(); return v || (parseIcon(o.value) ? '' : String(o.value || '').trim()); }
+  // A picture uploaded to this site (images/{sheet}/{20 hex}.ext) can be edited: Resize, Remove background, B&W —
+  // done here in the browser, saved as a new upload (the original stays), and shown here until Use
+  function onServer() { return /\/images\/[A-Za-z0-9_\-]+\/[0-9a-f]{20}\.\w+$/.test(curRaw()); }
+  function toolsHTML() {
+    if (!onServer()) return '';
+    var I = {
+      size: '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>',
+      bg: '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3h4M3 3v4M21 3h-4M21 3v4M3 21h4M3 21v-4M21 21h-4M21 21v-4"/><path d="M8 17c0-3 1.8-5 4-5s4 2 4 5"/><circle cx="12" cy="8.5" r="2.5"/></svg>',
+      bw: '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg>'
+    };
+    return '<div class="pic-tools" data-tools>' +
+      '<button type="button" data-ed="size" title="Resize">' + I.size + '</button>' +
+      '<button type="button" data-ed="bg" title="Remove background (works best on a plain background)">' + I.bg + '</button>' +
+      '<button type="button" data-ed="bw" title="Black &amp; white">' + I.bw + '</button>' +
+      '<div class="pic-size" data-sizebox hidden><span>Width</span><input class="inp" type="number" min="16" max="1200" step="1" data-w><span>px</span><button type="button" class="print-go" data-ed="sizego">Resize</button></div></div>';
+  }
+  function refreshPv() { var b = ov.querySelector('[data-imgpv]'); if (b) b.innerHTML = imgPv(); var t = ov.querySelector('[data-toolslot]'); if (t) t.innerHTML = toolsHTML(); }
+  function loadPic(src) {
+    return new Promise(function(ok, no) {
+      var im = new Image(); im.crossOrigin = 'anonymous';
+      im.onload = function() { ok(im); }; im.onerror = function() { no(new Error('Couldn’t load the picture to edit it')); };
+      im.src = proxied(src);
+    });
+  }
+  function editPic(kind, width) {
+    var src = imageUrl(curRaw()), err = ov.querySelector('[data-err]'), box = ov.querySelector('.pic-box');
+    if (!src) return;
+    if (!hasAccess()) { requirePro('upload', function() {}); return; }
+    err.textContent = { size: 'Resizing…', bg: 'Removing the background…', bw: 'Making it black & white…' }[kind]; box.classList.add('busy');
+    loadPic(src).then(function(im) {
+      var w = im.naturalWidth, h = im.naturalHeight;
+      if (kind === 'size') { var nw = Math.max(16, Math.min(1200, Math.round(width))); h = Math.max(1, Math.round(h * nw / w)); w = nw; }
+      var cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+      var g = cv.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(im, 0, 0, w, h);
+      if (kind !== 'size') {
+        var d = g.getImageData(0, 0, w, h), px = d.data;
+        if (kind === 'bw') for (var i = 0; i < px.length; i += 4) { var y = Math.round(px[i] * .299 + px[i + 1] * .587 + px[i + 2] * .114); px[i] = px[i + 1] = px[i + 2] = y; }
+        else clearBackground(px, w, h);
+        g.putImageData(d, 0, 0);
+      }
+      return new Promise(function(ok) { cv.toBlob(ok, 'image/png'); });
+    }).then(function(b) {
+      if (!b) throw new Error('Couldn’t make the picture');
+      return uploadPicture(new File([b], 'edited.png', { type: 'image/png' }));
+    }).then(function(url) {
+      link = url; var u = ov.querySelector('[data-url]'); if (u) u.value = url;
+      err.textContent = '✓ Saved as a new picture — click Use to put it on your card (the original is kept)';
+      box.classList.remove('busy'); refreshPv();
+    }).catch(function(e) { box.classList.remove('busy'); err.textContent = e.message; });
+  }
+  // Remove background: from the edges inwards, every pixel close in colour to the edge colours it touches becomes
+  // see-through (a soft edge for the ones nearly as close) — for pictures on a plain background
+  function clearBackground(px, w, h) {
+    var n = w * h, seen = new Uint8Array(n), q = new Int32Array(n), qh = 0, qt = 0, T = 38, T2 = 70;
+    function dist(a, b) { var dr = px[a] - px[b], dg = px[a + 1] - px[b + 1], db = px[a + 2] - px[b + 2]; return Math.sqrt(dr * dr + dg * dg + db * db); }
+    var seed = new Int32Array(n);   // each background pixel remembers the edge colour it came from
+    for (var x = 0; x < w; x++) { [x, (h - 1) * w + x].forEach(function(p) { if (!seen[p]) { seen[p] = 1; seed[p] = p; q[qt++] = p; } }); }
+    for (var y = 0; y < h; y++) { [y * w, y * w + w - 1].forEach(function(p) { if (!seen[p]) { seen[p] = 1; seed[p] = p; q[qt++] = p; } }); }
+    while (qh < qt) {
+      var p = q[qh++], s0 = seed[p] * 4, d = dist(p * 4, s0);
+      if (d > T2) continue;
+      px[p * 4 + 3] = d <= T ? 0 : Math.round(px[p * 4 + 3] * (d - T) / (T2 - T));
+      if (d > T) continue;   // a soft edge pixel: don't spread past it
+      var px0 = p % w, nb = [px0 > 0 ? p - 1 : -1, px0 < w - 1 ? p + 1 : -1, p - w, p + w];
+      for (var k = 0; k < 4; k++) { var m = nb[k]; if (m < 0 || m >= n || seen[m]) continue; seen[m] = 1; seed[m] = seed[p]; q[qt++] = m; }
+    }
+  }
   function imgPv() {
     var v = String(link || '').trim(), src = v ? imageUrl(o.tags ? picRef(v.replace(/^\{(.*)\}$/, '$1')) : v) : (parseIcon(o.value) ? '' : imageUrl(o.value || ''));
     var empty = IMG_ICON + '<b>Drop a picture here</b><span>or click to choose a file</span>';
@@ -5639,8 +5708,8 @@ function picDialog(o) {
         '<div class="icon-grid' + (isLight(color) ? ' dark' : '') + '">' + iconCells() + '</div>' + iconPv();
     } else {
       // one big box: drop or click to upload; it shows the picture (the link being typed, or the one it has now)
-      h += '<label class="ip-drop tag-drop pic-box" data-drop><span class="pic-in" data-imgpv>' + imgPv() + '</span>' +
-           '<input type="file" accept="image/png,image/jpeg,image/gif,image/webp" style="display:none" data-file></label><p class="dlg-sub">Uploads are saved on ' + esc(location.hostname.replace(/^www\./, '')) + '.</p>' +
+      h += '<div class="pic-wrap"><label class="ip-drop tag-drop pic-box" data-drop><span class="pic-in" data-imgpv>' + imgPv() + '</span>' +
+           '<input type="file" accept="image/png,image/jpeg,image/gif,image/webp" style="display:none" data-file></label><div data-toolslot>' + toolsHTML() + '</div></div><p class="dlg-sub">Uploads are saved on ' + esc(location.hostname.replace(/^www\./, '')) + '.</p>' +
            '<span class="mini" style="margin-top:.9rem">Or a picture link</span><input class="inp" data-url value="' + esc(link) + '" placeholder="Dropbox, Google Drive or web link' + (o.tags ? ', or a tag like [fire]' : '') + '">' +
            '<p class="dlg-sub" style="margin-top:.35rem">' + esc(o.linkNote || 'Shown straight from the source, so changing the picture there changes it here too. In Drive, share it as “Anyone with the link”.') + '</p>' +
            '<div class="dlg-err" data-err></div>';
@@ -5662,7 +5731,7 @@ function picDialog(o) {
       });
     }
     var u = ov.querySelector('[data-url]'), pvT;
-    if (u) u.oninput = function() { link = u.value; clearTimeout(pvT); pvT = setTimeout(function() { var b = ov.querySelector('[data-imgpv]'); if (b) b.innerHTML = imgPv(); }, 250); };
+    if (u) u.oninput = function() { link = u.value; clearTimeout(pvT); pvT = setTimeout(refreshPv, 250); };
     var fi = ov.querySelector('[data-find]');
     if (fi) fi.oninput = function() { find = fi.value; more = 0; fi.parentNode.classList.toggle('has', !!find); var g = ov.querySelector('.icon-grid'); if (g) g.innerHTML = iconCells(); };
     var cin = ov.querySelector('[data-color]');
@@ -5709,6 +5778,17 @@ function picDialog(o) {
   }
   ov.addEventListener('click', function(e) {
     if (e.target === ov || e.target.closest('[data-close]')) { close(); return; }
+    var ed = e.target.closest('[data-ed]');
+    if (ed) {
+      e.preventDefault();
+      var k = ed.dataset.ed, sb = ov.querySelector('[data-sizebox]');
+      if (k === 'size') {   // the width to resize to: starts at the picture's own
+        sb.hidden = !sb.hidden;
+        if (!sb.hidden) { var wi = sb.querySelector('[data-w]'); loadPic(imageUrl(curRaw())).then(function(im) { wi.value = im.naturalWidth; wi.focus(); wi.select(); }, function() {}); }
+      } else if (k === 'sizego') { var wv = +sb.querySelector('[data-w]').value; if (wv >= 16) { sb.hidden = true; editPic('size', wv); } }
+      else editPic(k);
+      return;
+    }
     var tb = e.target.closest('[data-tab]'); if (tb) { tab = tb.dataset.tab; body(); return; }
     var pc = e.target.closest('[data-pc]'); if (pc) { setIconColor(pc.dataset.pc); return; }
     if (e.target.closest('[data-more]')) { more += 480; var gg = ov.querySelector('.icon-grid'); if (gg) gg.innerHTML = iconCells(); return; }

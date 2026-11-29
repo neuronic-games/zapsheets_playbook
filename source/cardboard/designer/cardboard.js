@@ -439,7 +439,8 @@ function elLook(e) {
   if (isTextLike(e)) {
     s += 'font-family:\'' + (e.font || 'DINRegular') + '\',Arial,sans-serif;font-size:' + (e.size || 12) + 'pt;color:' + (e.color || '#111') + ';' +
          'text-align:' + (e.align || 'left') + ';padding:' + padCss(e) + ';line-height:' + (e.lh || 1.15) + ';' +
-         (e.bold ? 'font-weight:700;' : 'font-weight:400;') + (e.italic ? 'font-style:italic;' : '') + (e.upper ? 'text-transform:uppercase;' : '');
+         (e.bold ? 'font-weight:700;' : 'font-weight:400;') + (e.italic ? 'font-style:italic;' : '') + (e.upper ? 'text-transform:uppercase;' : '') +
+         (e.underline || e.strike ? 'text-decoration:' + (e.underline ? 'underline ' : '') + (e.strike ? 'line-through' : '') + ';' : '');
   }
   return s;
 }
@@ -1719,10 +1720,11 @@ function editCellInPlace(e) {
     if (done) return; done = true;
     if (!document.body.contains(inner)) save = false;   // taken away already (kept on the click that did it)
     var r = save ? fmtRead(inner) : { text: old, runs: oldRuns }, v = r.text;
+    var lifted = save && liftWholeFmt(e, r);   // the whole text formatted: onto the element, not the cell
     window.removeEventListener('scroll', place, true); window.removeEventListener('resize', place); bar.remove();
     if (_fmtEd === inner) _fmtEd = null;
     inner.removeAttribute('contenteditable'); inner.style.paddingTop = ''; node.classList.remove('editing', 'ed-dark');
-    var fmt = r.runs.length || oldRuns.length ? r.runs : undefined;
+    var fmt = r.runs.length || oldRuns.length || lifted ? r.runs : undefined;
     var same = fmtSame(old, oldRuns, v, fmt || []);
     if (!save || same || (fresh && !v.trim())) { render(); return; }
     if (fresh || !ROWS[rowIdx]) newCardRow();
@@ -1910,7 +1912,11 @@ function fmtPaste(ev) {   // pasted text comes in plain (its own formatting woul
 }
 function fmtBlur(ed) { setTimeout(function() { if (ed._picking || (document.activeElement && document.activeElement.closest && document.activeElement.closest('.fmt-box'))) return; fmtNow(ed); }, 0); }
 // Read only while the box is on the page (once the panel is redrawn its styles are gone and it would read as plain)
-function fmtNow(ed) { if (!ed || !document.body.contains(ed)) return; var r = fmtRead(ed); setRowValue(r.text, r.runs.length || r.had ? r.runs : undefined); }
+function fmtNow(ed) {
+  if (!ed || !document.body.contains(ed)) return;
+  var r = fmtRead(ed), lifted = liftWholeFmt(elById(selId), r);
+  setRowValue(r.text, r.runs.length || r.had || lifted ? r.runs : undefined);
+}
 // Clicking anywhere else keeps what was typed and formatted right then — before that click redraws the panel or the
 // card (which took the editor away before it could be kept, and its formatting was lost)
 window.addEventListener('pointerdown', function(ev) {
@@ -1978,6 +1984,28 @@ function fmtLook(text, runs) {
   return JSON.stringify(out);
 }
 function fmtSame(t1, r1, t2, r2) { return fmtNorm(t1) === fmtNorm(t2) && fmtLook(t1, r1) === fmtLook(t2, r2); }
+// Formatting on the whole of a card field's text (every letter bold, say) belongs to the element, for every card — not
+// to this card's cell. Lifted onto the element (bold, italic, underline, strike, color); the cell keeps no formatting.
+// Formatting on part of the text stays this card's own, in its cell.
+function wholeFmt(text, runs) {
+  if (!runs || !runs.length || !String(text || '').replace(/\s/g, '')) return null;
+  var rs = runs.slice().sort(function(a, b) { return (+a[0] || 0) - (+b[0] || 0); }), key = null, d0 = null;
+  for (var i = 0, k = -1; i < text.length; i++) {
+    while (k + 1 < rs.length && (+rs[k + 1][0] || 0) <= i) k++;
+    if (/\s/.test(text[i])) continue;   // line breaks and spaces don't count
+    var d = k >= 0 ? rs[k][1] || {} : {}, kk = JSON.stringify({ b: !!d.b, i: !!d.i, u: !!d.u, s: !!d.s, c: d.c || '' });
+    if (key === null) { key = kk; d0 = d; } else if (kk !== key) return null;
+  }
+  return d0 && Object.keys(d0).length ? d0 : null;
+}
+function liftWholeFmt(e, r) {   // r: {text, runs} as read from the editor → true when it went onto the element
+  var d = wholeFmt(r.text, r.runs); if (!d || !e) return false;
+  snapshot();
+  if (d.b) e.bold = true; if (d.i) e.italic = true; if (d.u) e.underline = true; if (d.s) e.strike = true; if (d.c) e.color = d.c;
+  r.runs = [];
+  changed(true);
+  return true;
+}
 function setRowValue(v, fmt) {   // fmt (from the formatted value box): [[start, {b,i,u,s,c}]], or undefined for plain text
   var e = elById(selId), row = ROWS[rowIdx]; if (!e || e.kind !== 'data') return;
   if (!requirePro('edit', function() {})) { renderAttrs(); return; }
@@ -3474,7 +3502,9 @@ function textAttrs(e) {
        '<div><span class="mini">Style</span><div class="seg">' +
        '<button type="button" class="' + (e.bold ? 'on' : '') + '" onclick="setProp(\'bold\',' + !e.bold + ');renderAttrs()" title="Bold"><b>B</b></button>' +
        '<button type="button" class="' + (e.italic ? 'on' : '') + '" onclick="setProp(\'italic\',' + !e.italic + ');renderAttrs()" title="Italic"><i>I</i></button>' +
-       '<button type="button" class="' + (e.upper ? 'on' : '') + '" onclick="setProp(\'upper\',' + !e.upper + ');renderAttrs()" title="Uppercase">AA</button></div></div></div>';
+       '<button type="button" class="' + (e.upper ? 'on' : '') + '" onclick="setProp(\'upper\',' + !e.upper + ');renderAttrs()" title="Uppercase">AA</button>' +
+       (e.underline ? '<button type="button" class="on" onclick="setProp(\'underline\',false);renderAttrs()" title="Underline (click to remove)"><u>U</u></button>' : '') +
+       (e.strike ? '<button type="button" class="on" onclick="setProp(\'strike\',false);renderAttrs()" title="Strikethrough (click to remove)"><s>S</s></button>' : '') + '</div></div></div>';
   h += '<div class="row2" style="margin-top:.45rem"><div><span class="mini">Align</span>' + seg('align', [['left', '⇤', 'Left'], ['center', '↔', 'Centre'], ['right', '⇥', 'Right']], e.align || 'left') + '</div>' +
        '<div><span class="mini">Vertical</span>' + seg('valign', [['top', vg('t'), 'Top'], ['middle', vg('m'), 'Middle'], ['bottom', vg('b'), 'Bottom']], e.valign || 'top') + '</div></div>';
   return h;

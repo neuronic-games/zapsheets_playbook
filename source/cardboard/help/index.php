@@ -177,7 +177,7 @@ table.keys tr.h td { background:#f6f5fd; font-family:'DINBlack',sans-serif; font
   <a href="cardboard/help#fields"><span class="n">11</span>Card fields</a>
   <a href="cardboard/help#text"><span class="n">12</span>Text style</a>
   <a href="cardboard/help#pictures"><span class="n">13</span>Pictures</a>
-  <a href="cardboard/help#mapping"><span class="n">14</span>Mappings</a>
+  <a href="cardboard/help#rules"><span class="n">14</span>Rules</a>
   <a href="cardboard/help#generated"><span class="n">15</span>Generated values</a>
   <a href="cardboard/help#arrange"><span class="n">16</span>Moving &amp; lining up</a>
   <a href="cardboard/help#layers"><span class="n">17</span>Layers, groups &amp; lists</a>
@@ -202,7 +202,7 @@ table.keys tr.h td { background:#f6f5fd; font-family:'DINBlack',sans-serif; font
   <div>
     <h1><span class="c">Card</span><span class="b">Board</span> Help</h1>
     <p>Design board game cards from a Google Sheet — one row per card — then print them or send them to Tabletop Simulator and Screentop.</p>
-    <div class="quick"><a href="cardboard/help#sheet">Set up a sheet</a><a href="cardboard/help#templates">Templates</a><a href="cardboard/help#elements">Design a card</a><a href="cardboard/help#mapping">Mappings</a><a href="cardboard/help#print">Print</a><a href="cardboard/help#saving">Saving</a></div>
+    <div class="quick"><a href="cardboard/help#sheet">Set up a sheet</a><a href="cardboard/help#templates">Templates</a><a href="cardboard/help#elements">Design a card</a><a href="cardboard/help#rules">Rules</a><a href="cardboard/help#print">Print</a><a href="cardboard/help#saving">Saving</a></div>
   </div>
   <img src="<?= $IMG ?>layout.jpg" alt="The CardBoard designer">
 </div>
@@ -331,7 +331,7 @@ table.keys tr.h td { background:#f6f5fd; font-family:'DINBlack',sans-serif; font
     <li><b>Formulas</b> show their result, as Sheets does; editing the cell shows the formula.</li>
     <li><b>Formatting inside a cell</b> — bold, italic, underline, strikethrough and colour on any words — shows here as on the cards. While you edit a cell, the formatting bar floats above it: select words and click <b>B</b>, <b>I</b>, <b>U</b>, <b>S</b> or a colour (or <kbd>⌘B</kbd> <kbd>⌘I</kbd> <kbd>⌘U</kbd>). <b>[ Tag ]</b> puts a tag from your list where the cursor is. The picture button (🖼) makes the cell a picture: upload one, drop it, or paste a link — the cell becomes its link. It’s saved into the sheet’s cell, formatting and all.</li>
     <li><kbd>⌘C</kbd> / <kbd>⌘V</kbd> copy a cell to another with its formatting (and formatted text from Google Sheets keeps its look when pasted).</li>
-    <li>Cells always show the values in your sheet — not mappings, since different elements can map the same field differently.</li>
+    <li>Cells always show the values in your sheet — not what rules make of them, since different elements can treat the same field differently.</li>
     <li><b>↶ ↷</b> undo and redo your edits here (<kbd>⌘Z</kbd>, <kbd>⇧⌘Z</kbd>). <b>Reload</b> reads this deck from the sheet again.</li>
   </ul>
   <h3>Find and replace</h3>
@@ -354,7 +354,7 @@ table.keys tr.h td { background:#f6f5fd; font-family:'DINBlack',sans-serif; font
     <li><b>Move a column:</b> drag its heading and drop it where the line shows. <b>Resize:</b> drag a heading's right edge (double-click the edge to fit). This order is also the order of the fields in the Layout view's Card list — your sheet's columns don't move.</li>
     <li><b>Insert a column to the right</b> (a heading's menu) adds a column right after that one, with its name ready to type. It's added to your sheet when you save.</li>
     <li><b>Pin</b> keeps that column and the ones before it at the left while you scroll right (📌 marks it). Pin another column to move the line, or <b>Unpin</b> in the same menu.</li>
-    <li><b>Rename</b> changes the heading in your sheet, and the layout follows: Card fields, <code>{Column}</code> in text, mappings and hidden fields all switch to the new name.</li>
+    <li><b>Rename</b> changes the heading in your sheet, and the layout follows: Card fields, <code>{Column}</code> in text, rules and hidden fields all switch to the new name.</li>
     <li><b>Hide field</b> tucks a column away here and in the Card list; it stays in the sheet and on any card that uses it. <b>Show all</b> brings hidden ones back.</li>
     <li><b>Delete</b> a card or column: it disappears straight away and is deleted from the sheet when you save.</li>
   </ul>
@@ -380,8 +380,8 @@ table.keys tr.h td { background:#f6f5fd; font-family:'DINBlack',sans-serif; font
   <?= steps([['add-field-1', 'Find the field in the <b>Card</b> list — it shows this card’s value.'], ['add-field-mid', 'Drag it onto the card.'], ['add-field-2', 'Drop it. It’s selected, ready to style in the right panel.']], 'Put a field on the card') ?>
   <div class="cards">
     <div class="card"><b>Text</b> <span style="opacity:.55;font-weight:400">(Fixed)</span><p>Fixed wording, like a title or rules. Put a field name in braces — <code>{Cost}</code> — to fill it in from each card: <em>“Costs {Cost} gold”</em>.</p></div>
-    <div class="card"><b>Card</b><p>One field of your deck (Name, Cost, Art…) — shown as text, a picture, or through a mapping.</p></div>
-    <div class="card"><b>Image</b> <span style="opacity:.55;font-weight:400">(Fixed)</span><p>The same picture on every card: a logo, a frame, an icon. Fixed text and pictures can switch to a <a href="cardboard/help#mapping">Mapping</a> too.</p></div>
+    <div class="card"><b>Card</b><p>One field of your deck (Name, Cost, Art…) — shown as text or a picture, and changed per card by rules.</p></div>
+    <div class="card"><b>Image</b> <span style="opacity:.55;font-weight:400">(Fixed)</span><p>The same picture on every card: a logo, a frame, an icon. Any element can change per card with a <a href="cardboard/help#rules">rule</a>.</p></div>
     <div class="card"><b>Shape</b><p>Rectangle, rounded, circle, line, triangle, diamond, hexagon or star, with fill and outline.</p></div>
     <div class="card"><b>Generated</b><p>A number sequence, a random number, or a pick from a list.</p></div>
   </div>
@@ -394,7 +394,7 @@ table.keys tr.h td { background:#f6f5fd; font-family:'DINBlack',sans-serif; font
     <div>
       <ul>
         <li><b>Column</b> — which field it shows.</li>
-        <li><b>Show as</b> — <b>Text</b>, <b>Image</b> (for a field of picture links) or <b>Mapping</b> (see <a href="cardboard/help#mapping">Mappings</a>).</li>
+        <li><b>Show as</b> — <b>Text</b>, or <b>Image</b> (for a field of picture links). To show something else for some values, add a <a href="cardboard/help#rules">rule</a>.</li>
         <li><b>Value for row N</b> — this card's value, exactly as typed in the sheet (tags still in brackets). Edit it here, or double-click the field on the card to edit it in place: <kbd>Enter</kbd> keeps it, <kbd>Shift</kbd>+<kbd>Enter</kbd> adds a line, <kbd>Esc</kbd> cancels. While you edit, the formatting bar appears — bold, italic, underline, strikethrough, colours and <b>[ Tag ]</b> — and the formatting is saved into the cell. It goes to the sheet with your next save.</li>
       </ul>
       <h3>The Card list</h3>
@@ -447,20 +447,24 @@ table.keys tr.h td { background:#f6f5fd; font-family:'DINBlack',sans-serif; font
   </ul>
 </section>
 
-<section class="topic" id="mapping">
-  <h2><span class="n">14</span>Mappings</h2>
-  <p class="lead">A mapping shows something different for each value of a field: a flame for <em>Fire</em> cards, “❄ FROST” for <em>Ice</em> cards. Each value can become text <em>or</em> a picture, so one element can be a word on one card and an icon on the next.</p>
-  <?= steps([['mapping-0', 'Select a Card field and choose <b>Show as → Mapping</b>.'], ['mapping', 'Add a row for each value: type the text it becomes, or click the picture button to use a picture or a tag. <em>Fire</em> becomes a flame.'], ['mapping-2', 'Step to the next card: <em>Ice</em> becomes the text “❄ FROST”.']], 'Map a field’s values to text and pictures') ?>
+<section class="topic" id="rules"><span id="mapping"></span>
+  <h2><span class="n">14</span>Rules</h2>
+  <p class="lead">A rule changes an element or a group on the cards whose column matches: <em>“When Type is Fire, show a flame and make the name red.”</em> Rules can change what something shows, how it looks, where it sits, or hide it.</p>
+  <?= shot('rules', 'Two rules on the Type field: Fire cards show “🔥 FIRE”, Ice cards show an icon. The rule matching this card is highlighted.') ?>
+  <ol>
+    <li>Select an element (or a group) and click <b>+ Add a rule</b> in the right panel, under its position.</li>
+    <li><b>When</b>: pick a column and a test — <b>is</b>, <b>is not</b>, <b>contains</b>, <b>is empty</b>, <b>is not empty</b>, <b>is more than</b>, <b>is less than</b> or <b>is between</b> — and the value. The list suggests the values already in your sheet; for <b>is</b> and <b>is not</b> you can give several, separated by commas (<em>Fire, Ice</em>).</li>
+    <li><b>Then</b>: choose what changes, and to what. <b>+ Change something</b> adds another change to the same rule.</li>
+  </ol>
   <ul>
-    <li>The list suggests the values already in your sheet; a new empty row appears as you fill each one. The row matching the current card is highlighted.</li>
-    <li>A value with no row shows as it is (or as its picture, if it's a picture link or a tag).</li>
-    <li>Results can be <a href="cardboard/help#tags">tags</a> like <code>[fire]</code>, so changing the tag changes every card.</li>
-    <li>Double-click the element on the card to change that card's value.</li>
-    <li><b>Fixed text and pictures</b> can map too: their <b>Show as</b> is <b>Fixed</b> or <b>Mapping</b>. Choosing <b>Fixed</b> again brings back the text or picture they had.</li>
-    <li><b>Mappings are remembered for the field</b>, even if you delete the element or set it back to Text: choose <b>Mapping</b> again on any element showing that field and they come back. The Cards view always shows the values as they are in your sheet, since different elements can map the same field differently.</li>
+    <li><b>What it shows</b> — <b>Text</b> (fixed words; <code>{Column}</code> and <a href="cardboard/help#tags">tags</a> work), a <b>Picture</b> (upload, a link, or one of the <a href="cardboard/help#icons">icons</a>) or another <b>Column</b>. So one element can be a word on one card and an icon on the next.</li>
+    <li><b>How it looks</b> — text color, font, size, bold, italic, uppercase, alignment; fill and outline for shapes; background, border, corners, fit and opacity.</li>
+    <li><b>Where it sits</b> — X, Y, width, height and rotation; a group can <b>move right</b> or <b>down</b> by some points.</li>
+    <li><b>Hide</b> — leave it off those cards (in print and exports too). While designing, a hidden element shows faint while it’s selected; a hidden group while you’ve picked it in Layers.</li>
+    <li>Every rule that matches applies, top to bottom — so <em>Type is Fire → red</em> and <em>Cost is more than 5 → bigger</em> can both apply. Where two set the same thing, the lower one wins.</li>
+    <li>Each rule says whether the current card matches (<b>✓ this card</b>), and step through the cards to see the others.</li>
+    <li>Designs made with the old <b>Mappings</b> and groups’ <b>Show when</b> were turned into rules automatically — they look the same.</li>
   </ul>
-  <h3>Groups that show only on some cards</h3>
-  <p>Select a group and set <b>Show as → Mapping</b>: pick a column, then click the values the group shows for — say, a treasure frame only on <em>Treasure</em> cards. On other cards it’s left out (in print and exports too). While designing, a hidden group appears faint only while you’ve picked it in Layers.</p>
 </section>
 
 <section class="topic" id="generated">
@@ -531,7 +535,7 @@ table.keys tr.h td { background:#f6f5fd; font-family:'DINBlack',sans-serif; font
       <p>Click the round flip button at the top left of the card to design the back. It works just like the front, with its own background; the size, corners and border are shared by both sides.</p>
       <ul>
         <li>If nothing on the back changes from card to card, every card shares one back.</li>
-        <li>Add a Card field, a <code>{Field}</code> in text, a mapping or a Generated value, and each card gets its own back — <b>Unique backs</b> in Export, where the preview shows the backs sheets too. Tabletop Simulator’s “hidden card” slot (what others see of a card in your hand) is then a plain purple CardBoard card, since no one back fits all.</li>
+        <li>Add a Card field, a <code>{Field}</code> in text, a rule or a Generated value, and each card gets its own back — <b>Unique backs</b> in Export, where the preview shows the backs sheets too. Tabletop Simulator’s “hidden card” slot (what others see of a card in your hand) is then a plain purple CardBoard card, since no one back fits all.</li>
       </ul>
     </div>
   </div>

@@ -135,6 +135,12 @@ Last updated: 2026-11-26.
   `fromtemplate` copies the tab's values (formulas kept), heading style and layout into the new sheet (its empty
   Sheet1 is renamed). Template art: `images/cardboard-templates/*.webp`. The sample sheet is editable by anyone
   with the link (anonymous edits worked) — worth locking down.
+- **Rules** (replaced Mappings and groups' "Show when"): `e.rules` / `g.rules` = [{id, field, op (is | not | has | empty |
+  filled | gt | lt | between), value (is/not: comma list), value2, set: {prop: value}}]. All matching rules apply in
+  order (`ruled`, `ruleEffect`); `ruledFace` gives renderCardHTML the face as this card shows it (hidden left out,
+  faint while selected; a group's dx/dy moves its members). `set` keys: hide, text / src / field (what it shows),
+  any look key, x/y/w/h/rot; groups: hide, look, dx/dy. Panel: `rulesAttrs(kind, id, o)` with `RULE_PROPS`.
+  `normalize` converts old `as:'map'` mappings and `g.when` into rules and drops `lay.maps`. Help section 14 (#rules).
 - **Card shapes**: `card.shape` '' | 'circle' | 'hex' (flat-topped, `HEX_PTS`); sizes `circle` 252×252 and `hex` 270×234 in
   `CARD_SIZES` set it. `cardStyle` clips (not while designing), `cardShapeOverlay` draws the hex border and the faint
   outside while designing; print's Outline cut draws the shape (`cutOutline`); exports without "round" drop the shape.

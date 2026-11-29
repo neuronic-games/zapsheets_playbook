@@ -555,6 +555,29 @@ img.el-img { -webkit-user-drag:none; user-select:none; }
 .map-box::after { top:-7.5px; border-width:0 8px 8px 8px; border-color:transparent transparent #f3f1ff transparent; }   /* a Mapping's settings, kept together */
 .map-box > .lbl:first-of-type, .map-box > .mini:first-child { margin-top:.5rem; }
 .map-box .inp, .map-box .sel { background:#fff; }
+.rule-box { margin:.1rem 0 .55rem; padding:.55rem .6rem .5rem; border:1.5px solid #e3e0f0; border-radius:10px; background:#faf9fd; }
+.rule-box.on { border-color:#a99cff; background:#f4f1ff; }
+.rule-head { display:flex; align-items:center; gap:.4rem; font-family:'DINBlack',sans-serif; font-size:.62rem; letter-spacing:.08em; text-transform:uppercase; color:#6b6790; margin-bottom:.35rem; }
+.rule-hit { font-family:'DINRegular',sans-serif; letter-spacing:0; text-transform:none; font-size:.7rem; color:#a0a4bb; }
+.rule-box.on .rule-hit { color:#4b3fa8; }
+.rule-x { margin-left:auto; width:22px; height:22px; flex:none; border:none; border-radius:50%; background:none; color:#a0a4bb; font-size:1rem; line-height:1; cursor:pointer; }
+.rule-x:hover { background:#fff1f2; color:#c0392b; }
+.rule-when { display:grid; grid-template-columns:1fr 1fr; gap:.35rem; }
+.rule-vals { display:flex; align-items:center; gap:.35rem; margin-top:.35rem; font-size:.72rem; color:#8a8fa8; }
+.rule-vals .inp { flex:1; min-width:0; }
+.rule-then { font-family:'DINBlack',sans-serif; font-size:.62rem; letter-spacing:.08em; text-transform:uppercase; color:#6b6790; margin:.5rem 0 .3rem; }
+.rule-set { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr) 22px; gap:.35rem; align-items:center; margin-bottom:.3rem; }
+.rule-set .rs-val { min-width:0; }
+.rule-set .rs-val .sel, .rule-set .rs-val .inp { width:100%; }
+.rule-set .color-row { display:flex; gap:.3rem; }
+.rule-set .color-row .inp { min-width:0; }
+.rs-note { font-size:.72rem; }
+.rs-pic { display:flex; align-items:center; gap:.35rem; width:100%; height:2.05rem; padding:0 .4rem; border:1.5px solid #d6d9e6; border-radius:7px; background:#fff; color:#2e2763; font-size:.74rem; cursor:pointer; overflow:hidden; }
+.rs-pic img, .rs-pic svg { width:20px; height:20px; object-fit:contain; flex:none; }
+.rs-pic span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.rule-addset { border:none; background:none; color:#4b3fa8; font-size:.74rem; padding:.15rem 0; cursor:pointer; }
+.rule-addset:hover { text-decoration:underline; }
+.rule-add { width:100%; }
 .when-vals { display:flex; flex-wrap:wrap; gap:.3rem; }
 .when-v { border:1.5px solid #d6d9e6; border-radius:999px; background:#fff; color:#4a4e69; font:inherit; font-size:.78rem; padding:.2rem .65rem; cursor:pointer; }
 .when-v:hover { border-color:#a99cff; }

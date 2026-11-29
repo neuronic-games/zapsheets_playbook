@@ -58,43 +58,72 @@ function $(id) { return document.getElementById(id); }
 function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
 function r1(v) { return Math.round(v * 10) / 10; }
 function isTextLike(e) { return e.kind === 'text' || e.kind === 'gen' || (e.kind === 'data' && !dataIsImage(e)); }
-// Data shown through a mapping: e.as === 'map', e.map = {items:[{v, t, src}]}.
-// The card's value in e.field picks the item whose v matches (ignoring case); each item shows
-// either a text (t) or a picture (src), so one element can be text on one card and a picture on
-// the next. A value with no match shows as it is (a picture if it's a picture link or [tag]).
 function dataIsImage(e) { return e.kind === 'data' && e.as === 'image'; }
-function mapPicture(e, row) {   // the picture a mapped element shows on this card, or ''
-  if (!row) return '';
-  var hit = mapHit(e, row);
-  return hit ? (hit.src ? imageUrl(picRef(hit.src)) : '') : imageUrl(picRef(cleanVal(row[e.field]).trim()));
+// ── Rules: any element or group can have rules (e.rules / g.rules = [{id, field, op, value, value2, set}]).
+// A rule whose condition holds for the card's row applies its changes (set): every matching rule applies, top to
+// bottom, so a later one wins where two set the same thing. Changes are any attribute (color, size, x, opacity…),
+// hide, or what it shows: text (fixed text, {Column} and [tags] work), src (a picture, icon or [tag]) or field
+// (another column). Groups can also be hidden, change their look, or move their members (dx, dy).
+var RULE_OPS = [['is', 'is'], ['not', 'is not'], ['has', 'contains'], ['empty', 'is empty'], ['filled', 'is not empty'], ['gt', 'is more than'], ['lt', 'is less than'], ['between', 'is between']];
+function ruleVals(v) { return String(v == null ? '' : v).split(',').map(function(x) { return x.trim().toLowerCase(); }).filter(Boolean); }
+function ruleMatch(r, row) {
+  if (!r || !r.field || !row) return false;
+  var raw = cleanVal(row[r.field]).trim(), v = raw.toLowerCase(), n = parseFloat(raw), a = parseFloat(r.value), b = parseFloat(r.value2);
+  switch (r.op || 'is') {
+    case 'is':     return ruleVals(r.value).indexOf(v) >= 0;
+    case 'not':    return ruleVals(r.value).indexOf(v) < 0;
+    case 'has':    var w = String(r.value || '').trim().toLowerCase(); return !!w && v.indexOf(w) >= 0;
+    case 'empty':  return !v;
+    case 'filled': return !!v;
+    case 'gt':     return !isNaN(n) && !isNaN(a) && n > a;
+    case 'lt':     return !isNaN(n) && !isNaN(a) && n < a;
+    case 'between': return !isNaN(n) && !isNaN(a) && !isNaN(b) && n >= Math.min(a, b) && n <= Math.max(a, b);
+  }
+  return false;
 }
-function mapHit(e, row) {
-  if (!row || !e.map) return null;
-  var low = cleanVal(row[e.field]).trim().toLowerCase(); if (!low) return null;
-  return (e.map.items || []).filter(function(it) { return String(it.v || '').trim().toLowerCase() === low; })[0] || null;
+function ruleEffect(c, k, v) {
+  if (k === 'hide') { c._hide = !!v; return; }
+  if (k === 'text') { c.kind = 'text'; c.text = String(v == null ? '' : v); delete c.as; return; }
+  if (k === 'src') { c.kind = 'image'; c.src = String(v || ''); delete c.as; if (!c.fit) c.fit = 'contain'; return; }
+  if (k === 'field') { if (c.kind === 'image' || dataIsImage(c)) { c.kind = 'data'; c.as = 'image'; } else if (c.kind !== 'shape') { c.kind = 'data'; c.as = 'text'; } c.field = v; return; }
+  if (k === 'dx' || k === 'dy') { c[k] = (+c[k] || 0) + (+v || 0); return; }
+  c[k] = v;
 }
-// Each field's mappings are also kept with the layout (lay.maps = {field: {items}}), so they stay when the element
-// showing them is deleted or set back to Text: choosing Mapping again brings them back, and the Cards view keeps
-// showing "value → result" for that field.
-function rememberMaps(lay) {
-  lay = lay || layout; if (!lay) return;
-  if (!lay.maps) lay.maps = {};
-  [lay, lay.back || {}].forEach(function(f) {
-    (f.els || []).forEach(function(e) {
-      if (e.kind === 'data' && e.as === 'map' && e.map && e.field) lay.maps[e.field] = { items: JSON.parse(JSON.stringify(e.map.items || [])) };
-    });
+// The element (or group) as this card shows it: a copy with its matching rules applied (the thing itself if none)
+function ruled(o, row) {
+  if (!o || !o.rules || !o.rules.length || !row) return o;
+  var c = null;
+  o.rules.forEach(function(r) {
+    if (!ruleMatch(r, row)) return;
+    c = c || Object.assign({}, o);
+    Object.keys(r.set || {}).forEach(function(k) { ruleEffect(c, k, r.set[k]); });
   });
+  return c || o;
 }
-function savedMap(field) {   // a copy of the field's remembered mappings, or an empty one
-  var m = layout && layout.maps && layout.maps[field];
-  return { items: m && m.items ? JSON.parse(JSON.stringify(m.items)) : [] };
+// A face (front or back) as this card shows it: groups and elements with their rules applied; a group's move
+// (dx / dy) carried to its members. Hidden elements are left out (while designing, kept faint while picked).
+function ruledFace(face, row, designing) {
+  var any = (face.els || []).some(function(e) { return e.rules && e.rules.length; }) || (face.groups || []).some(function(g) { return g.rules && g.rules.length; });
+  if (!any || !row) return face;
+  var groups = (face.groups || []).map(function(g) { return ruled(g, row); }), gm = {};
+  groups.forEach(function(g) { gm[g.id] = g; });
+  var els = [];
+  (face.els || []).forEach(function(e) {
+    var c = ruled(e, row), g = e.group && gm[e.group];
+    if (g && (g.dx || g.dy)) { if (c === e) c = Object.assign({}, e); c.x = (+c.x || 0) + (+g.dx || 0); c.y = (+c.y || 0) + (+g.dy || 0); }
+    if (c._hide) { if (!designing || !isSel(e.id)) return; c._faint = true; }
+    els.push(c);
+  });
+  return Object.assign({}, face, { els: els, groups: groups });
 }
+function hasRules(f) { return (f.els || []).some(function(e) { return e.rules && e.rules.length; }) || (f.groups || []).some(function(g) { return g.rules && g.rules.length; }); }
 // The front is the layout itself; the back is layout.back ({bg, els})
 function faceOf(lay, s) { return s === 'back' ? lay.back : lay; }
 function curEls() { return faceOf(layout, side).els; }
 // Does the back change from card to card (column values, generated values)?
 function backVaries(lay) {
-  return (lay || layout).back.els.some(function(e) { return e.kind === 'data' || e.kind === 'gen' || (e.kind === 'text' && /\{[^{}]+\}/.test(e.text || '')); });
+  var b = (lay || layout).back;
+  return hasRules(b) || b.els.some(function(e) { return e.kind === 'data' || e.kind === 'gen' || (e.kind === 'text' && /\{[^{}]+\}/.test(e.text || '')); });
 }
 function isImageLike(e) { return e.kind === 'image' || dataIsImage(e); }
 
@@ -120,6 +149,18 @@ function normalize(lay) {
       } else delete e.map;
       delete e.mapOn;
     }
+    // Mappings (value → text or picture) became Rules: "When {field} is {value} → text / picture"
+    if (e.kind === 'data' && e.as === 'map') {
+      e.as = 'text';
+      var rs = e.rules || [];
+      ((e.map && e.map.items) || []).forEach(function(it) {
+        if (!String(it.v || '').trim() || (!it.src && it.t == null)) return;
+        rs.push({ id: uid(), field: e.field, op: 'is', value: String(it.v).trim(), set: it.src ? { src: it.src } : { text: it.t || '' } });
+      });
+      if (rs.length) e.rules = rs;
+      if (e.map && (e.map.items || []).some(function(it) { return it.src; }) && !e.fit) e.fit = 'contain';
+    }
+    delete e.map; delete e.was;
     return e;
   }
   lay.els = (lay.els || []).map(fix);
@@ -134,8 +175,16 @@ function normalize(lay) {
   if (!Array.isArray(lay.groups)) lay.groups = [];
   if (!Array.isArray(lay.back.groups)) lay.back.groups = [];
   if (!Array.isArray(lay.hidden)) lay.hidden = [];
-  if (!lay.maps || typeof lay.maps !== 'object' || Array.isArray(lay.maps)) lay.maps = {};
-  rememberMaps(lay);
+  // A group's "Show when {field} is one of …" became a rule that hides it otherwise
+  [lay.groups, lay.back.groups].forEach(function(gs) {
+    gs.forEach(function(g) {
+      var w = g.when; if (!w) return; delete g.when; if (!w.field) return;
+      var vals = (w.values || []).map(function(v) { return String(v).trim(); }).filter(Boolean);
+      g.rules = (g.rules || []).concat(vals.length ? [{ id: uid(), field: w.field, op: 'not', value: vals.join(', '), set: { hide: true } }]
+        : [{ id: uid(), field: w.field, op: 'filled', set: { hide: true } }, { id: uid(), field: w.field, op: 'empty', set: { hide: true } }]);
+    });
+  });
+  delete lay.maps;
   lay.v = 3;
   return lay;
 }
@@ -436,12 +485,6 @@ function elInner(e, row, ctx) {
     }
     case 'data':
       if (e.as === 'image') return imgDiv(row ? imageUrl(row[e.field]) : '', e, ctx.designing ? e.field : '', ctx);
-      if (e.as === 'map') {
-        var mu = mapPicture(e, row), hit = mapHit(e, row);
-        if (mu) return imgDiv(mu, e, '', ctx);
-        if (!row) return '<span class="el-empty">' + esc(e.field) + '</span>';
-        return hit ? rich(hit.t || '', ctx) : richCell(row, e.field, ctx);
-      }
       return row ? richCell(row, e.field, ctx) : '<span class="el-empty">' + esc(e.field) + '</span>';
     case 'image': { var iu = imageUrl(picRef(e.src)); return iu || ctx && ctx.designing ? imgDiv(iu, e, 'Drop an image here, or double-click to choose', ctx) : ''; }
     case 'shape': return shapeSVG(e);
@@ -481,17 +524,17 @@ function listPlace(g, bb, card) {
 }
 function renderCardHTML(lay, row, designing, ctx) {
   ctx = Object.assign({ card: 0, row: 0 }, ctx || {}, { designing: !!designing });
-  var face = faceOf(lay, ctx.side), cs = ctx.side === 'back' ? Object.assign({}, lay.card, { bg: lay.back.bg }) : lay.card;
+  var face = ruledFace(faceOf(lay, ctx.side), row, designing), cs = ctx.side === 'back' ? Object.assign({}, lay.card, { bg: lay.back.bg }) : lay.card;
   var h = '<div class="card' + (designing ? ' designing' : '') + (ctx.side === 'back' ? ' back' : '') + (cs.shape ? ' shape-' + cs.shape : '') + '" style="' + cardStyle(cs, designing) + '">';
   var keyIds = designing ? (keyUnit() || []).map(function(x) { return x.id; }) : [];
   function elHTML(e, list) {
     var inner = elInner(e, row, ctx);
     // In a list, a text or picture with nothing to show takes no room at all
     if (list && (inner === '' || (isTextLike(e) && !/<(img|svg)\b/.test(inner) && !inner.replace(/<[^>]*>/g, '').trim()))) return '';
-    var cls = 'el k-' + e.kind + (hasAuto(e) ? (e.autoW ? ' auto-w' : '') + (e.autoH ? ' auto-h' : '') : '') + (dataIsImage(e) || (e.kind === 'data' && e.as === 'map' && mapPicture(e, row)) ? ' as-image' : '') + (e.valign === 'middle' ? ' v-middle' : e.valign === 'bottom' ? ' v-bottom' : '') + (designing && isSel(e.id) ? ' picked' + (multi.length ? ' multi' : '') : '');
+    var cls = 'el k-' + e.kind + (hasAuto(e) ? (e.autoW ? ' auto-w' : '') + (e.autoH ? ' auto-h' : '') : '') + (dataIsImage(e) ? ' as-image' : '') + (e.valign === 'middle' ? ' v-middle' : e.valign === 'bottom' ? ' v-bottom' : '') + (designing && isSel(e.id) ? ' picked' + (multi.length ? ' multi' : '') : '');
     if (designing && UPLOADING[e.id]) cls += ' img-loading';
     if (keyIds.indexOf(e.id) >= 0) cls += ' key';
-    if (e.group && off[e.group]) cls += ' when-off';
+    if ((e.group && off[e.group]) || e._faint) cls += ' when-off';
     var st = elStyle(e, lay.card);
     if (list && hasAuto(e)) st = st.replace(/transform:[^;]*;/, '') + (e.rot ? 'transform:rotate(' + e.rot + 'deg);' : '');   // in a list it flows; no anchoring
     if (list) {   // sized by its contents along the list: as wide (or as tall) as it needs, up to its own box
@@ -508,9 +551,9 @@ function renderCardHTML(lay, row, designing, ctx) {
   // Groups set out as a horizontal or vertical list flow their members, in Layers order, from the group's top-left corner
   var lists = {}, selG = designing && multi.length ? selGroupId() : '';
   (face.groups || []).forEach(function(g) { if (g.list === 'h' || g.list === 'v') lists[g.id] = g; });
-  // A group with a Mapping shows only on cards whose value is one of its values (faint while designing, so it can still be picked)
+  // A group a rule hides on this card (faint while designing, so it can still be picked)
   var off = {};
-  (face.groups || []).forEach(function(g) { if (!groupShows(g, row)) off[g.id] = 1; });
+  (face.groups || []).forEach(function(g) { if (g._hide) off[g.id] = 1; });
   // …and while designing, only once it (or one of its members) is picked in the Layers list
   var picked = designing ? selIdsNow() : [];
   Object.keys(off).forEach(function(gid) { if (!face.els.some(function(e) { return e.group === gid && picked.indexOf(e.id) >= 0; })) off[gid] = 2; });
@@ -1272,7 +1315,7 @@ function setRowPicture(e, url) {   // the picture's address goes into this row's
   setRowCell(e, url);
   toast(url ? 'Picture set for this row — Save to put it in the sheet' : 'Picture removed from this row — Save to update the sheet');
 }
-function uploadImage(id, file, slot) {   // slot: a mapping item's index, for its picture
+function uploadImage(id, file, slot) {   // slot: a function to hand the uploaded picture to (else it's the element's)
   if (!isImageFile(file)) { toast('Use a PNG, JPG, GIF or WebP picture', true); return; }
   if (!requirePro('upload', function() { uploadImage(id, file, slot); })) return;
   if (file.size > 10 * 1024 * 1024) { toast('That picture is over 10 MB', true); return; }
@@ -1281,23 +1324,23 @@ function uploadImage(id, file, slot) {   // slot: a mapping item's index, for it
   cbPost(APP_BASE + 'push/uploadImage.php', fd)
     .then(function(r) {
       if (!r || r.error || !r.url) throw new Error(r && r.error ? r.error : 'Upload failed');
-      delete UPLOADING[id]; if (slot == null) setImageSrc(id, r.url); else setMapSrc(id, slot, r.url);
+      delete UPLOADING[id]; if (typeof slot === 'function') slot(r.url); else setImageSrc(id, r.url);
     })
     .catch(function(err) { delete UPLOADING[id]; render(); toast('Couldn\'t upload — ' + err.message, true); });
 }
 function closeImagePicker() { var p = $('imgPicker'); if (p) { if (p._close) p._close(); else p.remove(); } }
-function openImagePicker(ev, id, slot) {   // slot: pick the picture for one value of an image mapping
+function openImagePicker(ev, id) {
   if (ev) { ev.preventDefault(); ev.stopPropagation(); }
   var e = elById(id); if (!e) return;
   if (selId !== id) selectEl(id);
   closeImagePicker();
-  var cur = slot == null ? curSrc(e) : ((e.map && e.map.items[slot]) || {}).src || '';
+  var cur = curSrc(e);
   picDialog({
-    title: slot != null ? 'Picture when ' + e.field + ' is ' + (((e.map.items[slot] || {}).v) || '…') : e.kind === 'data' ? 'Picture for row ' + (rowIdx + 1) : 'Picture',
+    title: e.kind === 'data' ? 'Picture for row ' + (rowIdx + 1) : 'Picture',
     value: cur, tab: parseIcon(cur) ? 'icons' : 'image', tags: true, remove: !!cur,
-    note: e.kind === 'data' && slot == null ? 'Saved in row ' + (rowIdx + 1) + '’s <b>' + esc(e.field) + '</b> cell in the sheet.' : '',
-    pick: function(u) { if (slot == null) setImageSrc(id, u); else setMapSrc(id, slot, u); },
-    file: function(f) { uploadImage(id, f, slot); }   // shows its progress on the card
+    note: e.kind === 'data' ? 'Saved in row ' + (rowIdx + 1) + '’s <b>' + esc(e.field) + '</b> cell in the sheet.' : '',
+    pick: function(u) { setImageSrc(id, u); },
+    file: function(f) { uploadImage(id, f); }   // shows its progress on the card
   });
 }
 document.addEventListener('pointerdown', function(ev) {
@@ -2110,7 +2153,6 @@ function snapshot() { undoStack.push(JSON.stringify(layout)); if (undoStack.leng
 function undo() { if (!undoStack.length) return; redoStack.push(JSON.stringify(layout)); layout = JSON.parse(undoStack.pop()); fixSel(); changed(); }
 function redo() { if (!redoStack.length) return; undoStack.push(JSON.stringify(layout)); layout = JSON.parse(redoStack.pop()); fixSel(); changed(); }
 function changed(keepAttrs) {
-  rememberMaps();
   setDirty(true);
   if (layout && JSON.stringify(layout.hidden || []) !== _lastHidden) { _lastHidden = JSON.stringify(layout.hidden || []); renderData(); if (GRID && _activeTab === 'data') renderGrid(); }
   lsPut('cb_draft:' + SHEET_ID + ':' + curTab, JSON.stringify(layout));
@@ -2855,7 +2897,7 @@ function multiAttrs() {
     if (mode) h += '<p class="muted" style="margin:.35rem 0 0">In the Layers order, top first — drag there to reorder. Empty text and pictures take no room.</p>';
   }
   if (g) h += groupLookAttrs(g);
-  if (g) h += groupWhenAttrs(gid, g);
+  if (g) h += rulesAttrs('g', gid, g);
   if (g) h += repeatAttrs('g', gid, g.rep);
   h += actionsHTML(g ? 'ungroup' : 'group');
   h += '<span class="lbl">Shortcuts</span><p class="muted" style="margin:0">⌘G group · ⇧⌘G ungroup · ⌘A select all · Shift or ⌘-click to add to the selection</p>';
@@ -2866,51 +2908,146 @@ var LIST_ICONS = {
   h: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="currentColor"><rect x="2" y="8" width="6" height="8" rx="1.5"/><rect x="9.5" y="8" width="5" height="8" rx="1.5" opacity=".7"/><rect x="16" y="8" width="6" height="8" rx="1.5" opacity=".45"/></svg>',
   v: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="currentColor"><rect x="6" y="2" width="12" height="5.5" rx="1.5"/><rect x="6" y="9.25" width="9" height="5.5" rx="1.5" opacity=".7"/><rect x="6" y="16.5" width="11" height="5.5" rx="1.5" opacity=".45"/></svg>'
 };
-// ── A group's Mapping: show it only on cards whose value in a column is one of its values ──
-function groupShows(g, row) {
-  var w = g && g.when; if (!w || !w.field || !row) return true;
-  var v = cleanVal(row[w.field]).trim().toLowerCase();
-  return (w.values || []).some(function(x) { return String(x).trim().toLowerCase() === v; });
-}
-function groupWhenAttrs(gid, g) {
-  var w = g.when, h = '<span class="lbl">Show as</span><div class="seg">' +
-    '<button type="button" class="' + (w ? '' : 'on') + '" title="The group shows on every card" onclick="setGroupWhen(\'' + gid + '\',false)">Fixed</button>' +
-    '<button type="button" class="' + (w ? 'on' : '') + '" title="Show the group only on cards whose value in a column is one you pick" onclick="setGroupWhen(\'' + gid + '\',true)">Mapping</button></div>';
-  if (!w) return h;
-  h += '<div class="map-box" style="--n:2">';
-  var known = FIELDS.indexOf(w.field) >= 0;
-  h += '<span class="mini">Column</span><select class="sel" onchange="setGroupWhenField(\'' + gid + '\',this.value)">' +
-       FIELDS.map(function(f) { return '<option' + (f === w.field ? ' selected' : '') + '>' + esc(f) + '</option>'; }).join('') + (known ? '' : '<option selected>' + esc(w.field) + '</option>') + '</select>';
-  var vals = [], seen = {};
-  (w.values || []).concat(ROWS.map(function(r) { return cleanVal(r[w.field]).trim(); })).forEach(function(v) {
-    var k = String(v).trim().toLowerCase(); if (!k || seen[k] || vals.length >= 80) return; seen[k] = 1; vals.push(String(v).trim());
+// ── Rules panel: for an element (kind 'e') or a group ('g'). Each rule: When [column] [is …] [value] → changes ──
+// [key, label, editor, who]: who = t (text-like), i (picture), s (shape), a (any element), g (group)
+var RULE_PROPS = [
+  ['hide', 'Hide', 'hide', 'ag'],
+  ['text', 'Text', 'text', 'ti'], ['src', 'Picture', 'pic', 'ti'], ['field', 'Column', 'field', 'ti'],
+  ['color', 'Text color', 'color', 't'], ['size', 'Font size (pt)', 'num', 't'], ['font', 'Font', 'font', 't'],
+  ['bold', 'Bold', 'bool', 't'], ['italic', 'Italic', 'bool', 't'], ['upper', 'Uppercase', 'bool', 't'], ['align', 'Align', 'align', 't'],
+  ['fill', 'Fill', 'color', 's'], ['stroke', 'Outline color', 'color', 's'], ['strokeW', 'Outline (pt)', 'num', 's'],
+  ['bg', 'Background', 'color', 'tig'], ['borderColor', 'Border color', 'color', 'tig'], ['borderW', 'Border (pt)', 'num', 'tig'], ['radius', 'Corner radius', 'num', 'tisg'],
+  ['pad', 'Padding (pt)', 'num', 'g'], ['fit', 'Fit', 'fit', 'i'],
+  ['opacity', 'Opacity (%)', 'pct', 'ag'], ['rot', 'Rotate (°)', 'num', 'a'],
+  ['x', 'X (pt)', 'num', 'a'], ['y', 'Y (pt)', 'num', 'a'], ['w', 'Width (pt)', 'num', 'a'], ['h', 'Height (pt)', 'num', 'a'],
+  ['dx', 'Move right (pt)', 'num', 'g'], ['dy', 'Move down (pt)', 'num', 'g']
+];
+function ruleOwner(kind, id) { return kind === 'g' ? groupById(id) : elById(id); }
+function ruleCat(o, kind) { return kind === 'g' ? 'g' : o.kind === 'shape' ? 's' : (o.kind === 'image' || dataIsImage(o)) ? 'i' : 't'; }
+function rulePropsFor(o, kind) { var c = ruleCat(o, kind); return RULE_PROPS.filter(function(p) { return p[3].indexOf(c) >= 0 || (kind === 'e' && p[3].indexOf('a') >= 0); }); }
+function ruleProp(k) { return RULE_PROPS.filter(function(p) { return p[0] === k; })[0] || [k, k, 'text', 'a']; }
+function fieldGuess() {   // the column with the fewest different values (a type, a color, a suit…)
+  var best = '', bestN = 1e9;
+  FIELDS.filter(function(f) { return !isHidden(f) && !looksLikeImage(f); }).forEach(function(f) {
+    var seen = {}; ROWS.forEach(function(r) { var v = cleanVal(r[f]).trim(); if (v) seen[v.toLowerCase()] = 1; });
+    var n = Object.keys(seen).length; if (n > 1 && n < bestN) { best = f; bestN = n; }
   });
-  var on = (w.values || []).map(function(x) { return String(x).trim().toLowerCase(); });
-  h += '<span class="mini" style="margin-top:.45rem">Show when ' + esc(w.field) + ' is</span><div class="when-vals">' +
-       (vals.length ? vals.map(function(v) { return '<button type="button" class="when-v' + (on.indexOf(v.toLowerCase()) >= 0 ? ' on' : '') + '" data-v="' + esc(v) + '" onclick="toggleGroupWhenVal(\'' + gid + '\',this.dataset.v)">' + esc(v) + '</button>'; }).join('')
-                    : '<span class="muted">No values in this column yet.</span>') + '</div>';
-  var row = ROWS[rowIdx];
-  h += '<p class="muted" style="margin:.35rem 0 0">' + (!on.length ? 'Pick one or more values — until then the group shows on no card.'
-       : row ? 'This card’s ' + esc(w.field) + ' is <b>' + esc(cleanVal(row[w.field]).trim() || 'empty') + '</b>, so the group ' + (groupShows(g, row) ? 'shows.' : 'is hidden (shown faint here only while it’s picked).') : '') + '</p>';
-  return h + '</div>';
+  return best || FIELDS[0] || '';
 }
-function setGroupWhen(gid, on) {
-  var g = groupById(gid); if (!g || !!g.when === on) return;
+function ruleDefault(k, o) {
+  if (o && o[k] != null && o[k] !== '' && !/^(hide|text|src|field|dx|dy)$/.test(k)) return o[k];
+  return { hide: true, text: o && o.kind === 'text' ? o.text || '' : '', src: '', field: FIELDS[0] || '', color: '#c0392b', size: (o && o.size) || 12, font: 'DINBlack',
+    bold: true, italic: true, upper: true, align: 'center', fill: '#f2c14e', stroke: '#000000', strokeW: 1, bg: '#f2c14e', borderColor: '#000000', borderW: 1,
+    radius: 4, pad: 4, fit: 'contain', opacity: .5, rot: 15, x: 0, y: 0, w: 40, h: 40, dx: 10, dy: 0 }[k];
+}
+function rulesAttrs(kind, id, o) {
+  var rs = (o && o.rules) || [], row = ROWS[rowIdx], who = kind === 'g' ? 'group' : 'element';
+  var h = '<span class="lbl">Rules</span>';
+  if (!rs.length) h += '<p class="muted" style="margin:0 0 .45rem">Change this ' + who + ' on cards whose column matches: what it shows, its look or place, or hide it.</p>';
+  rs.forEach(function(r, ri) { h += ruleHTML(kind, id, o, r, ri, row); });
+  h += '<button type="button" class="attr-btn rule-add" onclick="addRule(\'' + kind + '\',\'' + id + '\')">+ Add a rule</button>';
+  return h;
+}
+function ruleHTML(kind, id, o, r, ri, row) {
+  var a = '\'' + kind + '\',\'' + id + '\',' + ri, on = !!row && ruleMatch(r, row), op = r.op || 'is';
+  var vals = [], seen = {};
+  ROWS.forEach(function(x) { var v = cleanVal(x[r.field]).trim(); if (v && !seen[v.toLowerCase()] && vals.length < 120) { seen[v.toLowerCase()] = 1; vals.push(v); } });
+  var dl = 'rv_' + kind + id + ri;
+  var h = '<div class="rule-box' + (on ? ' on' : '') + '">' +
+    '<div class="rule-head"><span>When</span>' + (row ? '<span class="rule-hit" title="' + (on ? 'This card matches — its changes show now' : 'This card doesn’t match') + '">' + (on ? '✓ this card' : 'not this card') + '</span>' : '') +
+      '<button type="button" class="rule-x" onclick="delRule(' + a + ')" title="Remove this rule" aria-label="Remove this rule">×</button></div>' +
+    '<div class="rule-when"><select class="sel" onchange="setRuleWhen(' + a + ',\'field\',this.value)">' +
+      FIELDS.map(function(f) { return '<option' + (f === r.field ? ' selected' : '') + '>' + esc(f) + '</option>'; }).join('') + (FIELDS.indexOf(r.field) < 0 ? '<option selected>' + esc(r.field || '') + '</option>' : '') + '</select>' +
+      '<select class="sel" onchange="setRuleWhen(' + a + ',\'op\',this.value)">' + RULE_OPS.map(function(x) { return '<option value="' + x[0] + '"' + (x[0] === op ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select></div>';
+  if (op !== 'empty' && op !== 'filled') {
+    var num = /^(gt|lt|between)$/.test(op), ph = num ? 'a number' : op === 'has' ? 'a word' : 'a value (or several: Fire, Ice)';
+    h += '<div class="rule-vals"><input class="inp"' + (num ? ' inputmode="decimal"' : ' list="' + dl + '"') + ' value="' + esc(r.value == null ? '' : r.value) + '" placeholder="' + ph + '" onchange="setRuleWhen(' + a + ',\'value\',this.value.trim())">' +
+      (op === 'between' ? '<span>and</span><input class="inp" inputmode="decimal" value="' + esc(r.value2 == null ? '' : r.value2) + '" placeholder="a number" onchange="setRuleWhen(' + a + ',\'value2\',this.value.trim())">' : '') + '</div>' +
+      (num ? '' : '<datalist id="' + dl + '">' + vals.map(function(v) { return '<option value="' + esc(v) + '">'; }).join('') + '</datalist>');
+  }
+  h += '<div class="rule-then">Then</div>';
+  var props = rulePropsFor(o, kind);
+  Object.keys(r.set || {}).forEach(function(k) {
+    var opts = props.slice(); if (!props.some(function(p) { return p[0] === k; })) opts.push(ruleProp(k));
+    h += '<div class="rule-set"><select class="sel rs-key" onchange="setRuleKey(' + a + ',\'' + k + '\',this.value)">' +
+      opts.map(function(p) { return '<option value="' + p[0] + '"' + (p[0] === k ? ' selected' : '') + (p[0] !== k && r.set[p[0]] !== undefined ? ' disabled' : '') + '>' + p[1] + '</option>'; }).join('') + '</select>' +
+      '<div class="rs-val">' + ruleValHTML(kind, id, ri, k, r.set[k]) + '</div>' +
+      '<button type="button" class="rule-x" onclick="delRuleSet(' + a + ',\'' + k + '\')" title="Remove this change" aria-label="Remove this change">×</button></div>';
+  });
+  h += '<button type="button" class="rule-addset" onclick="addRuleSet(' + a + ')">+ Change something</button></div>';
+  return h;
+}
+function ruleValHTML(kind, id, ri, k, v) {
+  var a = '\'' + kind + '\',\'' + id + '\',' + ri + ',\'' + k + '\'', t = ruleProp(k)[2];
+  var sel = function(opts) { return '<select class="sel" onchange="setRuleSet(' + a + ',this.value)">' + opts.map(function(o) { return '<option value="' + esc(o[0]) + '"' + (String(o[0]) === String(v) ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') + '</select>'; };
+  switch (t) {
+    case 'hide': return '<span class="muted rs-note">on these cards</span>';
+    case 'color': {
+      var clear = !v || v === 'transparent';
+      return '<div class="color-row"><button type="button" class="swatch' + (clear ? ' clear' : '') + '" style="--c:' + esc(clear ? 'transparent' : v) + '" title="Choose a color" aria-label="Choose a color"' +
+        ' onclick="_rcx={kind:\'' + kind + '\',id:\'' + id + '\',ri:' + ri + '};openColorPop(this,\'setRuleSetC\',\'' + k + '\',true)"></button>' +
+        '<input class="inp" value="' + esc(v || '') + '" placeholder="none" onchange="setRuleSet(' + a + ',this.value.trim())"></div>';
+    }
+    case 'num': return '<input class="inp" type="number" step=".5" value="' + r1(+v || 0) + '" onchange="setRuleSet(' + a + ',parseFloat(this.value)||0)">';
+    case 'pct': return '<input class="inp" type="number" min="0" max="100" step="5" value="' + Math.round((v == null ? 1 : +v) * 100) + '" onchange="setRuleSet(' + a + ',clamp(this.value/100,0,1))">';
+    case 'bool': return '<select class="sel" onchange="setRuleSet(' + a + ',this.value===\'1\')"><option value="1"' + (v ? ' selected' : '') + '>On</option><option value="0"' + (v ? '' : ' selected') + '>Off</option></select>';
+    case 'font': return sel(FONTS.map(function(f) { return [f[0], f[1]]; }));
+    case 'align': return sel([['left', 'Left'], ['center', 'Centre'], ['right', 'Right']]);
+    case 'fit': return sel([['cover', 'Fill'], ['contain', 'Fit'], ['stretch', 'Stretch']]);
+    case 'field': return sel(FIELDS.map(function(f) { return [f, f]; }).concat(FIELDS.indexOf(v) < 0 && v ? [[v, v]] : []));
+    case 'pic': {
+      var u = v ? imageUrl(picRef(v)) : '';
+      return '<button type="button" class="rs-pic" onclick="pickRulePic(' + a + ')" title="' + (v ? 'Change the picture' : 'Choose a picture or icon') + '">' +
+        (u ? '<img src="' + esc(u) + '" alt="" referrerpolicy="no-referrer">' : IMG_ICON) + '<span>' + (v ? (parseIcon(v) ? 'Icon' : /^\[/.test(v) ? esc(v) : 'Picture') : 'Choose…') + '</span></button>';
+    }
+  }
+  return '<input class="inp" value="' + esc(v == null ? '' : v) + '" placeholder="Text — {Column} and [tags] work" onchange="setRuleSet(' + a + ',this.value)">';
+}
+var _rcx = null;   // the rule whose color is being picked
+function ruleSetObj() { var o = _rcx && ruleOwner(_rcx.kind, _rcx.id), r = o && o.rules && o.rules[_rcx.ri]; return r ? (r.set = r.set || {}) : null; }
+function ruleAt(kind, id, ri) { var o = ruleOwner(kind, id); return o && o.rules && o.rules[ri] ? o.rules[ri] : null; }
+function addRule(kind, id) {
+  var o = ruleOwner(kind, id); if (!o) return;
+  if (!FIELDS.length) { toast('Add a column to the sheet first — a rule checks a column’s value', true); return; }
   snapshot();
-  if (on) { var f = mapColumnGuess(), cur = ROWS[rowIdx] ? cleanVal(ROWS[rowIdx][f]).trim() : ''; g.when = { field: f, values: cur ? [cur] : [] }; }
-  else delete g.when;
-  changed(); renderAttrs();
+  var f = fieldGuess(), cur = ROWS[rowIdx] ? cleanVal(ROWS[rowIdx][f]).trim() : '', c = ruleCat(o, kind);
+  var k = c === 'g' ? 'hide' : c === 's' ? 'fill' : c === 'i' ? 'src' : 'color', set = {}; set[k] = ruleDefault(k, k === 'src' ? null : o);
+  (o.rules = o.rules || []).push({ id: uid(), field: f, op: 'is', value: cur, set: set });
+  changed();
 }
-function setGroupWhenField(gid, f) {
-  var g = groupById(gid); if (!g || !g.when || g.when.field === f) return;
-  snapshot(); var cur = ROWS[rowIdx] ? cleanVal(ROWS[rowIdx][f]).trim() : '';
-  g.when = { field: f, values: cur ? [cur] : [] }; changed(); renderAttrs();
+function delRule(kind, id, ri) { var o = ruleOwner(kind, id); if (!o || !o.rules) return; snapshot(); o.rules.splice(ri, 1); if (!o.rules.length) delete o.rules; changed(); }
+function setRuleWhen(kind, id, ri, key, val) {
+  var r = ruleAt(kind, id, ri); if (!r || r[key] === val) return;
+  snapshot(); r[key] = val;
+  if (key === 'field') r.value = ROWS[rowIdx] ? cleanVal(ROWS[rowIdx][val]).trim() : '';   // the new column's value on this card, to start
+  if (key === 'op' && /^(gt|lt|between)$/.test(val) && isNaN(parseFloat(r.value))) r.value = '';
+  changed();
 }
-function toggleGroupWhenVal(gid, v) {
-  var g = groupById(gid); if (!g || !g.when) return;
-  snapshot(); var k = v.toLowerCase(), l = (g.when.values || []).filter(function(x) { return String(x).toLowerCase() !== k; });
-  if (l.length === (g.when.values || []).length) l.push(v);
-  g.when.values = l; changed(); renderAttrs();
+function setRuleSet(kind, id, ri, k, val) {
+  var r = ruleAt(kind, id, ri); if (!r) return; r.set = r.set || {};
+  endLive(r.set, k);
+  if (r.set[k] === val) { render(); return; }
+  snapshot(); r.set[k] = val; changed();
+}
+function setRuleSetC(k, val) { if (_rcx) setRuleSet(_rcx.kind, _rcx.id, _rcx.ri, k, val); }
+function setRuleKey(kind, id, ri, oldK, newK) {
+  var r = ruleAt(kind, id, ri), o = ruleOwner(kind, id); if (!r || oldK === newK) return;
+  snapshot(); delete r.set[oldK]; r.set[newK] = ruleDefault(newK, newK === 'src' ? null : o); changed();
+}
+function addRuleSet(kind, id, ri) {
+  var r = ruleAt(kind, id, ri), o = ruleOwner(kind, id); if (!r) return; r.set = r.set || {};
+  var p = rulePropsFor(o, kind).filter(function(x) { return r.set[x[0]] === undefined && x[0] !== 'hide'; })[0]; if (!p) return;
+  snapshot(); r.set[p[0]] = ruleDefault(p[0], p[0] === 'src' ? null : o); changed();
+}
+function delRuleSet(kind, id, ri, k) { var r = ruleAt(kind, id, ri); if (!r || !r.set) return; snapshot(); delete r.set[k]; changed(); }
+function pickRulePic(kind, id, ri, k) {
+  var r = ruleAt(kind, id, ri); if (!r) return; var v = (r.set || {})[k] || '';
+  picDialog({
+    title: 'Picture when ' + r.field + ' ' + ((RULE_OPS.filter(function(x) { return x[0] === (r.op || 'is'); })[0] || ['', 'is'])[1]) + (r.value ? ' ' + r.value : ''),
+    value: v, tab: !v || parseIcon(v) ? 'icons' : 'image', tags: true,
+    pick: function(u) { setRuleSet(kind, id, ri, k, u); },
+    file: function(f) { if (!hasAccess()) { requirePro('upload', function() {}); return false; } return uploadPicture(f); }
+  });
 }
 // ── Repeat: an element (not in a group) or a whole group drawn several times, a fixed number or a column's value ──
 function repTarget(kind, id) { return kind === 'g' ? groupById(id) : elById(id); }
@@ -3037,7 +3174,7 @@ function moveSelTo(axis, v) {
 // made when the picker closes, as one undo step. Choosing a border color with no border width
 // gives it a 1 pt border, so the color shows.
 var _live = null;   // {obj, key, orig} while a picker is open
-function liveTarget(onSet) { return onSet === 'setCard' ? layout.card : onSet === 'setBackProp' ? layout.back : onSet === 'setGroupProp' ? groupById(selGroupId()) : elById(selId); }
+function liveTarget(onSet) { return onSet === 'setCard' ? layout.card : onSet === 'setBackProp' ? layout.back : onSet === 'setGroupProp' ? groupById(selGroupId()) : onSet === 'setRuleSetC' ? ruleSetObj() : elById(selId); }
 function liveColor(onSet, key, val) {
   var o = liveTarget(onSet); if (!o) return;
   if (!_live || _live.obj !== o || _live.key !== key) _live = { obj: o, key: key, orig: o[key] };
@@ -3083,7 +3220,6 @@ function setProp(key, val, num) {
   if (key === 'w' && (e.rx === 'center' || e.rx === 'right')) e.x = r1(e.x - (val - e.w) * (e.rx === 'center' ? .5 : 1));   // a new size keeps the edge it's placed from
   if (key === 'h' && (e.ry === 'middle' || e.ry === 'bottom')) e.y = r1(e.y - (val - e.h) * (e.ry === 'middle' ? .5 : 1));
   e[key] = val;
-  if (key === 'field' && e.kind === 'data' && e.as === 'map') e.map = savedMap(val);   // the new column's own mappings
   if (STROKE_FOR[key] && val && val !== 'transparent' && !(+e[STROKE_FOR[key]])) { e[STROKE_FOR[key]] = 1; changed(); return; }   // show the border
   if (key === 'bg' || key === 'color' || key === 'fill' || STROKE_FOR[key]) { changed(); return; }      // refresh the swatch and box
   changed(true);
@@ -3244,41 +3380,6 @@ function numInp(id, label, val, onSet, key, step) {
 function txtInp(label, key, val, ph) {
   return '<div><span class="mini">' + label + '</span><input class="inp" value="' + esc(val || '') + '" placeholder="' + esc(ph || '') + '" onchange="setProp(\'' + key + '\',this.value)"></div>';
 }
-// A Text or Image element can become a Mapping: each card's value in a column picks its text or picture.
-// It becomes a data element (so it has Show as Text / Image / Mapping like any column) and remembers
-// what it was, so "Same on every card" turns it back.
-function mapColumnGuess() {   // the column with the fewest different values (a type, a color, a suit…)
-  var best = '', bestN = 1e9;
-  FIELDS.filter(function(f) { return !isHidden(f) && !looksLikeImage(f); }).forEach(function(f) {
-    var seen = {}; ROWS.forEach(function(r) { var v = cleanVal(r[f]).trim(); if (v) seen[v.toLowerCase()] = 1; });
-    var n = Object.keys(seen).length; if (n > 1 && n < bestN) { best = f; bestN = n; }
-  });
-  return best || FIELDS[0] || '';
-}
-function toMapping() {
-  var e = elById(selId); if (!e || (e.kind !== 'text' && e.kind !== 'image')) return;
-  if (!FIELDS.length) { toast('Add a column to the sheet first — a Mapping picks by a column’s value', true); return; }
-  snapshot();
-  e.was = e.kind === 'text' ? { kind: 'text', text: e.text } : { kind: 'image', src: e.src };
-  var f = mapColumnGuess();
-  e.kind = 'data'; e.field = f; e.as = 'map'; e.map = savedMap(f);
-  if (e.was.kind === 'image' && !e.fit) e.fit = 'contain';
-  delete e.text; delete e.src;
-  changed();
-}
-function fromMapping() {
-  var e = elById(selId); if (!e || !e.was) return;
-  snapshot();
-  var w = e.was; e.kind = w.kind;
-  if (w.kind === 'text') e.text = w.text || ''; else e.src = w.src || '';
-  delete e.field; delete e.as; delete e.map; delete e.was;
-  changed();
-}
-function showSeg(cur, fixedLabel) {   // Text / Image elements: the same on every card, or a Mapping
-  return '<span class="lbl">Show as</span><div class="seg">' +
-    '<button type="button" class="' + (cur === 'fixed' ? 'on' : '') + '" title="The same on every card" onclick="' + (cur === 'fixed' ? '' : 'fromMapping()') + '">' + fixedLabel + '</button>' +
-    '<button type="button" class="' + (cur === 'map' ? 'on' : '') + '" title="Each card’s value in a column picks its text or picture" onclick="' + (cur === 'map' ? '' : 'toMapping()') + '">Mapping</button></div>';
-}
 function seg(key, opts, cur, rerender) {
   return '<div class="seg">' + opts.map(function(o) {
     return '<button type="button" class="' + (o[0] === cur ? 'on' : '') + '" title="' + o[2] + '" onclick="setProp(\'' + key + '\',\'' + o[0] + '\');renderAttrs()">' + o[1] + '</button>';
@@ -3360,7 +3461,6 @@ function _renderAttrs() {
 
   if (e.kind === 'text') {
     h += '<span class="lbl">Text</span><textarea class="ta" id="a_text" oninput="liveText(this.value)" onchange="setProp(\'text\',this.value)">' + esc(e.text) + '</textarea>';
-    h += showSeg('fixed', 'Fixed');
     h += '<div class="insert-row"><select class="sel" id="a_ins"><option value="">Insert a column…</option>' + FIELDS.map(function(f) { return '<option>' + esc(f) + '</option>'; }).join('') + '</select>' +
          '<button class="attr-btn" style="flex:0 0 auto;padding:0 .7rem" onclick="insertField()">Insert</button></div>';
     h += textAttrs(e) + boxAttrs(e, 'Background');
@@ -3370,16 +3470,7 @@ function _renderAttrs() {
     h += '<span class="lbl">Column</span><select class="sel" onchange="setProp(\'field\',this.value);renderAttrs()">' +
          FIELDS.map(function(f) { return '<option' + (f === e.field ? ' selected' : '') + '>' + esc(f) + '</option>'; }).join('') +
          (known ? '' : '<option selected>' + esc(e.field) + '</option>') + '</select>';
-    h += '<span class="lbl">Show as</span>' + seg('as', [['text', 'Text', 'Show the value as text'], ['image', 'Image', 'The value is a picture link'], ['map', 'Mapping', 'Each value shows a text or picture you choose']], e.as || 'text')
-      .replace('<div class="seg">', '<div class="seg">' + (e.was ? '<button type="button" title="The same on every card" onclick="fromMapping()">' + 'Fixed' + '</button>' : ''));
-    if (e.as === 'map') {
-      if (!e.map || !e.map.items || !e.map.items.length) e.map = savedMap(e.field);   // remembered for this field
-      delete e.map.type;
-      h += dataMapAttrs(e);
-      var mv = ROWS[rowIdx] ? cleanVal(ROWS[rowIdx][e.field]) : '';
-      h += '<span class="lbl">Value for this card</span><input class="inp" list="mapValList" value="' + esc(mv) + '" placeholder="' + (ROWS[rowIdx] ? 'Empty — type a value' : 'No cards yet — type to add one') + '" onchange="setRowValue(this.value)">' +
-           '<p class="muted" style="margin:.3rem 0 0">Saved in the <b>' + esc(e.field) + '</b> cell for this card.</p>';
-    }
+    h += '<span class="lbl">Show as</span>' + seg('as', [['text', 'Text', 'Show the value as text'], ['image', 'Image', 'The value is a picture link']], e.as || 'text');
     if (e.as === 'image') {
       var ru = ROWS[rowIdx] ? imageUrl(curSrc(e)) : '';
       h += '<span class="lbl">Picture for row ' + (rowIdx + 1) + '</span><div class="img-slot' + (UPLOADING[e.id] ? ' img-loading' : '') + '" id="imgSlot" onclick="openImagePicker(event,\'' + e.id + '\')" title="Click or drop a picture to change it">' +
@@ -3387,12 +3478,12 @@ function _renderAttrs() {
         '<span class="img-btn">' + IMG_ICON + '</span></div>' +
         '<p class="muted" style="margin:.35rem 0 0">Each row has its own picture, saved in its <b>' + esc(e.field) + '</b> cell. Click or drop a picture here, or double-click it on the card. Step through the rows to set the others.</p>';
     }
-    if (e.as !== 'image' && e.as !== 'map') {   // this row's value as typed in the sheet (tags not yet turned into words or pictures) — handy when it's empty on the card
+    if (e.as !== 'image') {   // this row's value as typed in the sheet (tags not yet turned into words or pictures) — handy when it's empty on the card
       var rv = ROWS[rowIdx] ? (ROWS[rowIdx][e.field] == null ? '' : String(ROWS[rowIdx][e.field])) : '';
       h += '<span class="lbl">Value for row ' + (rowIdx + 1) + '</span>' + fmtBoxHtml(ROWS[rowIdx], e.field, rv) +
            '<p class="muted" style="margin:.3rem 0 0">Saved in the <b>' + esc(e.field) + '</b> cell for this row. Select words to make them bold, italic or a colour — as in the sheet.</p>';
     }
-    h += dataIsImage(e) ? fitAttrs(e) + boxAttrs(e, 'Frame') : e.as === 'map' ? textAttrs(e) + fitAttrs(e) + boxAttrs(e, 'Background') : textAttrs(e) + boxAttrs(e, 'Background');
+    h += dataIsImage(e) ? fitAttrs(e) + boxAttrs(e, 'Frame') : textAttrs(e) + boxAttrs(e, 'Background');
   }
   if (e.kind === 'image') {
     var u = imageUrl(picRef(e.src)), src = e.src || '', uploaded = /\/images\/[A-Za-z0-9_\-]+\/[0-9a-f]{20}\.\w+$/.test(src);
@@ -3401,8 +3492,7 @@ function _renderAttrs() {
          (u ? '<div class="el-img" style="background-image:url(&quot;' + esc(u) + '&quot;);background-size:contain"></div>' : '<div class="img-slot-empty">' + IMG_ICON + '<span>Drop a picture, or click to choose</span></div>') +
          '<span class="img-btn">' + IMG_ICON + '</span></div>';
     if (from) h += '<p class="muted" style="margin:.3rem 0 0">' + from + (uploaded ? '' : ' — loaded from the source, so changes there show up here') + '</p>';
-    h += '<p class="muted" style="margin:.3rem 0 0">The same picture on every card — a logo, frame or icon. To pick a picture by each card\'s value, switch to Mapping.</p>';
-    h += showSeg('fixed', 'Fixed');
+    h += '<p class="muted" style="margin:.3rem 0 0">The same picture on every card — a logo, frame or icon. To change it by each card\'s value, add a Rule below.</p>';
     h += fitAttrs(e) + boxAttrs(e, 'Frame');
   }
   if (e.kind === 'shape') {
@@ -3446,6 +3536,7 @@ function _renderAttrs() {
   if (canAuto && (e.autoW || e.autoH)) h += '<p class="muted" style="margin:.3rem 0 0">Auto ' + (e.autoW && e.autoH ? 'width and height' : e.autoW ? 'width' : 'height') + ': the box fits each card\'s text, growing from its ' + (e.autoW ? ({ left: 'left side', center: 'middle', right: 'right side' }[e.align || 'left']) : '') + (e.autoW && e.autoH ? ' and ' : '') + (e.autoH ? ({ top: 'top', middle: 'middle', bottom: 'bottom' }[e.valign || 'top']) : '') + '. Drag a side to fix its size.</p>';
   h += '<div class="row2" style="margin-top:.45rem">' + numInp('a_rot', 'Rotate (°)', e.rot || 0, 'setProp', 'rot', 1) +
        '<div><span class="mini">Opacity</span><input class="inp" type="number" min="0" max="100" step="5" value="' + Math.round((e.opacity == null ? 1 : e.opacity) * 100) + '" onchange="setProp(\'opacity\',clamp(this.value/100,0,1),true)"></div></div>';
+  h += rulesAttrs('e', e.id, e);
   h += repeatAttrs('e', e.id, e.rep);
   h += actionsHTML();
   p.innerHTML = h;
@@ -3459,68 +3550,7 @@ function _renderAttrs() {
       if (f) uploadImage(e.id, f); else if (l) setImageSrc(e.id, l);
     });
   }
-  p.querySelectorAll('.map-slot').forEach(function(t) {
-    var i = +t.dataset.i;
-    t.addEventListener('dragover', function(d) { d.preventDefault(); t.classList.add('over'); });
-    t.addEventListener('dragleave', function() { t.classList.remove('over'); });
-    t.addEventListener('drop', function(d) {
-      d.preventDefault(); t.classList.remove('over');
-      var f = droppedFile(d.dataTransfer), l = droppedLink(d.dataTransfer);
-      if (f) uploadImage(e.id, f, i); else if (l) setMapSrc(e.id, i, l);
-    });
-  });
 }
-function mapEl() { var e = elById(selId); return e && e.map && e.kind === 'data' && e.as === 'map' ? e : null; }
-// A data element's mapping: value → text or picture rows, always ending with an empty row for the next one.
-// Each row's result is a text box with a picture button; once it has a picture, the picture shows instead.
-function dataMapAttrs(e) {
-  var mp = e.map, items = mp.items || [], rows = items.concat([{ v: '', t: '', src: '' }]);
-  var cur = ROWS[rowIdx] ? cleanVal(ROWS[rowIdx][e.field]).trim().toLowerCase() : null;
-  var vals = [];
-  ROWS.forEach(function(r) { var v = cleanVal(r[e.field]).trim(); if (v && vals.indexOf(v) < 0 && vals.length < 300) vals.push(v); });
-  var h = '<datalist id="mapValList">' + vals.map(function(v) { return '<option value="' + esc(v) + '">'; }).join('') + '</datalist>';
-  h += '<span class="lbl">Mappings</span><div class="map-list map-text">';
-  rows.forEach(function(it, i) {
-    var isNew = i === items.length, on = cur !== null && it.v && it.v.trim().toLowerCase() === cur, u = it.src ? imageUrl(picRef(it.src)) : '';
-    var out = it.src
-      ? '<div class="map-pic map-slot" data-i="' + i + '" onclick="openImagePicker(event,\'' + e.id + '\',' + i + ')" title="Click or drop to change the picture">' +
-          (u ? '<span class="map-thumb" style="background-image:url(&quot;' + esc(u) + '&quot;)"></span>' : '<span class="map-thumb">' + IMG_ICON + '</span>') +
-          '<span class="map-pic-name">' + esc(/^\[/.test(it.src) ? it.src : 'Picture') + '</span>' +
-          '<button type="button" class="map-pic-x" onclick="event.stopPropagation();setMapSrc(\'' + e.id + '\',' + i + ',\'\')" title="Use text instead" aria-label="Remove the picture">×</button></div>'
-      : '<div class="map-out-wrap"><input class="inp map-out" value="' + esc(it.t || '') + '" placeholder="Text…" onchange="setMapText(' + i + ',this.value)">' +
-          '<button type="button" class="map-img-btn map-slot" data-i="' + i + '" onclick="openImagePicker(event,\'' + e.id + '\',' + i + ')" title="Show a picture instead (or drop one here)" aria-label="Choose a picture">' + IMG_ICON + '</button></div>';
-    h += '<div class="map-trow' + (on ? ' cur' : '') + (isNew ? ' new' : '') + '">' +
-      '<input class="inp map-val" list="mapValList" value="' + esc(it.v || '') + '" placeholder="When ' + esc(e.field) + ' is…" onchange="setMapVal(' + i + ',this.value)">' +
-      '<span class="map-arrow">→</span>' + out +
-      (isNew ? '<span class="map-x-sp"></span>' : '<button type="button" class="map-tx" onclick="delMapItem(' + i + ')" title="Remove this value" aria-label="Remove this value">×</button>') + '</div>';
-  });
-  h += '</div><p class="muted" style="margin:.35rem 0 0">A card whose <b>' + esc(e.field) + '</b> matches a value shows its text or picture; any other value shows as it is. ' +
-       'Double-click the element on the card to change this card’s <b>' + esc(e.field) + '</b>.</p>';
-  return '<div class="map-box" style="--n:' + (e.was ? 4 : 3) + '">' + h + '</div>';   // the mappings, kept together on their own background, pointing at Mapping
-}
-function setMapVal(i, v) {
-  var e = mapEl(); if (!e) return; var items = e.map.items; v = v.trim();
-  if (i >= items.length) { if (!v) return; snapshot(); items.push({ v: v, src: '' }); }
-  else { if (items[i].v === v) return; snapshot(); items[i].v = v; }
-  e.map.items = items.filter(function(it) { return it.v || it.src || it.t; });
-  changed();
-}
-function setMapText(i, t) {   // the text a value maps to (a data element mapping to text)
-  var e = mapEl(); if (!e) return; var items = e.map.items;
-  if (isImageLink(t)) { setMapSrc(e.id, i, cleanVal(t).trim()); return; }   // a pasted picture link becomes the picture
-  if (i >= items.length) { if (!t) return; snapshot(); items.push({ v: '', t: t }); }
-  else { if ((items[i].t || '') === t) return; snapshot(); items[i].t = t; if (t) delete items[i].src; }
-  e.map.items = items.filter(function(it) { return it.v || it.src || it.t; });
-  changed();
-}
-function setMapSrc(id, i, src) {
-  var e = elById(id); if (!e || !e.map) return; var items = e.map.items;
-  snapshot();
-  if (i >= items.length) { if (!src) return; items.push({ v: '', src: src }); } else { items[i].src = src; if (src) delete items[i].t; }
-  e.map.items = items.filter(function(it) { return it.v || it.src || it.t; });
-  changed(selId !== id); if (selId === id) renderAttrs();
-}
-function delMapItem(i) { var e = mapEl(); if (!e) return; snapshot(); e.map.items.splice(i, 1); changed(); }
 // Clicking outside the attribute panel (the card, the canvas, a layer) used to change the selection
 // before the field's change event fired, so the typed text was lost. Commit the field first.
 document.addEventListener('pointerdown', function(ev) {
@@ -4909,7 +4939,16 @@ function renameInLayout(lay, a, b) {
     });
   });
   if (lay.hidden) lay.hidden = lay.hidden.map(function(x) { return x === a ? b : x; });
-  if (lay.maps && lay.maps[a]) { lay.maps[b] = lay.maps[a]; delete lay.maps[a]; }
+  // …and in rules: their column, and a column they switch to
+  [lay, lay.back].forEach(function(f) {
+    (f && f.els || []).concat((f && f.groups) || []).forEach(function(o) {
+      (o.rules || []).forEach(function(r) {
+        if (r.field === a) r.field = b;
+        if (r.set && r.set.field === a) r.set.field = b;
+        if (r.set && typeof r.set.text === 'string') r.set.text = r.set.text.split('{' + a + '}').join('{' + b + '}');
+      });
+    });
+  });
   return lay;
 }
 function renameColumn(a, b) {

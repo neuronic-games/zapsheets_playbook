@@ -785,13 +785,14 @@ var _ndMode = 'new';
 function ndSetMode(m) {
   _ndMode = m; $('ndModeNew').classList.toggle('on', m === 'new'); $('ndModeTab').classList.toggle('on', m === 'tab');
   $('ndNewPart').hidden = m !== 'new'; $('ndTabPart').hidden = m !== 'tab'; $('newDeckErr').textContent = '';
-  $('ndGo').textContent = m === 'tab' ? 'Use this tab' : 'Add deck';
+  $('ndGo').textContent = m === 'tab' ? 'Use this sheet' : 'Add deck';
   setTimeout(function() { (m === 'tab' ? $('ndTabSel') : $('newDeckName')).focus(); }, 30);
 }
 function openNewDeckDialog(name, mode) {
   if (!hasAccess()) { requirePro('edit', function() {}); return; }
   var free = ndFreeTabs();
-  $('ndModeRow').hidden = !free.length;
+  $('ndModeTab').disabled = !free.length;
+  $('ndModeTab').title = free.length ? 'Make a deck of a sheet already in your spreadsheet' : 'Every sheet in your spreadsheet is a deck already';
   $('ndTabSel').innerHTML = free.map(function(t) { return '<option>' + esc(t) + '</option>'; }).join('');
   ndSetMode(free.length && mode === 'tab' ? 'tab' : 'new');
   $('newDeckName').value = name || ''; $('ndBaseInput').value = ''; $('newDeckErr').textContent = '';
@@ -823,7 +824,7 @@ function submitNewDeck() {
     var t = $('ndTabSel').value; if (!t) return;
     forceCloseNewDeckDialog();
     if (deckHidden(t)) setDeckHidden(t, false);
-    selectTab(t); toast('“' + t + '” is a deck now — design its cards');
+    selectTab(t); toast('The “' + t + '” sheet is a deck now — design its cards');
     return;
   }
   var n = $('newDeckName').value.trim().replace(/\s+/g, ' '), base = ndBaseTab($('ndBaseInput').value);

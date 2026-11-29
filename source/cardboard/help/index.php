@@ -319,7 +319,7 @@ table.keys tr.h td { background:#f6f5fd; font-family:'DINBlack',sans-serif; font
     <div>
       <p>The <b>Deck</b> box (top of the left panel, and in the Cards, Print and Export views) switches decks. Type to filter, then pick one. Decks that already have a layout show a small card icon, and the number beside the name is how many cards it has.</p>
       <p>With nothing selected on the card, the right panel shows the <b>deck</b>: its card size, shape and look, and <b>Show this deck in the Decks list</b>. Untick it to hide a deck from the Deck boxes. Tabs with no layout yet (a rules or notes tab, say) are hidden from the start; <b>Settings</b> lists hidden decks to show again.</p>
-      <p><b>New deck…</b> can make a new tab, or use <b>a tab in this sheet</b> that has no layout yet: its columns and rows become the deck’s fields and cards. A sheet with no decks designed yet opens with this dialog.</p>
+      <p>Each deck needs its own sheet (a tab in your spreadsheet). <b>New deck…</b> offers <b>Create new sheet</b>, or <b>Use existing sheet</b> for one that isn’t a deck yet: its columns and rows become the deck’s fields and cards. A sheet with no decks designed yet opens with this dialog.</p>
       <p><b>New deck…</b> at the bottom of the list makes a new tab. Type its name and press <kbd>Enter</kbd> — it's kept in this browser and added to your spreadsheet with your next Save.</p>
       <p>Each deck has its own layout, print and export settings.</p>
     </div>

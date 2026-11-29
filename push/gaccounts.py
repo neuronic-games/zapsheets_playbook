@@ -16,6 +16,7 @@
 #            (blank = no limit) and Expires (blank = never) are optional.
 #   waiting — → {ok, users: [{Email, Name, Created, Waiting, Apps}]}: the people in the Waiting Room (Status = waiting),
 #            and those let in to only some apps (Apps: the apps they're in), oldest first
+#   users  — → {ok, users: [{Header: value}]}: every row, without Password Hash (the admin pages)
 #   letin  — emails: [...], apps: [CardBoard, …] (none = every app) → each gets a free week of those apps, starting
 #            now (Trial Apps), and Status = trial. → {ok, done: [{Email, Name, Apps: the apps new to them}], errors}
 #
@@ -216,6 +217,8 @@ def main():
             rows[rn - 2] = [x.get(h, '') for h in hdr]
             done.append({'Email': em, 'Name': x.get('Name', ''), 'Apps': new})
         out({'ok': True, 'done': done, 'errors': errors})
+    if action == 'users':   # admin: everyone's row (no password hashes)
+        out({'ok': True, 'users': [{k: v for k, v in rec(r).items() if k != 'Password Hash'} for r in rows if rec(r).get('Email')]})
     if action == 'find':
         n, u = find(str(data.get('field') or ''), data.get('value') or '')
         out({'ok': True, 'user': u})

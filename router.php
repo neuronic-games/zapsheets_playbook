@@ -102,6 +102,7 @@ $RESERVED = [
     'gameboard',    // the GameBoard hub — handled below
     'dashboard',    // the GameBoard account's dashboard — handled below
     'waiting',      // the Waiting Room — handled below
+    'admin',        // the admin pages — handled below
     'cardboard',    // setup landing page — handled below
 ];
 
@@ -142,7 +143,7 @@ if (preg_match('#^/cardboard/help/?$#', $uri)) {
 if (preg_match('#^/cardboard/features/?$#', $uri)) {
     serveFile(__DIR__ . '/source/cardboard/features/index.php', $MIME);
 }
-if (preg_match('#^/cardboard/?$#', $uri)) {
+if (preg_match('#^/cardboard(?:/templates)?/?$#', $uri)) {
     serveFile(__DIR__ . '/source/cardboard/index.php', $MIME);
 }
 if (preg_match('#^/(?:sheets/)?([A-Za-z0-9_\-]+)/cardboard/?$#', $uri)) {
@@ -189,6 +190,11 @@ if (preg_match('#^/shares/cardboard/([a-f0-9]{24})/([A-Za-z0-9\-]+\.(?:png|jpg))
 // ── /dashboard — the GameBoard account's apps and sheets ─────────────────────
 if (preg_match('#^/dashboard/?$#', $uri)) {
     serveFile(__DIR__ . '/source/gameboard/index.php', $MIME);
+}
+
+// ── /admin — the admin pages (Waiting Room, active users) ─────────────────────
+if (preg_match('#^/admin/?$#', $uri)) {
+    serveFile(__DIR__ . '/source/admin/index.php', $MIME);
 }
 
 // ── /waiting — the Waiting Room (new accounts, while WaitingRoomOn) ───────────

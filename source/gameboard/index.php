@@ -703,6 +703,8 @@ footer a:hover { color:var(--navy); }
   .mx-who { padding:12px 12px; gap:10px; } .mx-ico { width:36px; height:36px; } .mx-who div span { display:none; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation:none !important; } .dv-note, .dv-todo div, .cb-art, .cb-name, .cb-cost, .cb-text, .cb-type, .bb-g { opacity:1 !important; } .mx-dot i { transform:scale(1); } }
+.admin-link { display:block; margin:.8rem 0 0; padding:.6rem .8rem; border-radius:9px; background:#fff5f2; border:1px solid #f6d3cb; color:#cc4e3e; font-family:'DINBlack',sans-serif; font-size:.72rem; letter-spacing:.06em; text-transform:uppercase; text-decoration:none; text-align:center; }
+.admin-link:hover { background:#ffece6; }
 </style>
 </head>
 <body>
@@ -721,6 +723,7 @@ footer a:hover { color:var(--navy); }
       <div class="gbn-who" id="navWho" hidden></div>
       <button type="button" id="navMineBtn" onclick="closeNavMenu();goDash()">Your dashboard</button>
       <button type="button" id="navAcctBtn" onclick="closeNavMenu();openAccount()" hidden>Account</button>
+      <button type="button" id="navAdminBtn" onclick="closeNavMenu();location.href='admin'" hidden>Admin</button>
       <button type="button" onclick="closeNavMenu();location.href='<?= e($_hp) ?>#pricing'">Apps &amp; pricing</button>
       <button type="button" id="navStartBtn" onclick="closeNavMenu();acctClick('signup')">Start your free week</button>
       <button type="button" id="navAuthBtn" onclick="navAuth()">Sign in</button>
@@ -1037,6 +1040,7 @@ footer a:hover { color:var(--navy); }
         <div class="my-sheets" id="meSheets" hidden></div>
         <div class="my-sheets" id="meShared" hidden></div>
         <button type="button" class="go" id="meGo" onclick="location.href='<?= e($_hp) ?>#pricing'">See apps &amp; pricing</button>
+        <a class="admin-link" id="meAdmin" href="admin" hidden>Admin — Waiting Room, users &amp; feedback →</a>
         <div class="foot"><button type="button" class="link" onclick="GBFeedback.open('GameBoard')">Feedback</button> · <button type="button" class="link" onclick="signOut()">Sign out</button></div>
       </div>
     </div>
@@ -1165,6 +1169,7 @@ footer a:hover { color:var(--navy); }
     $('navAcct').classList.toggle('has-pic', !!im); $('navAcct').title = a ? (a.name || a.email || 'Menu') : 'Menu';
     $('navWho').hidden = !a;
     if (a) $('navWho').innerHTML = '<b>' + esc(a.name || (a.email || '').split('@')[0]) + '</b>' + esc(a.email || '');
+    $('navAdminBtn').hidden = !(a && a.admin); $('meAdmin').hidden = !(a && a.admin);   // admins (Role = admin): the admin pages
     $('navMineBtn').hidden = !a; $('navAcctBtn').hidden = !a; $('navStartBtn').hidden = !!a; $('navAuthBtn').textContent = a ? 'Sign out' : 'Sign in';
     if ($('heroCta')) $('heroCta').textContent = a ? 'Your dashboard' : 'Start your free week';
     // The home page's account section stays the same; the dashboard shows the account

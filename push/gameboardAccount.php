@@ -65,7 +65,8 @@ function cbAccountOut(array $a, string $sheet): array {
             'sheet_unlocked' => $sheet !== '' && cbSheetUnlocked($sheet),
             'sheet_paid' => $sheet !== '' && $app !== 'cardboard' && stripeSheetPlan($sheet, $app)['is_core'],   // paid on the sheet, before accounts
             'owner' => $sheet !== '' && in_array($sheet, $a['sh'] ?? [], true),   // set this sheet up: may change it (else view only)
-            'portal_url' => $_ENV['STRIPE_PORTAL_URL'] ?? ''];
+            'portal_url' => $_ENV['STRIPE_PORTAL_URL'] ?? '',
+            'admin' => ($a['role'] ?? '') === 'admin'];
 }
 // Which apps a sheet is used in, and when each last opened it (sheets/{id}/_gb_apps.json) — the GameBoard home lists
 // your sheets by app. Kept when the sheet's owner opens it in an app.
@@ -316,11 +317,11 @@ if ($action === 'redeem') {
 // sheets — cbt → {ok, sheets: [{id, app, title, summary, opened (unix)}]}: the sheets this account set up, one entry for
 // each app the sheet is used in (newest first). The app comes from _gb_apps.json, or for older sheets from what the
 // server keeps for them (CardBoard's files, pitches, contracts, a BillBoard site).
-if ($action === 'sheets') {
-    $p = cbTokenIn();
+/** Sheets as the GameBoard home lists them: each sheet in each app it's used in — {id, app, title, summary, opened}, newest first */
+function gbSheetsList(array $ids): array {
     require_once __DIR__ . '/linkPreview.php';
     $out = [];
-    foreach (array_reverse((array) ($p['sh'] ?? [])) as $id) {
+    foreach (array_reverse($ids) as $id) {
         if (!stripeValidSheetId($id)) continue;
         $dir = dirname(__DIR__) . '/sheets/' . $id;
         $apps = json_decode((string) @file_get_contents($dir . '/_gb_apps.json'), true) ?: [];
@@ -339,6 +340,41 @@ if ($action === 'sheets') {
         }
     }
     usort($out, function ($x, $y) { return $y['opened'] <=> $x['opened']; });
+    return $out;
+}
+/** A folder's size and file count (0, 0 when missing) */
+function gbDirSize(string $dir): array {
+    $b = 0; $n = 0;
+    if (!is_dir($dir)) return [0, 0];
+    try {
+        $it = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($dir, FilesystemIterator::SKIP_DOTS));
+        foreach ($it as $f) if ($f->isFile()) { $b += $f->getSize(); $n++; }
+    } catch (Throwable $e) {}
+    return [$b, $n];
+}
+/** What an account's sheets take on the server: totals, and each sheet's pictures (images/{id}) and data (sheets/{id}) */
+function gbStorageOf(array $ids, string $email): array {
+    $root = dirname(__DIR__); $pics = 0; $picN = 0; $data = 0; $per = [];
+    foreach ($ids as $id) {
+        if (!stripeValidSheetId($id)) continue;
+        [$b1, $n1] = gbDirSize($root . '/images/' . $id);
+        [$b2] = gbDirSize($root . '/sheets/' . $id);
+        $pics += $b1; $picN += $n1; $data += $b2;
+        $per[$id] = ['pictures' => $b1, 'files' => $n1, 'data' => $b2];
+    }
+    foreach (glob($root . '/images/avatars/' . substr(hash('sha256', $email . '|' . cbSecret()), 0, 20) . '-*') ?: [] as $f) { $pics += (int) @filesize($f); $picN++; }
+    return ['bytes' => $pics + $data, 'pictures' => $pics, 'files' => $picN, 'data' => $data, 'sheets' => count(array_filter($per, function ($x) { return $x['pictures'] + $x['data'] > 0; })), 'per' => $per];
+}
+/** The signed-in person, only if they're an admin (Role = admin in the Admin sheet) */
+function cbNeedAdmin(): array {
+    $p = cbTokenIn();
+    $me = cbFind(strtolower($p['e']));
+    if (!$me || strtolower(trim((string) ($me['Role'] ?? ''))) !== 'admin') fail('Only admins can see this', ['not_admin' => true]);
+    return $p;
+}
+if ($action === 'sheets') {
+    $p = cbTokenIn();
+    $out = gbSheetsList((array) ($p['sh'] ?? []));
     ok(['sheets' => $out]);
 }
 
@@ -346,27 +382,66 @@ if ($action === 'sheets') {
 // sheets' saved data (sheets/{sheet}/), plus the account picture
 if ($action === 'storage') {
     $p = cbTokenIn();
-    $root = dirname(__DIR__);
-    $walk = function (string $dir) {
-        $b = 0; $n = 0;
-        if (!is_dir($dir)) return [0, 0];
-        try {
-            $it = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($dir, FilesystemIterator::SKIP_DOTS));
-            foreach ($it as $f) if ($f->isFile()) { $b += $f->getSize(); $n++; }
-        } catch (Throwable $e) {}
-        return [$b, $n];
-    };
-    $pics = 0; $picN = 0; $data = 0; $sheets = [];
-    foreach ((array) ($p['sh'] ?? []) as $id) {
-        if (!stripeValidSheetId($id)) continue;
-        [$b1, $n1] = $walk($root . '/images/' . $id);
-        [$b2] = $walk($root . '/sheets/' . $id);
-        $pics += $b1; $picN += $n1; $data += $b2;
-        if ($b1 + $b2) $sheets[] = ['id' => $id, 'pictures' => $b1, 'files' => $n1, 'data' => $b2];
+    $st = gbStorageOf((array) ($p['sh'] ?? []), $p['e']); unset($st['per']);
+    ok($st);
+}
+
+
+// Admin pages (/admin): everyone who's been let in, and one person's account, storage and sheets
+if ($action === 'adminusers') {
+    cbNeedAdmin();
+    $r = cbAdmin(['action' => 'users']);
+    if (empty($r['ok'])) fail($r['error'] ?? 'Couldn’t read the accounts');
+    $users = [];
+    foreach ($r['users'] ?? [] as $u) {
+        if (strtolower(trim((string) ($u['Status'] ?? ''))) === 'waiting') continue;
+        $a = cbAccessFromUser($u); $apps = [];
+        foreach (array_keys(GB_APP_COLS) as $k) $apps[$k] = gbAppAccess($a, $k)['st'];
+        $users[] = ['email' => $a['e'], 'name' => $a['n'], 'studio' => $a['studio'], 'image' => $a['image'], 'role' => $a['role'],
+                    'created' => (string) ($u['Created'] ?? ''), 'seen' => (string) ($u['Last Seen'] ?? ''), 'sheets' => count($a['sh'] ?? []), 'apps' => $apps];
     }
-    foreach (glob($root . '/images/avatars/' . substr(hash('sha256', $p['e'] . '|' . cbSecret()), 0, 20) . '-*') ?: [] as $f) { $pics += (int) @filesize($f); $picN++; }
-    usort($sheets, function ($x, $y) { return ($y['pictures'] + $y['data']) <=> ($x['pictures'] + $x['data']); });
-    ok(['bytes' => $pics + $data, 'pictures' => $pics, 'files' => $picN, 'data' => $data, 'sheets' => count($sheets)]);
+    usort($users, function ($x, $y) { return strcmp($y['seen'], $x['seen']); });
+    ok(['users' => $users]);
+}
+// Feedback (the menus' Feedback, push/feedback.php): every app's notes from the Admin sheet's "[App] notes" tabs, newest
+// first. Read from the copies kept next to the sheet (sheets/{admin}/notes-{App}-en.json); refresh=1 reads the tabs again.
+if ($action === 'adminfeedback') {
+    cbNeedAdmin();
+    $admin = $_ENV['GAMEBOARD_ADMIN_SHEET'] ?? ($_ENV['CARDBOARD_ADMIN_SHEET'] ?? CB_ADMIN_SHEET);
+    $dir = dirname(__DIR__) . '/sheets/' . $admin;
+    if (!empty($_POST['refresh'])) {
+        $python = $_ENV['PYTHON'] ?? 'python3';
+        shell_exec(escapeshellarg($python) . ' ' . escapeshellarg(__DIR__ . '/gfetchnotes.py') . ' ' . escapeshellarg($admin) . ' 2>&1');
+    }
+    $notes = [];
+    foreach (['CardBoard', 'DevBoard', 'PitchBoard', 'BillBoard', 'GameBoard'] as $app) {
+        $j = json_decode((string) @file_get_contents($dir . '/notes-' . $app . '-en.json'), true);
+        foreach (($j['notes'] ?? []) as $n) {
+            $text = (string) ($n['note'] ?? ''); $page = '';
+            if (preg_match('/\n\n\((https?:\/\/[^\s)]+)\)\s*$/', $text, $m)) { $page = $m[1]; $text = rtrim(substr($text, 0, -strlen($m[0]))); }   // the page it was sent from
+            $notes[] = ['app' => $app, 'date' => (string) ($n['date'] ?? ''), 'name' => (string) ($n['name'] ?? ''), 'email' => (string) ($n['email'] ?? ''), 'note' => $text, 'page' => $page];
+        }
+    }
+    usort($notes, function ($x, $y) { return strcmp($y['date'], $x['date']); });
+    ok(['notes' => $notes, 'sheet' => $admin]);
+}
+if ($action === 'adminuser') {
+    cbNeedAdmin();
+    $email = strtolower(trim((string) ($_POST['email'] ?? '')));
+    if (!filter_var($email, FILTER_VALIDATE_EMAIL)) fail('Which account?');
+    $u = cbFind($email);
+    if (!$u) fail('No account with that email');
+    unset($u['Password Hash']);
+    $a = cbAccessFromUser($u); $d = function ($t) { return $t ? gmdate('c', $t) : ''; }; $apps = [];
+    foreach (array_keys(GB_APP_COLS) as $k) { $x = gbAppAccess($a, $k); $apps[$k] = ['state' => $x['st'], 'until' => $d($x['u']), 'period_end' => $x['pe'], 'plan' => $x['p']]; }
+    $ids = $a['sh'] ?? [];
+    $st = gbStorageOf($ids, $a['e']);
+    $sheets = gbSheetsList($ids);
+    foreach ($sheets as $i => $x) $sheets[$i] += $st['per'][$x['id']] ?? ['pictures' => 0, 'files' => 0, 'data' => 0];
+    unset($st['per']);
+    $by = []; foreach ($sheets as $x) if ($x['app'] !== '') $by[$x['app']] = ($by[$x['app']] ?? 0) + 1;
+    ok(['user' => $u, 'apps' => $apps, 'all_in_one' => !empty($a['all']), 'storage' => $st, 'sheets' => $sheets,
+        'stats' => ['sheets' => count($ids), 'by_app' => $by, 'codes_used' => count(array_filter(array_map('trim', explode(',', (string) ($u['Codes Used'] ?? '')))))]]);
 }
 
 // The Waiting Room, for admins (Role = admin in the Admin sheet): who's waiting, and letting someone in

@@ -119,6 +119,7 @@ function cbAccessFromUser(array $u): array {
         'a' => $apps, 'all' => $all[0] > $now,   // a: each app's {st, u, pe, p}; all: has the all-in-one
         'status' => (string) ($u['Status'] ?? ''), 'studio' => (string) ($u['Studio'] ?? ''),
         'image' => (string) ($u['Image'] ?? ''),   // profile picture (a link)
+        'role' => strtolower(trim((string) ($u['Role'] ?? ''))),   // "admin": the GameBoard dashboard shows Admin (the pages check again)
     ];
 }
 

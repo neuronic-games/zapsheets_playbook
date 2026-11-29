@@ -505,7 +505,7 @@ img.el-img { -webkit-user-drag:none; user-select:none; }
 .fmt-box:not(.fmt-float) { position:relative; }
 .fmt-box:not(.fmt-float) > .fmt-bar { display:none; }   /* the Value box: the formatting buttons only while you're editing it */
 .fmt-box:not(.fmt-float):focus-within > .fmt-bar { display:flex; }
-.fmt-b.fmt-tagbtn { font:700 11px/1 'DINBlack',sans-serif; letter-spacing:.04em; color:#4b3fa8; padding:0 6px; white-space:nowrap; }
+.fmt-b.fmt-tagbtn { font:700 11px/1 'DINBlack',sans-serif; letter-spacing:.04em; color:#4b3fa8; padding:0 6px 2px; white-space:nowrap; display:inline-flex; align-items:center; justify-content:center; vertical-align:middle; }   /* DIN's figures sit low: lifted to the middle */
 .fmt-tagmenu { position:absolute; top:calc(100% + 4px); z-index:410; min-width:200px; max-width:300px; max-height:260px; overflow:auto; background:#fff; border:1px solid #dfe1ea; border-radius:9px; box-shadow:0 10px 28px rgba(20,19,42,.2); padding:4px; }
 .fmt-imgmenu { width:260px; padding:.55rem; max-height:none; overflow:visible; }
 .fim-drop { display:flex; flex-direction:column; align-items:center; gap:.35rem; padding:.7rem .5rem; border:1.5px dashed #c9c3f2; border-radius:8px; color:#7b6cf6; text-align:center; }

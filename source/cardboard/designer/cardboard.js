@@ -832,6 +832,17 @@ function ndBaseKey(e) {
   }
 }
 document.addEventListener('mousedown', function(e) { if (!e.target.closest('#ndBaseCombo')) { var c = $('ndBaseCombo'); if (c && c.classList.contains('open')) { c.classList.remove('open'); newDeckCheck(); } } });
+// Decks hidden from the Decks lists (SETTINGS.hiddenDecks, saved with the sheet's settings): Settings lists them to show again
+function deckHidden(t) { return (SETTINGS.hiddenDecks || []).indexOf(t) >= 0; }
+function setDeckHidden(t, hide) {
+  if (!hasAccess()) { readOnlyWarn(); return; }
+  var l = (SETTINGS.hiddenDecks || []).filter(function(x) { return x !== t; });
+  if (hide) l.push(t);
+  SETTINGS.hiddenDecks = l; if (!l.length) delete SETTINGS.hiddenDecks;
+  markSettings(); refreshSheetCombos(); renderAttrs();
+  if ($('settingsOverlay').classList.contains('open')) fillHiddenLists();
+  toast(hide ? '“' + t + '” is hidden from the Decks list — show it again in Settings' : '“' + t + '” is back in the Decks list');
+}
 // The current deck's card count, shown in each Deck box (once its rows are in)
 var _countTab = '';
 function updateDeckCount() {
@@ -867,7 +878,7 @@ function makeSheetCombo(sel) {
       return;
     }
     var f = (filter || '').trim().toLowerCase(); typed = (filter || '').trim().replace(/\s+/g, ' ');
-    items = TABS.map(function(t) { return t.title; }).filter(function(t) { return !f || t.toLowerCase().indexOf(f) >= 0; });
+    items = TABS.map(function(t) { return t.title; }).filter(function(t) { return (!f || t.toLowerCase().indexOf(f) >= 0) && (!deckHidden(t) || t === sel.value); });
     var exact = f && TABS.some(function(t) { return t.title.toLowerCase() === f; });
     if (!exact) items.push(NEW);
     hi = Math.max(0, items.indexOf(sel.value)); if (f) hi = 0;
@@ -3495,11 +3506,12 @@ function _renderAttrs() {
   var e = elById(selId), h = '';
   if (!e) {
     var c = layout.card;
-    h += '<p class="attr-title">' + (side === 'back' ? 'Card back' : 'Card') + '</p><p class="muted" style="margin:0 0 .4rem">Select something on the card to change it. ' +
+    h += '<p class="attr-title">' + esc(curTab || 'Deck') + ' <span class="kind">Deck' + (side === 'back' ? ' · back' : '') + '</span></p><p class="muted" style="margin:0 0 .4rem">Select something on the card to change it. ' +
          (side === 'back' ? 'Flip the card (top left) to work on the front.' : 'Flip the card (top left) to design its back.') + '</p>';
+    h += '<label class="deck-show"><input type="checkbox"' + (deckHidden(curTab) ? '' : ' checked') + ' onchange="setDeckHidden(curTab,!this.checked)"> Show this deck in the Decks list</label>';
     if (side === 'back') h += '<span class="lbl">Back</span>' + colorRow('Background', 'bg', layout.back.bg, false, 'setBackProp') +
       '<p class="muted" style="margin:.3rem 0 0">' + (backVaries() ? 'This back changes from card to card, so exports include a back for every card.' : 'Every card shares this back.') + '</p>';
-    h += '<span class="lbl">Size</span><select class="sel" onchange="setCard(\'size\',this.value)">' +
+    h += '<span class="lbl">Card size</span><select class="sel" onchange="setCard(\'size\',this.value)">' +
          CARD_SIZES.map(function(s) { return '<option value="' + s.id + '"' + (s.id === (c.size || 'custom') ? ' selected' : '') + '>' + s.name + '</option>'; }).join('') + '</select>';
     h += '<div class="row2" style="margin-top:.45rem">' +
          '<div><span class="mini">Width (' + unitName() + ')</span><input class="inp" type="number" step="' + unitStep() + '" value="' + toUnit(c.w) + '" onchange="setCard(\'w\',fromUnit(this.value),true)"></div>' +
@@ -4412,7 +4424,7 @@ function renderGrid() {
   var nHid = GRID.header.filter(function(hd) { return hd && isHidden(hd); }).length;
   // Only what's worth knowing: how many a search shows, and hidden columns (the Deck box has the card count)
   var info = [];
-  if (nHid) info.push(nHid + ' hidden <button type="button" class="lk-act" onclick="showAllFields()">Show all</button>');
+  if (nHid) info.push(nHid + ' hidden <button type="button" class="lk-act" onclick="openSettingsDialog()">Show…</button>');
   $('gridInfo').innerHTML = info.join(' · ');
   var imgCols = {};
   cols.forEach(function(c) { imgCols[c.i] = FIELDS.indexOf(c.name) >= 0 && looksLikeImage(c.name); });
@@ -4840,7 +4852,7 @@ function openColumnMenu(th) {
   var m = document.createElement('div'); m.id = 'colMenu'; m.className = 'field-menu col-menu';
   var pinned = gridPin() === name;
   m.innerHTML = '<div class="col-menu-name">' + esc(name) + '</div><button type="button" class="cm-pin"><span class="fm-ico">📌</span> ' + (pinned ? 'Unpin' : 'Pin') + '</button><button type="button" class="cm-ins"><span class="fm-ico">＋</span> Insert a column to the right</button><button type="button" class="cm-rename"><span class="fm-ico">✎</span> Rename</button><button type="button" class="cm-hide"><span class="fm-ico">⊘</span> Hide field</button><button type="button" class="cm-del danger"><span class="fm-ico">🗑</span> Delete column</button>' +
-    '<p>Hides the column here and in the Design list. It stays in the sheet' + (used ? ', and still shows on the card.' : '.') + ' “Show all” above brings it back.</p>';
+    '<p>Hides the column here and in the Design list. It stays in the sheet' + (used ? ', and still shows on the card.' : '.') + ' Settings (in the menu) lists hidden columns to show again.</p>';
   m.querySelector('.cm-hide').onclick = function() { closeColumnMenu(); setFieldHidden(name, true); toast('Hid “' + name + '”'); };
   m.querySelector('.cm-rename').onclick = function() { closeColumnMenu(); startColumnRename(+th.dataset.c); };
   m.querySelector('.cm-ins').onclick = function() { closeColumnMenu(); insertGridColumnAfter(name); };
@@ -5725,8 +5737,17 @@ function openAccountDialog() {
 
 function openSettingsDialog() {
   $('setSheetTitle').textContent = SHEET_TITLE || 'This spreadsheet';
-  markUnits(); $('setErr').textContent = '';
+  markUnits(); $('setErr').textContent = ''; fillHiddenLists();
   openDialog('settingsOverlay');
+}
+// Settings: what's hidden — decks (from the Decks lists) and this deck's columns — each with Show to bring it back
+function fillHiddenLists() {
+  var box = $('setHidden'); if (!box) return;
+  var decks = (SETTINGS.hiddenDecks || []).filter(function(t) { return TABS.some(function(x) { return x.title === t; }); });
+  var cols = (layout && layout.hidden || []).filter(function(f) { return FIELDS.indexOf(f) >= 0; });
+  var row = function(name, on) { return '<div class="hid-row"><span>' + esc(name) + '</span><button type="button" class="attr-btn" onclick="' + on + '">Show</button></div>'; };
+  box.innerHTML = '<span class="lbl">Hidden decks</span>' + (decks.length ? decks.map(function(t) { return row(t, 'setDeckHidden(' + esc(JSON.stringify(t)) + ',false)'); }).join('') : '<p class="dlg-sub" style="margin:.1rem 0 0">None — untick “Show this deck” in a deck’s panel to hide it.</p>') +
+    '<span class="lbl">Hidden columns' + (curTab ? ' in ' + esc(curTab) : '') + '</span>' + (cols.length ? cols.map(function(f) { return row(f, 'setFieldHidden(' + esc(JSON.stringify(f)) + ',false);fillHiddenLists()'); }).join('') : '<p class="dlg-sub" style="margin:.1rem 0 0">None — Hide field in a column’s menu (Cards view) hides one.</p>');
 }
 function markUnits() { document.querySelectorAll('#setUnits button').forEach(function(b) { b.classList.toggle('on', b.dataset.u === (SETTINGS.units || 'in')); }); }
 function setUnitsChoice(u) {

@@ -318,6 +318,7 @@ table.keys tr.h td { background:#f6f5fd; font-family:'DINBlack',sans-serif; font
     <?= shot('deck-combo', 'The Deck list: type to filter, or add a new deck.') ?>
     <div>
       <p>The <b>Deck</b> box (top of the left panel, and in the Cards, Print and Export views) switches decks. Type to filter, then pick one. Decks that already have a layout show a small card icon, and the number beside the name is how many cards it has.</p>
+      <p>With nothing selected on the card, the right panel shows the <b>deck</b>: its card size, shape and look, and <b>Show this deck in the Decks list</b>. Untick it to hide a deck you don’t design (a rules or notes tab, say) from the Deck boxes; <b>Settings</b> lists hidden decks to show again.</p>
       <p><b>New deck…</b> at the bottom of the list makes a new tab. Type its name and press <kbd>Enter</kbd> — it's kept in this browser and added to your spreadsheet with your next Save.</p>
       <p>Each deck has its own layout, print and export settings.</p>
     </div>
@@ -361,7 +362,7 @@ table.keys tr.h td { background:#f6f5fd; font-family:'DINBlack',sans-serif; font
     <li><b>Insert a column to the right</b> (a heading's menu) adds a column right after that one, with its name ready to type. It's added to your sheet when you save.</li>
     <li><b>Pin</b> keeps that column and the ones before it at the left while you scroll right (📌 marks it). Pin another column to move the line, or <b>Unpin</b> in the same menu.</li>
     <li><b>Rename</b> changes the heading in your sheet, and the layout follows: Card fields, <code>{Column}</code> in text, rules and hidden fields all switch to the new name.</li>
-    <li><b>Hide field</b> tucks a column away here and in the Card list; it stays in the sheet and on any card that uses it. <b>Show all</b> brings hidden ones back.</li>
+    <li><b>Hide field</b> tucks a column away here and in the Card list; it stays in the sheet and on any card that uses it. <b>Settings</b> (in the menu) lists the hidden columns, each with <b>Show</b> to bring it back.</li>
     <li><b>Delete</b> a card or column: it disappears straight away and is deleted from the sheet when you save.</li>
   </ul>
   <?= steps([['move-1', 'Press on a card’s number…'], ['move-2', '…drag it up or down; the line shows where it will go.'], ['move-3', 'Let go. The card moves here, in Layout, Print and Export — and in your sheet when you save.']], 'Move a card') ?>
@@ -647,7 +648,7 @@ table.keys tr.h td { background:#f6f5fd; font-family:'DINBlack',sans-serif; font
   </div>
   <ul>
     <li><b>Account</b> (first in the menu, or click your name at the top) — <b>you</b>, the same in every GameBoard app: your picture, name and studio, the email you sign in with, your password, your plan (<b>Plans</b>) and codes. <kbd>Esc</kbd> closes it.</li>
-    <li><b>Settings</b> — <b>CardBoard’s settings</b> for this spreadsheet, not about you: open it in Google Sheets, and choose inches or millimetres for card sizes. (Your plan is in Account.)</li>
+    <li><b>Settings</b> — <b>CardBoard’s settings</b> for this spreadsheet, not about you: open it in Google Sheets, and choose inches or millimetres for card sizes. (Your plan is in Account.) It also lists hidden decks and this deck’s hidden columns, each with <b>Show</b> to bring it back.</li>
     <li><b>On the Designs page</b>, the menu has <b>Account</b> and <b>Settings</b> — your CardBoard defaults in this browser: inches or millimetres (for designs that haven’t chosen), the card size of new decks, and whether designs open in Layout, Cards or Print.</li>
     <li><b>Fetch</b> — read the latest from the sheet, including tabs you've added, renamed or removed in Sheets.</li>
     <li><b>Help</b> — this page. <b>Sign out</b> — of this browser.</li>

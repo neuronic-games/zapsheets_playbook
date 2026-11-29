@@ -120,7 +120,12 @@ button, input, select, textarea { font-family:inherit; }
 .panel { background:#fff; border-right:1px solid #e1e4ee; display:flex; flex-direction:column; min-height:0; }
 .panel-left  { width:230px; flex-shrink:0; }
 .panel-right { width:280px; flex-shrink:0; border-right:none; border-left:1px solid #e1e4ee; position:relative; }
-#attrPanel .attr-title { padding-right:2.4rem; }
+#attrPanel .deck-show { display:flex; align-items:center; gap:.45rem; margin:.3rem 0 .2rem; font-size:.8rem; color:#3a3654; cursor:pointer; }
+.deck-show input { width:16px; height:16px; accent-color:#4b3fa8; }
+.hid-row { display:flex; align-items:center; gap:.5rem; padding:.3rem 0; border-bottom:1px solid #f0eef7; font-size:.85rem; }
+.hid-row span { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.hid-row .attr-btn { flex:none; height:1.8rem; padding:0 .8rem; }
+.attr-title { padding-right:2.4rem; }
 .layers-btn { position:absolute; top:.6rem; right:.7rem; z-index:5; width:2rem; height:2rem; border-radius:8px; border:1.5px solid #d6d9e6; background:#fff; color:#4b3fa8; display:flex; align-items:center; justify-content:center; cursor:pointer; padding:0; }
 .layers-btn:hover { border-color:#a99cff; background:#f7f5ff; }
 .layers-btn.on { background:#4b3fa8; border-color:#4b3fa8; color:#fff; }
@@ -1257,6 +1262,7 @@ table.grid.grid-preview { pointer-events:none; opacity:.7; }   /* the cards, sho
     <span class="lbl">Measurements</span>
     <div class="seg" id="setUnits"><button type="button" data-u="in" onclick="setUnitsChoice('in')">Inches</button><button type="button" data-u="mm" onclick="setUnitsChoice('mm')">Millimetres</button></div>
     <p class="dlg-sub" style="margin-top:.35rem">Used for the card size. Positions on the card stay in points (1/72 in).</p>
+    <div id="setHidden"></div>
     <div class="dlg-err" id="setErr"></div>
     <div class="dlg-actions"><button class="attr-btn" onclick="closeDialog('settingsOverlay')">Close</button></div>
   </div>

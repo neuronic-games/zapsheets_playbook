@@ -203,6 +203,8 @@ select.sel { -webkit-appearance:none; appearance:none; padding-right:2rem; backg
 .combo-item .ci-ico { width:16px; display:flex; color:#7b6cf6; }
 .combo-item.blank { color:#6b7090; font-style:italic; }
 #newDeckOverlay .dlg { overflow:visible; }
+.nd-mode { margin:.2rem 0 .7rem; }
+.nd-mode button { flex:1; }
 .nd-rows { display:flex; align-items:center; gap:.45rem; margin-top:.6rem; font-size:.84rem; color:#2e2763; cursor:pointer; }
 .nd-rows input { width:15px; height:15px; accent-color:#4b3fa8; margin:0; }
 .sheet-combo.naming .inp { border-color:#7b6cf6; }
@@ -1272,6 +1274,13 @@ table.grid.grid-preview { pointer-events:none; opacity:.7; }   /* the cards, sho
 <div class="overlay" id="newDeckOverlay" onclick="if(event.target===this)closeNewDeckDialog()">
   <div class="dlg" id="newDeckDlg" onclick="event.stopPropagation()" onkeydown="if((event.metaKey||event.ctrlKey)&&event.key==='Enter'){event.preventDefault();submitNewDeck();}">
     <h2 class="dlg-title">New deck</h2>
+    <div class="seg nd-mode" id="ndModeRow"><button type="button" id="ndModeNew" class="on" onclick="ndSetMode('new')">A new tab</button><button type="button" id="ndModeTab" onclick="ndSetMode('tab')">A tab in this sheet</button></div>
+    <div id="ndTabPart" hidden>
+      <span class="lbl">Tab</span>
+      <select class="sel" id="ndTabSel"></select>
+      <p class="dlg-sub" style="margin-top:.35rem">A tab of your sheet that has no layout yet: its columns and rows become the deck’s fields and cards.</p>
+    </div>
+    <div id="ndNewPart">
     <p class="dlg-sub">A new tab in your sheet. It’s added when you Save.</p>
     <span class="lbl">Name</span>
     <input type="text" id="newDeckName" class="inp" autocomplete="off" spellcheck="false" placeholder="e.g. Monsters" oninput="newDeckCheck()" onkeydown="if(event.key==='Enter'&&!event.metaKey&&!event.ctrlKey){event.preventDefault();submitNewDeck();}" />
@@ -1283,8 +1292,9 @@ table.grid.grid-preview { pointer-events:none; opacity:.7; }   /* the cards, sho
     </div>
     <p class="dlg-sub" style="margin-top:.35rem" id="ndBaseSub">Copies that deck’s columns and layout.</p>
     <label class="nd-rows" id="ndRowsWrap" hidden><input type="checkbox" id="ndRows" onchange="newDeckCheck()"> Copy its cards too</label>
+    </div>
     <div class="dlg-err" id="newDeckErr"></div>
-    <div class="dlg-actions"><button type="button" class="attr-btn" onclick="forceCloseNewDeckDialog()">Cancel</button><button type="button" class="print-go" onclick="submitNewDeck()">Add deck</button></div>
+    <div class="dlg-actions"><button type="button" class="attr-btn" onclick="forceCloseNewDeckDialog()">Cancel</button><button type="button" class="print-go" id="ndGo" onclick="submitNewDeck()">Add deck</button></div>
   </div>
 </div>
 

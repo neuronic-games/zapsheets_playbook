@@ -661,6 +661,8 @@ function init() {
       sel.value = start; $('gridSheet').value = start; $('pSheet').value = start; $('eSheet').value = start;
       refreshSheetCombos(); updateSaveBtn();
       selectTab(start, true, fresh, false, !fresh && res.rows && res.tab === start ? res : null);
+      // No deck designed yet (a new sheet, or only data tabs): start with New deck — make one, or use a tab already there
+      if (!TABS.some(function(t) { return deckDesigned(t.title); }) && hasAccess()) setTimeout(function() { openNewDeckDialog('', 'tab'); }, 400);
       if (!_viewSet && /^(data|print)$/.test(CB_PREFS.view || '')) { _viewSet = true; switchTab(CB_PREFS.view); }   // the view you like designs to open in
       _viewSet = true;
     })
@@ -777,13 +779,26 @@ function deckColumns(tab) {
 }
 // ── New deck dialog (the dialog pattern; "Based on" is the standard combo) ──────
 var _newDeckInitial = null;
-function openNewDeckDialog(name) {
+// The tabs of the sheet with no layout yet: "A tab in this sheet" turns one into a deck
+function ndFreeTabs() { return TABS.map(function(x) { return x.title; }).filter(function(t) { return !deckDesigned(t) && t !== SETTINGS_KEY; }); }
+var _ndMode = 'new';
+function ndSetMode(m) {
+  _ndMode = m; $('ndModeNew').classList.toggle('on', m === 'new'); $('ndModeTab').classList.toggle('on', m === 'tab');
+  $('ndNewPart').hidden = m !== 'new'; $('ndTabPart').hidden = m !== 'tab'; $('newDeckErr').textContent = '';
+  $('ndGo').textContent = m === 'tab' ? 'Use this tab' : 'Add deck';
+  setTimeout(function() { (m === 'tab' ? $('ndTabSel') : $('newDeckName')).focus(); }, 30);
+}
+function openNewDeckDialog(name, mode) {
   if (!hasAccess()) { requirePro('edit', function() {}); return; }
+  var free = ndFreeTabs();
+  $('ndModeRow').hidden = !free.length;
+  $('ndTabSel').innerHTML = free.map(function(t) { return '<option>' + esc(t) + '</option>'; }).join('');
+  ndSetMode(free.length && mode === 'tab' ? 'tab' : 'new');
   $('newDeckName').value = name || ''; $('ndBaseInput').value = ''; $('newDeckErr').textContent = '';
   $('ndBaseCombo').classList.remove('open'); $('ndRows').checked = false; $('ndRowsWrap').hidden = true;
   _newDeckInitial = { name: '', base: '', rows: false };
   openDialog('newDeckOverlay');
-  setTimeout(function() { $('newDeckName').focus(); }, 30);
+  setTimeout(function() { (_ndMode === 'tab' ? $('ndTabSel') : $('newDeckName')).focus(); }, 30);
 }
 function newDeckDirty() { return !!_newDeckInitial && ($('newDeckName').value.trim() !== _newDeckInitial.name || $('ndBaseInput').value.trim() !== _newDeckInitial.base || $('ndRows').checked !== _newDeckInitial.rows); }
 function closeNewDeckDialog() {
@@ -804,6 +819,13 @@ function newDeckCheck() {
   $('newDeckErr').textContent = why; return why;
 }
 function submitNewDeck() {
+  if (_ndMode === 'tab') {   // a tab already in the sheet: shown in the Decks list and opened to design
+    var t = $('ndTabSel').value; if (!t) return;
+    forceCloseNewDeckDialog();
+    if (deckHidden(t)) setDeckHidden(t, false);
+    selectTab(t); toast('“' + t + '” is a deck now — design its cards');
+    return;
+  }
   var n = $('newDeckName').value.trim().replace(/\s+/g, ' '), base = ndBaseTab($('ndBaseInput').value);
   var why = newDeckProblem(n) || (base === null ? 'Pick a deck from the list, or leave it empty' : '');
   if (why) { $('newDeckErr').textContent = why; return; }
@@ -833,12 +855,15 @@ function ndBaseKey(e) {
 }
 document.addEventListener('mousedown', function(e) { if (!e.target.closest('#ndBaseCombo')) { var c = $('ndBaseCombo'); if (c && c.classList.contains('open')) { c.classList.remove('open'); newDeckCheck(); } } });
 // Decks hidden from the Decks lists (SETTINGS.hiddenDecks, saved with the sheet's settings): Settings lists them to show again
-function deckHidden(t) { return (SETTINGS.hiddenDecks || []).indexOf(t) >= 0; }
+// A tab with no layout yet (a notes or rules tab, say) is hidden too, until it gets a layout or is shown (SETTINGS.shownDecks)
+function deckDesigned(t) { return hasLayout(t) || isNewTab(t) || !!lsGet('cb_draft:' + SHEET_ID + ':' + t); }
+function deckHidden(t) { return (SETTINGS.hiddenDecks || []).indexOf(t) >= 0 || (!deckDesigned(t) && (SETTINGS.shownDecks || []).indexOf(t) < 0); }
 function setDeckHidden(t, hide) {
   if (!hasAccess()) { readOnlyWarn(); return; }
-  var l = (SETTINGS.hiddenDecks || []).filter(function(x) { return x !== t; });
-  if (hide) l.push(t);
+  var l = (SETTINGS.hiddenDecks || []).filter(function(x) { return x !== t; }), sh = (SETTINGS.shownDecks || []).filter(function(x) { return x !== t; });
+  if (hide) l.push(t); else if (!deckDesigned(t)) sh.push(t);
   SETTINGS.hiddenDecks = l; if (!l.length) delete SETTINGS.hiddenDecks;
+  SETTINGS.shownDecks = sh; if (!sh.length) delete SETTINGS.shownDecks;
   markSettings(); refreshSheetCombos(); renderAttrs();
   if ($('settingsOverlay').classList.contains('open')) fillHiddenLists();
   toast(hide ? '“' + t + '” is hidden from the Decks list — show it again in Settings' : '“' + t + '” is back in the Decks list');
@@ -5743,10 +5768,10 @@ function openSettingsDialog() {
 // Settings: what's hidden — decks (from the Decks lists) and this deck's columns — each with Show to bring it back
 function fillHiddenLists() {
   var box = $('setHidden'); if (!box) return;
-  var decks = (SETTINGS.hiddenDecks || []).filter(function(t) { return TABS.some(function(x) { return x.title === t; }); });
+  var decks = TABS.map(function(x) { return x.title; }).filter(deckHidden);
   var cols = (layout && layout.hidden || []).filter(function(f) { return FIELDS.indexOf(f) >= 0; });
   var row = function(name, on) { return '<div class="hid-row"><span>' + esc(name) + '</span><button type="button" class="attr-btn" onclick="' + on + '">Show</button></div>'; };
-  box.innerHTML = '<span class="lbl">Hidden decks</span>' + (decks.length ? decks.map(function(t) { return row(t, 'setDeckHidden(' + esc(JSON.stringify(t)) + ',false)'); }).join('') : '<p class="dlg-sub" style="margin:.1rem 0 0">None — untick “Show this deck” in a deck’s panel to hide it.</p>') +
+  box.innerHTML = '<span class="lbl">Hidden decks</span>' + (decks.length ? decks.map(function(t) { return row(t, 'setDeckHidden(' + esc(JSON.stringify(t)) + ',false)'); }).join('') : '<p class="dlg-sub" style="margin:.1rem 0 0">None — untick “Show this deck” in a deck’s panel to hide it. Tabs without a layout are hidden until you design them.</p>') +
     '<span class="lbl">Hidden columns' + (curTab ? ' in ' + esc(curTab) : '') + '</span>' + (cols.length ? cols.map(function(f) { return row(f, 'setFieldHidden(' + esc(JSON.stringify(f)) + ',false);fillHiddenLists()'); }).join('') : '<p class="dlg-sub" style="margin:.1rem 0 0">None — Hide field in a column’s menu (Cards view) hides one.</p>');
 }
 function markUnits() { document.querySelectorAll('#setUnits button').forEach(function(b) { b.classList.toggle('on', b.dataset.u === (SETTINGS.units || 'in')); }); }

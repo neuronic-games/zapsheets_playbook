@@ -246,7 +246,7 @@ table.keys tr.h td { background:#f6f5fd; font-family:'DINBlack',sans-serif; font
   <h2><span class="n">3</span>Start from a template</h2>
   <p>Not sure where to begin? <b>Templates</b> in the side menu of <a href="cardboard">CardBoard</a>’s start page shows finished designs, each with a sample card:</p>
   <div class="tpl-row">
-    <?php foreach ([['classic', 'Classic', 'Title and cost on top, a picture, rules text and a stat.'], ['hero', 'Hero', 'A full-card portrait with attack and health.'], ['event', 'Event', 'Words first: a big title, the effect and flavour text.'], ['resource', 'Resource', 'A round picture, a bold name and its value as stars.'], ['location', 'Location', 'A landscape card: the picture left, the place and reward right.'], ['tarot', 'Tarot', 'A tall card with a gold double frame.'], ['tile', 'Tile', 'A square card (2.5 in): the picture fills it, a value in the corner.'], ['token', 'Token', 'A round card (3.5 in across) for status and effect tokens.'], ['hex', 'Hex', 'A hexagon tile (3.75 × 3.25 in) for maps.'], ['sea-creatures', 'Sea Creatures', 'The sample deck, with mappings and groups.']] as $_t): ?>
+    <?php foreach ([['classic', 'Classic', 'Title and cost on top, a picture, rules text and a stat.'], ['hero', 'Hero', 'A full-card portrait with attack and health.'], ['event', 'Event', 'Words first: a big title, the effect and flavour text.'], ['resource', 'Resource', 'A round picture, a bold name and its value as stars.'], ['location', 'Location', 'A landscape card: the picture left, the place and reward right.'], ['tarot', 'Tarot', 'A tall card with a gold double frame.'], ['tile', 'Tile', 'A square card (2.5 in): the picture fills it, a value in the corner.'], ['token', 'Token', 'A round card (3.5 in across) for status and effect tokens.'], ['hex', 'Hex', 'A hexagon tile (3.75 × 3.25 in) for maps.'], ['sea-creatures', 'Sea Creatures', 'The sample deck, with rules and groups.']] as $_t): ?>
     <figure><img src="images/cardboard-templates/thumb-<?= $_t[0] ?>.webp" alt="The <?= $_t[1] ?> template" loading="lazy"><figcaption><b><?= $_t[1] ?></b><?= $_t[2] ?></figcaption></figure>
     <?php endforeach; ?>
   </div>
@@ -517,6 +517,7 @@ table.keys tr.h td { background:#f6f5fd; font-family:'DINBlack',sans-serif; font
         <li>Select several elements and press <kbd>⌘G</kbd> (or <b>Group</b>). Clicking any member selects the whole group. <kbd>⇧⌘G</kbd> ungroups.</li>
         <li>Rename a group in its <b>Name</b> box or by double-clicking it in Layers; drag elements in or out of it there. Tick just one row in Layers — or click a member again once its group is picked — to change one member: dragging and its handles then move and resize just that one.</li>
         <li><b>Look</b>: a group can have its own fill, border, corner radius, padding and opacity — a box drawn behind its members, the padding around them. On a list it grows and shrinks with the list.</li>
+        <li><b>Rules</b>: a group can have <a href="cardboard/help#rules">rules</a> too — hide it, change its look, or move all its members on the cards whose column matches (say, a treasure frame only on <em>Treasure</em> cards).</li>
       </ul>
     </div>
   </div>

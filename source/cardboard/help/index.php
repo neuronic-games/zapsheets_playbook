@@ -462,7 +462,7 @@ table.keys tr.h td { background:#f6f5fd; font-family:'DINBlack',sans-serif; font
     <li><b>Where it sits</b> — X, Y, width, height and rotation; a group can <b>move right</b> or <b>down</b> by some points.</li>
     <li><b>Hide</b> — leave it off those cards (in print and exports too). While designing, a hidden element shows faint while it’s selected; a hidden group while you’ve picked it in Layers.</li>
     <li>Every rule that matches applies, top to bottom — so <em>Type is Fire → red</em> and <em>Cost is more than 5 → bigger</em> can both apply. Where two set the same thing, the lower one wins.</li>
-    <li>Rules read as a sentence — <em>When Type is Fire → text color ■, bold</em> — with a ✓ when the current card matches. Click one to edit it, and <b>Done</b> to fold it back up.</li>
+    <li>Rules read as a sentence — <em>When Type is Fire → text color ■, bold</em> — with a ✓ when the current card matches. Click one to edit it; click anywhere else and it folds back up.</li>
     <li>Designs made with the old <b>Mappings</b> and groups’ <b>Show when</b> were turned into rules automatically — they look the same.</li>
   </ul>
 </section>

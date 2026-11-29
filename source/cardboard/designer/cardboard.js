@@ -3014,8 +3014,7 @@ function ruleHTML(kind, id, o, r, ri, row) {
       '<div class="rs-val">' + ruleValHTML(kind, id, ri, k, r.set[k]) + '</div>' +
       '<button type="button" class="rule-x" onclick="delRuleSet(' + a + ',\'' + k + '\')" title="Remove this change" aria-label="Remove this change">×</button></div>';
   });
-  h += '<div class="rule-foot"><button type="button" class="rule-addset" onclick="addRuleSet(' + a + ')">+ Change something</button>' +
-    '<button type="button" class="rule-done" onclick="editRule(\'' + key + '\')">Done</button></div></div>';
+  h += '<button type="button" class="rule-addset" onclick="addRuleSet(' + a + ')">+ Change something</button></div>';
   return h;
 }
 function ruleValHTML(kind, id, ri, k, v) {

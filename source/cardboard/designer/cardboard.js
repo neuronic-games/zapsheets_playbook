@@ -5435,8 +5435,8 @@ function missingTags() {
   var seen = {}, out = [], re = /\[([^\[\]{}<>]{1,60})\](?!\()/g;
   function scan(v, card) {
     String(v == null ? '' : v).replace(re, function(all, name) {
-      var k = tagKey(name); if (!k || TAGMAP[k] || /^\d+$/.test(k)) return all;
-      if (!seen[k]) { seen[k] = { n: 0, cards: {} }; out.push(k); }
+      var k = tagKey(name); if (!k || TAGMAP[k]) return all;   // numbers are tag names too ([1], [2]…)
+      if (!seen[k]) { seen[k] = { n: 0, cards: {}, name: String(name).trim() }; out.push(k); }   // as first written (its case kept)
       if (card != null && !seen[k].cards[card]) { seen[k].cards[card] = 1; seen[k].n++; }
       return all;
     });
@@ -5450,7 +5450,7 @@ function missingTags() {
     });
   });
   return out.map(function(k) {
-    var t = _missingTags[k] || (_missingTags[k] = { tag: braced(k), value: '', kind: 'image', _missing: true });
+    var t = _missingTags[k] || (_missingTags[k] = { tag: braced(seen[k].name), value: '', kind: 'image', _missing: true });
     t._uses = seen[k].n; return t;
   }).filter(function(t) { return t._missing; });
 }

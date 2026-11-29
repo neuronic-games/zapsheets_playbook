@@ -5612,10 +5612,10 @@ function picDialog(o) {
       bg: '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3h4M3 3v4M21 3h-4M21 3v4M3 21h4M3 21v-4M21 21h-4M21 21v-4"/><path d="M8 17c0-3 1.8-5 4-5s4 2 4 5"/><circle cx="12" cy="8.5" r="2.5"/></svg>',
       bw: '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg>'
     };
-    return '<div class="pic-tools" data-tools>' +
+    return '<div class="pic-tools" data-tools><div class="pic-tbtns">' +   // the icons on the left; Resize's width on the right, once its icon is clicked
       '<button type="button" data-ed="size" title="Resize">' + I.size + '</button>' +
       '<button type="button" data-ed="bg" title="Remove background (works best on a plain background)">' + I.bg + '</button>' +
-      '<button type="button" data-ed="bw" title="Black &amp; white">' + I.bw + '</button>' +
+      '<button type="button" data-ed="bw" title="Black &amp; white">' + I.bw + '</button></div>' +
       '<div class="pic-size" data-sizebox hidden><span>Width</span><input class="inp" type="number" min="16" max="1200" step="1" data-w><span>px</span><button type="button" class="print-go" data-ed="sizego">Resize</button></div></div>';
   }
   function refreshPv() { var b = ov.querySelector('[data-imgpv]'); if (b) b.innerHTML = imgPv(); var t = ov.querySelector('[data-toolslot]'); if (t) t.innerHTML = toolsHTML(); }
@@ -5783,7 +5783,7 @@ function picDialog(o) {
       e.preventDefault();
       var k = ed.dataset.ed, sb = ov.querySelector('[data-sizebox]');
       if (k === 'size') {   // the width to resize to: starts at the picture's own
-        sb.hidden = !sb.hidden;
+        sb.hidden = !sb.hidden; ed.classList.toggle('on', !sb.hidden);
         if (!sb.hidden) { var wi = sb.querySelector('[data-w]'); loadPic(imageUrl(curRaw())).then(function(im) { wi.value = im.naturalWidth; wi.focus(); wi.select(); }, function() {}); }
       } else if (k === 'sizego') { var wv = +sb.querySelector('[data-w]').value; if (wv >= 16) { sb.hidden = true; editPic('size', wv); } }
       else editPic(k);

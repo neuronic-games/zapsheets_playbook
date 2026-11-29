@@ -589,7 +589,10 @@ img.el-img { -webkit-user-drag:none; user-select:none; }
 .rw-arrow { color:#a0a4bb; margin:0 .1rem; }
 .rw-sw { display:inline-block; width:.85em; height:.85em; border-radius:3px; background:var(--c); box-shadow:inset 0 0 0 1px rgba(0,0,0,.18); vertical-align:-.1em; }
 .rw-pic { width:1.2em; height:1.2em; object-fit:contain; vertical-align:-.3em; }
-.rule-sum .rule-x { margin-left:0; margin-top:-.1rem; }
+/* the rule's own × sits in the box's top right corner */
+.rule-box { position:relative; }
+.rule-head .rule-x, .rule-sum > .rule-x { position:absolute; top:.2rem; right:.2rem; margin:0; }
+.rule-sum { padding-right:1.7rem; }
 .rule-foot { display:flex; align-items:center; justify-content:space-between; }
 .rule-done { border:1.5px solid #d6d9e6; background:#fff; border-radius:7px; padding:.2rem .7rem; font-family:'DINBlack',sans-serif; font-size:.66rem; letter-spacing:.07em; text-transform:uppercase; color:#4b3fa8; cursor:pointer; }
 .rule-done:hover { border-color:#a99cff; }

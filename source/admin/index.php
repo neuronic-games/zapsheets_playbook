@@ -11,7 +11,7 @@
  * The signed-in account is the one this browser keeps (localStorage cb_account), like the other GameBoard pages.
  */
 $_raw  = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH) ?: '/';
-$_base = preg_replace('#/admin/?$#', '/', $_raw);
+$_base = preg_replace('#/admin(?:/[^/]+(?:/[^/]+)?)?/?$#', '/', $_raw);   // /admin, /admin/waiting|users|feedback, /admin/users/{email}
 if ($_base === $_raw) $_base = '/';
 if (substr($_base, -1) !== '/') $_base .= '/';
 require_once dirname(__DIR__, 2) . '/dotEnv.php';
@@ -46,8 +46,8 @@ nav.gbn { display:flex; align-items:center; gap:1rem; background:#1a1a2e; color:
 .brand b span { color:var(--red); }
 .brand small { display:block; font-size:.73rem; opacity:.6; }
 .tabs { display:flex; gap:.3rem; margin-left:auto; background:rgba(255,255,255,.08); border-radius:10px; padding:.25rem; }
-.tabs button { border:none; background:none; color:rgba(255,255,255,.7); font-family:'DINBlack',sans-serif; font-size:.7rem; letter-spacing:.08em; text-transform:uppercase; padding:.45rem .9rem; border-radius:7px; cursor:pointer; }
-.tabs button.on { background:#fff; color:var(--navy); }
+.tabs a { border:none; background:none; text-decoration:none; color:rgba(255,255,255,.7); font-family:'DINBlack',sans-serif; font-size:.7rem; letter-spacing:.08em; text-transform:uppercase; padding:.45rem .9rem; border-radius:7px; cursor:pointer; }
+.tabs a.on { background:#fff; color:var(--navy); }
 .tabs .n { display:inline-block; min-width:1.3em; margin-left:.35rem; padding:0 .35em; border-radius:999px; background:var(--red); color:#fff; font-size:.62rem; }
 .back { color:rgba(255,255,255,.7); font-size:.8rem; text-decoration:none; }
 .back:hover { color:#fff; }
@@ -140,9 +140,9 @@ input[type=checkbox] { width:16px; height:16px; accent-color:var(--red); cursor:
 <nav class="gbn">
   <a class="brand" href="dashboard" title="Your dashboard"><img src="images/gameboard_icon_180.png" alt=""><span><b>GAME<span>BOARD</span></b><small>Admin</small></span></a>
   <div class="tabs" id="tabs" hidden>
-    <button type="button" data-tab="waiting" class="on">Waiting Room<span class="n" id="nWait" hidden></span></button>
-    <button type="button" data-tab="users">Active users</button>
-    <button type="button" data-tab="feedback">Feedback</button>
+    <a href="admin/waiting" data-tab="waiting" class="on">Waiting Room<span class="n" id="nWait" hidden></span></a>
+    <a href="admin/users" data-tab="users">Active users</a>
+    <a href="admin/feedback" data-tab="feedback">Feedback</a>
   </div>
 </nav>
 
@@ -207,15 +207,30 @@ input[type=checkbox] { width:16px; height:16px; accent-color:var(--red); cursor:
   }
 
   // ── Tabs ──
-  var tab = /users/.test(location.hash) ? 'users' : /feedback/.test(location.hash) ? 'feedback' : 'waiting';
+  // Each view has its own address, so a reload (or a bookmark) comes back to it:
+  //   /admin (the Waiting Room) · /admin/waiting · /admin/users · /admin/users/{email} (that person open) · /admin/feedback
+  function fromPath() {
+    var m = /\/admin(?:\/(waiting|users|feedback)(?:\/([^\/?#]+))?)?\/?$/.exec(location.pathname) || [];
+    return { tab: m[1] || (/users|feedback/.exec(location.hash) || ['waiting'])[0], email: m[1] === 'users' && m[2] ? decodeURIComponent(m[2]) : '' };
+  }
+  function pathFor(t, email) { return BASE + 'admin/' + t + (email ? '/' + encodeURIComponent(email) : ''); }
+  function go(t, email, replace) {   // change the address (Back comes back here), unless it's already there
+    var u = pathFor(t, email);
+    if (location.pathname !== new URL(u, location.href).pathname) try { history[replace ? 'replaceState' : 'pushState']({}, '', u); } catch (e) {}
+  }
+  var tab = fromPath().tab;
   function showTab(t) {
-    tab = t; document.querySelectorAll('#tabs button').forEach(function(b) { b.classList.toggle('on', b.dataset.tab === t); });
+    tab = t; document.querySelectorAll('#tabs [data-tab]').forEach(function(b) { b.classList.toggle('on', b.dataset.tab === t); });
     $('vWaiting').hidden = t !== 'waiting'; $('vUsers').hidden = t !== 'users'; $('vFeedback').hidden = t !== 'feedback';
-    try { history.replaceState(null, '', '#' + t); } catch (e) {}
+    document.title = { waiting: 'Waiting Room', users: 'Active users', feedback: 'Feedback' }[t] + ' — GameBoard Admin';
     if (t === 'users' && !USERS) loadUsers();
     if (t === 'feedback' && !NOTES) loadFeedback();
   }
-  $('tabs').addEventListener('click', function(e) { var b = e.target.closest('[data-tab]'); if (b) showTab(b.dataset.tab); });
+  $('tabs').addEventListener('click', function(e) {
+    var b = e.target.closest('[data-tab]'); if (!b || e.metaKey || e.ctrlKey || e.shiftKey) return;   // ⌘-click: a new tab, as a link does
+    e.preventDefault(); closeUser(true); go(b.dataset.tab); showTab(b.dataset.tab);
+  });
+  window.addEventListener('popstate', function() { var p = fromPath(); showTab(p.tab); if (p.email) openUser(p.email, true); else closeUser(true); });
 
   // ── Waiting Room (the same as /waiting's admin part) ──
   function wPicked() { return [].slice.call(document.querySelectorAll('#wList tbody input:checked')).map(function(c) { return c.value; }); }
@@ -316,10 +331,15 @@ input[type=checkbox] { width:16px; height:16px; accent-color:var(--red); cursor:
   $('fList').addEventListener('click', function(ev) { var w = ev.target.closest('[data-email]'); if (w) openUser(w.dataset.email); });
 
   // ── One person ──
-  function closeUser() { $('ov').hidden = true; document.body.style.overflow = ''; }
+  function closeUser(quiet) {   // quiet: the address is already being changed
+    if ($('ov').hidden) return;
+    $('ov').hidden = true; document.body.style.overflow = '';
+    if (!quiet && fromPath().email) go('users');
+  }
   $('ov').addEventListener('click', function(e) { if (e.target === $('ov') || e.target.closest('[data-x]')) closeUser(); });
   document.addEventListener('keydown', function(e) { if (e.key === 'Escape' && !$('ov').hidden) closeUser(); });
-  function openUser(email) {
+  function openUser(email, fromAddress) {
+    if (!fromAddress) go('users', email);
     var p = $('panel'), lite = (USERS || []).filter(function(u) { return u.email === email; })[0] || { email: email };
     p.innerHTML = '<button type="button" class="x" data-x title="Close">×</button><div class="p-me">' + av(lite.name, email, lite.image) + '<div><b>' + (esc(lite.name) || esc(email)) + '</b><span>' + esc(email) + '</span></div></div><div class="loading">Loading their account…</div>';
     $('ov').hidden = false; document.body.style.overflow = 'hidden';
@@ -372,7 +392,9 @@ input[type=checkbox] { width:16px; height:16px; accent-color:var(--red); cursor:
   loadWaiting().then(function(ok) {
     $('checking').hidden = true;
     if (!ok) { $('denied').hidden = false; $('deniedMsg').textContent = 'This page is for GameBoard admins. Signed in as someone else? Switch accounts on the dashboard.'; return; }
-    $('tabs').hidden = false; showTab(tab);
+    $('tabs').hidden = false; var p0 = fromPath();
+    if (!/\/admin\/(waiting|users|feedback)/.test(location.pathname)) go(p0.tab, '', true);   // /admin (or an old #users link) → its own address
+    showTab(p0.tab); if (p0.email) openUser(p0.email, true);
   }).catch(function() { $('checking').textContent = 'Couldn’t reach the server — try again in a moment.'; });
 })();
 </script>

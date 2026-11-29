@@ -193,7 +193,7 @@ if (preg_match('#^/dashboard/?$#', $uri)) {
 }
 
 // ── /admin — the admin pages (Waiting Room, active users) ─────────────────────
-if (preg_match('#^/admin/?$#', $uri)) {
+if (preg_match('#^/admin(?:/(?:waiting|users|feedback)(?:/[^/]+)?)?/?$#', $uri)) {
     serveFile(__DIR__ . '/source/admin/index.php', $MIME);
 }
 

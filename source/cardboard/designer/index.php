@@ -1164,7 +1164,7 @@ table.grid.grid-preview { pointer-events:none; opacity:.7; }   /* the cards, sho
     <div class="e-actions">
       <button class="tb-btn" id="gridUndo" onclick="dataUndo(false)" title="Undo (⌘Z)" disabled>↶</button>
       <button class="tb-btn" id="gridRedo" onclick="dataUndo(true)" title="Redo (⇧⌘Z)" disabled>↷</button>
-      <button class="print-go ghost" onclick="loadGrid(true)" title="Read the sheet again">Reload</button>
+      <button class="print-go ghost" onclick="reloadCards()" title="Read the sheet again — the cards and the layout">Reload</button>
 </div>
   </div>
   <p class="grid-hint">Click a cell and type, or double-click to edit · Enter saves (Shift+Enter for a new line) · Tab moves right · Esc cancels · Drag a heading to move it, or its edge to resize · Type in the empty row or column at the end to add one · Save sends your changes to the Google Sheet.</p>

@@ -4391,6 +4391,23 @@ function loadGrid(force) {
   });
 }
 var _loadingGrid = '';
+// The Cards view's Reload: the sheet read again — the grid, the cards the layout draws, and the deck's saved layout
+// (unless there are unsaved layout changes here, which stay)
+function reloadCards() {
+  var tab = curTab; if (!tab) return;
+  loadGrid(true);
+  refreshRows();
+  apiNet('layouts').then(function(r) {
+    if (curTab !== tab || !r || !r.layouts) return;
+    var l = r.layouts[tab]; LAYOUTS = Object.assign(LAYOUTS, r.layouts);
+    var draft = null; try { draft = localStorage.getItem('cb_draft:' + SHEET_ID + ':' + tab); } catch (e) {}
+    if (!l || draft) return;
+    var fresh = normalize(JSON.parse(JSON.stringify(l)));
+    if (JSON.stringify(fresh) === JSON.stringify(layout)) return;
+    layout = fresh; selId = null; multi = []; undoStack = []; redoStack = []; _lastHidden = JSON.stringify(layout.hidden || []);
+    setDirty(false); render(); renderAttrs(); renderData();
+  }).catch(function() {});
+}
 function gridPreview(tab) {   // the cards already loaded, as a plain table (looking only), until the sheet's own read is in
   var box = $('gridWrap');
   if (!ROWS.length || _rowsPartial || !FIELDS.length) { box.innerHTML = '<div class="loading grid-loading"><span class="spin"></span>Reading “' + esc(tab) + '”…</div>'; return; }

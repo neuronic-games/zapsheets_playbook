@@ -26,7 +26,7 @@ Last updated: 2026-11-26.
   Say "ready to push" — don't push.
 - **Cache-busting**: shared scripts are loaded with `?v=N`. When you change one, bump N everywhere it's loaded:
   - `js/gb-account.js` (now **v=17**): pitchboard/index.php, dashboard/index.php, devboard/index.php, devboard/dashboard/index.php, billboard/index.php (2×), billboard/setup/index.php
-  - `js/gb-queue.js` (now **v=3**): dashboard/index.php, devboard/dashboard/index.php
+  - `js/gb-queue.js` (now **v=4**; onSaved gets each call's answer): dashboard/index.php, devboard/dashboard/index.php
   - `js/gb-acctdlg.js` (v=3) is loaded by gb-account.js, cardboard.js and gameboard/index.php
   - `js/gb-uninvited.js` (v=1) is loaded on demand by gb-account.js and CardBoard
   - `js/gb-releases.js` (v=1): **Releases** in the menu (`GBReleases.open(app, name)`) — the app's entries from `changelog.json`. CardBoard (Designs page + designer) and BillBoard (both menus); Db and Pb have their own dialogs.

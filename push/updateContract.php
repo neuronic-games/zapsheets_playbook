@@ -149,7 +149,8 @@ if ($estIdx !== null && in_array($docType, ['Estimate', 'Invoice'], true)) {
     $pdfOut = json_decode(trim((string) shell_exec($pdfCmd)), true);
 
     if (!empty($pdfOut['ok'])) {
-        $ests[$estIdx]['amount'] = floatval($quote) + floatval($printing);
+        $num = function ($v) { return floatval(str_replace([',', '$', ' '], '', (string) $v)); };   // "$1,200.00" is 1200
+        $ests[$estIdx]['amount'] = $num($quote) + $num($printing);
         if (!empty($pdfOut['url'])) $ests[$estIdx]['url'] = $pdfOut['url'];
         $ests[$estIdx]['client'] = $client;
         file_put_contents($estFile, json_encode($ests, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE));

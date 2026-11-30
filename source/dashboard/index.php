@@ -83,7 +83,7 @@ if ($_sheet_id && is_dir($_sheets_root)) {
 <base href="<?= htmlspecialchars($_base, ENT_QUOTES) ?>" />
 <script src="js/activationKey.js" defer></script>
 <script src="js/gb-account.js?v=17"></script>
-<script src="js/gb-queue.js?v=3"></script>
+<script src="js/gb-queue.js?v=4"></script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>PitchBoard</title>

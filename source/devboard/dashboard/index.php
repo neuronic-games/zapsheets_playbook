@@ -184,7 +184,7 @@ $_client_count = count(array_unique(array_filter(array_map(
 <base href="<?= htmlspecialchars($_base, ENT_QUOTES) ?>" />
 <script src="js/activationKey.js" defer></script>
 <script src="js/gb-account.js?v=17"></script>
-<script src="js/gb-queue.js?v=3"></script>
+<script src="js/gb-queue.js?v=4"></script>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <link rel="icon" type="image/png" sizes="32x32" href="images/db_icon_32.png" />
@@ -8316,6 +8316,11 @@ function submitContractEdit() {
         con.Notes               = document.getElementById('ceNotes').value;
         con['Discount Label']   = document.getElementById('ceDiscountLabel').value.trim();
         con['Discount %']       = document.getElementById('ceDiscountPct').value;
+        // The estimate / invoice in the list shows the new amount and client straight away (its PDF is made again when saved)
+        var amtNew = (parseFloat(String(con.Quote).replace(/[$,]/g, '')) || 0) + (parseFloat(String(con.Printing).replace(/[$,]/g, '')) || 0);
+        for (var q = ESTIMATES_RAW.length - 1; q >= 0; q--) {
+          if (ESTIMATES_RAW[q] && String(ESTIMATES_RAW[q].contract_id) === String(con['Ref Number'] || con.ID || '')) { ESTIMATES_RAW[q].amount = amtNew; ESTIMATES_RAW[q].client = client; break; }
+        }
         // Estimate/invoice PDF regenerated on the server → refresh its card
         var rg = j.regenerated;
         if (rg && rg.ok && rg.estimate_record) {
@@ -8603,6 +8608,19 @@ function _dbStartCheckout(type, btn, btnLabel, plan) {
   });
   // Changes to the sheet are kept in this browser and saved together (Save, ⌘S, or by themselves after a pause) — like CardBoard
   GBQueue.init({ app: 'devboard', sheet: SHEET_ID, base: APP_BASE, reloadAfterPending: true,
+    // Once saved: estimates and invoices whose PDF was made again with the changes take the new record (and link, so
+    // the browser opens the new PDF rather than the one it kept)
+    onSaved: function(r) {
+      var any = false;
+      (r.sent || []).forEach(function(x) {
+        var rg = x.endpoint === 'updateContract' && x.answer && x.answer.regenerated;
+        if (!rg || !rg.ok || !rg.estimate_record) return;
+        var rec = rg.estimate_record; if (rec.url) rec.url = String(rec.url).replace(/([?&])v=\d+/, '$1').replace(/[?&]$/, '') + (String(rec.url).indexOf('?') >= 0 ? '&' : '?') + 'v=' + Date.now();
+        for (var k = ESTIMATES_RAW.length - 1; k >= 0; k--) if (ESTIMATES_RAW[k] && String(ESTIMATES_RAW[k].contract_id) === String(rec.contract_id)) { ESTIMATES_RAW[k] = rec; any = true; break; }
+      });
+      if (any && typeof renderPublishersViewKeepOpen === 'function') renderPublishersViewKeepOpen();
+      if (any && typeof _dbContractsChanged === 'function') _dbContractsChanged();
+    },
     queue: ['updateGame', 'addGame', 'updateDevSession', 'addDevRows', 'addDevRow', 'deleteDevSession', 'setDevNote', 'updateContract', 'addContract', 'deleteContract', 'addPerson', 'updateProfile', 'updateBio'],
     free: ['gameboardAccount', 'getSubscription', 'getAnalytics', 'pageViewLogger', 'stripeCheckout', 'uploadMedia', 'collabAuth', 'collabGetBio', 'collabUpdateEmail'] });
   window._dbLoadSubStatus = function(cb) { fromAccount(GBAccount.state()); if (cb) cb(_dbSubStatus); };

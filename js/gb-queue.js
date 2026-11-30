@@ -7,7 +7,8 @@
  *                  free:  ['getAnalytics', …],               // push/ calls that never need the changes saved first
  *                  reloadAfterPending: true,                 // saved changes left from last time: reload once they're in
  *                  button: 'id', label: 'Save',              // use the page's own Save button (else one is added to the top bar)
- *                  extraPending: fn, beforeSave: fn })       // a change not handed over yet (counts for the button) / hand it over
+ *                  extraPending: fn, beforeSave: fn,
+ *                  onSaved: fn({left, errors, sent: [{url, endpoint, key, ok, data, answer}]}) })   // answer: what the server said       // a change not handed over yet (counts for the button) / hand it over
  *   GBQueue.put(url, formData, key) — keep a change made by the page itself; a newer one with the same key replaces it
  *   GBQueue.remove(key)             — drop a kept change (Cancel)
  *   GBQueue.items('updateGame')     — the changes kept for an endpoint, oldest first, as {field: value} — so a page
@@ -126,7 +127,7 @@
           var j = null; try { j = JSON.parse(txt); } catch (e) {}
           if (j && (j.need_auth || j.locked)) { stopped = j.error || 'Sign in to save'; return; }   // gb-account.js asks; keep it for later
           load(); if (Q.length && Q[0].u === it.u && Q[0].t === it.t) Q.shift(); keep();   // changed again meanwhile: it stays for next time
-          it.ok = !(j && j.error); (_sent = _sent || []).push(it);
+          it.ok = !(j && j.error); it.j = j; (_sent = _sent || []).push(it);   // the answer too, for onSaved
           if (!j) errors.push('an unexpected answer from the server'); else if (j.error) errors.push(j.error);
           _done++; updateBtn();
         }).catch(function(e) { stopped = e.message || 'Couldn’t reach the server'; })
@@ -143,7 +144,7 @@
       if (typeof O.onSaved === 'function') try {
         _handled = O.onSaved({ left: left, errors: errors, sent: _sent.map(function(x) {
           var d = {}; if (x.b && x.b.t === 'form') x.b.d.forEach(function(p) { d[p[0]] = p[1]; });
-          return { url: x.u, endpoint: endpoint(x.u), key: x.k, ok: x.ok, data: d };
+          return { url: x.u, endpoint: endpoint(x.u), key: x.k, ok: x.ok, data: d, answer: x.j || null };
         }) }) === true;   // true: the page goes somewhere itself
       } catch (e) {}
     });

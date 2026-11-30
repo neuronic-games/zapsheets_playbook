@@ -5061,28 +5061,7 @@ function generateDevReport(gameName) {
     });
   }
 
-  // ── T&M Summary ──────────────────────────────────────────────────────────
-  var tmPeople = Object.keys(byPerson);
-  h += '<h2>Time &amp; Materials</h2>';
-  if (!tmPeople.length) {
-    h += '<p class="no-data">No time or materials logged.</p>';
-  } else {
-    h += '<table><thead><tr><th>Person</th><th>Time</th><th>Materials</th></tr></thead><tbody>';
-    var totalMins = 0, totalCost = 0;
-    tmPeople.forEach(function(p) {
-      var d = byPerson[p];
-      totalMins += d.mins; totalCost += d.cost;
-      h += '<tr><td>' + escR(p) + '</td>';
-      h += '<td>' + (d.mins ? escR(_fmtTMTime(d.mins)) : '—') + '</td>';
-      h += '<td>' + (d.cost ? '$' + d.cost.toFixed(2) : '—') + '</td></tr>';
-    });
-    if (tmPeople.length > 1) {
-      h += '<tr class="tm-total"><td>Total</td>';
-      h += '<td>' + (totalMins ? escR(_fmtTMTime(totalMins)) : '—') + '</td>';
-      h += '<td>' + (totalCost ? '$' + totalCost.toFixed(2) : '—') + '</td></tr>';
-    }
-    h += '</tbody></table>';
-  }
+  // T&M isn't in the client report: time and costs are kept for you (and your contracts), not shown to clients
 
   h += '</div></body></html>';
 

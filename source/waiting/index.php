@@ -6,9 +6,7 @@
  * (Users.Status = waiting) instead of starting its free week. The apps send people here when signing in
  * answers {waiting: true}. They're emailed when they're let in.
  *
- * An admin (Role = admin in the Admin sheet) who opens this page while signed in also sees who's waiting
- * (oldest first, and people let in to only some apps), picks people and apps, and clicks Invite: each gets a
- * free week of those apps (the others stay closed) and an email saying they can log in.
+ * Admins let people in from Admin → Waiting Room ({base}admin/waiting).
  */
 $_raw  = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH) ?: '/';
 $_base = preg_replace('#/waiting/?$#', '/', $_raw);
@@ -81,41 +79,10 @@ main { flex:1; width:100%; max-width:960px; margin:-3.5rem auto 0; padding:0 1.2
 .note { margin-top:1.2rem; font-size:.88rem; color:var(--muted); text-align:center; }
 .note a { color:var(--red-dark); font-weight:600; text-decoration:none; }
 
-/* Admins: who's waiting */
-.admin { margin-top:1.4rem; }
-.admin table { width:100%; border-collapse:collapse; font-size:.9rem; }
-.admin th { text-align:left; font-family:'DINBlack',sans-serif; font-weight:400; font-size:.66rem; text-transform:uppercase; letter-spacing:.08em; color:var(--muted); padding:.4rem .5rem; border-bottom:1px solid var(--line); }
-.admin td { padding:.55rem .5rem; border-bottom:1px solid #f1eee8; vertical-align:middle; }
-.admin td.when { color:var(--muted); white-space:nowrap; font-size:.82rem; }
-.admin td.ck, .admin th.ck { width:2rem; text-align:center; }
-.admin input[type=checkbox] { width:16px; height:16px; accent-color:var(--red); cursor:pointer; vertical-align:middle; }
-.admin tbody tr { cursor:pointer; }
-.admin tbody tr:hover td { background:#fdfbf7; }
-.admin tbody tr.on td { background:#fff5f2; }
-.chip { display:inline-block; font-family:'DINBlack',sans-serif; font-size:.6rem; text-transform:uppercase; letter-spacing:.06em; padding:.18rem .45rem; border-radius:5px; margin:0 .25rem .15rem 0; color:#fff; background:var(--c); }
-.wait { color:var(--muted); font-size:.82rem; }
-.invite { display:flex; flex-wrap:wrap; align-items:center; gap:.6rem 1rem; margin-top:1rem; padding-top:1rem; border-top:1px solid var(--line); }
-.invite .lab { font-family:'DINBlack',sans-serif; font-size:.66rem; text-transform:uppercase; letter-spacing:.08em; color:var(--muted); }
-.appck { display:inline-flex; align-items:center; gap:.4rem; font-size:.88rem; border:1.5px solid var(--line); border-radius:8px; padding:.35rem .65rem .35rem .45rem; cursor:pointer; user-select:none; }
-.appck img { width:20px; height:20px; border-radius:5px; }
-.appck:has(input:checked) { border-color:var(--c); background:#fff; box-shadow:inset 0 0 0 1px var(--c); }
-.invite .btn { margin-left:auto; }
-.admin .empty { color:var(--muted); font-size:.92rem; padding:.6rem 0; }
-.btn { font-family:'DINBlack',sans-serif; font-size:.68rem; text-transform:uppercase; letter-spacing:.07em; padding:.5rem .95rem; border-radius:8px; border:none; background:var(--red); color:#fff; cursor:pointer; }
-.btn:hover { background:var(--red-dark); }
-.btn:disabled { opacity:.55; cursor:default; }
-.btn.ghost { background:none; border:1.5px solid var(--line); color:var(--mid); }
-.admin-hd { display:flex; align-items:center; justify-content:space-between; gap:1rem; margin-bottom:.4rem; }
-.admin-msg { font-size:.85rem; color:var(--mid); min-height:1.3em; margin-top:.5rem; }
-.admin-msg.err { color:#b91c1c; }
-/* An admin sees only who's waiting; while checking whether this is an admin, nothing shows (no flash) */
-body.checking .hero, body.checking #public, body.is-admin .hero, body.is-admin #public { display:none; }
-body.is-admin main { margin-top:2rem; }
 footer { text-align:center; font-size:.8rem; color:var(--muted); padding:1.2rem; }
 </style>
 </head>
 <body>
-<script>try { if ((JSON.parse(localStorage.getItem('cb_account') || 'null') || {}).token) document.body.classList.add('checking'); } catch (e) {}</script>
 <nav class="gbn">
   <a class="brand" href="gameboard?home">
     <img src="images/gameboard_icon_180.png" alt="">
@@ -148,97 +115,8 @@ footer { text-align:center; font-size:.8rem; color:var(--muted); padding:1.2rem;
     </div>
     <div class="note">Already been let in? <a href="gameboard">Log in</a></div>
   </div>
-
-  <div class="card admin" id="admin" hidden>
-    <div class="admin-hd"><h2>The Waiting Room — who’s waiting</h2><button type="button" class="btn ghost" id="adminReload">Refresh</button></div>
-    <div id="adminList"></div>
-    <div class="invite" id="adminInvite">
-      <span class="lab">Invite to</span>
-<?php foreach ($APPS as [$name, $icon, $what, $slug, $c]): ?>
-      <label class="appck" style="--c:<?= e($c) ?>"><input type="checkbox" name="app" value="<?= e($slug) ?>"><img src="images/<?= e($icon) ?>" alt=""><?= e($name) ?></label>
-<?php endforeach; ?>
-      <button type="button" class="btn" id="adminGo" disabled>Invite</button>
-    </div>
-    <div class="admin-msg" id="adminMsg"></div>
-  </div>
 </main>
 <footer>© <?= gmdate('Y') ?> ZapSheets</footer>
 
-<script>
-// Admins (Role = admin in the GameBoard Admin sheet) signed in on this browser see who's waiting, oldest first,
-// pick people and apps, and invite them: a free week of those apps, and an email
-(function() {
-  var BASE = document.querySelector('base').getAttribute('href'), tok = '';
-  try { tok = (JSON.parse(localStorage.getItem('cb_account') || 'null') || {}).token || ''; } catch (e) {}
-  if (!tok) return;
-  var COLORS = <?= json_encode(array_combine(array_column($APPS, 0), array_column($APPS, 4))) ?>;
-  function $(id) { return document.getElementById(id); }
-  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function(c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
-  function when(v) { var d = new Date(String(v).replace(' ', 'T') + 'Z'); return isNaN(d) ? esc(v) : d.toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }); }
-  function post(f) {
-    var fd = new FormData(); fd.append('cbt', tok); Object.keys(f).forEach(function(k) { fd.append(k, f[k]); });
-    return fetch(BASE + 'push/gameboardAccount.php', { method: 'POST', body: fd }).then(function(r) { return r.json(); });
-  }
-  function msg(t, bad) { var m = $('adminMsg'); m.innerHTML = t || ''; m.classList.toggle('err', !!bad); }
-  function picked() { return [].slice.call(document.querySelectorAll('#adminList tbody input:checked')).map(function(c) { return c.value; }); }
-  function apps() { return [].slice.call(document.querySelectorAll('#adminInvite input:checked')).map(function(c) { return c.value; }); }
-  function sync() {
-    document.querySelectorAll('#adminList tbody tr').forEach(function(tr) { tr.classList.toggle('on', tr.querySelector('input').checked); });
-    var all = $('ckAll'), n = picked().length, rows = document.querySelectorAll('#adminList tbody input').length;
-    if (all) { all.checked = n > 0 && n === rows; all.indeterminate = n > 0 && n < rows; }
-    $('adminGo').disabled = !n || !apps().length;
-    $('adminGo').textContent = n > 1 ? 'Invite ' + n : 'Invite';
-  }
-  function show(users) {
-    document.body.classList.remove('checking'); document.body.classList.add('is-admin');
-    $('admin').hidden = false;
-    $('adminInvite').hidden = !users.length;
-    $('adminList').innerHTML = !users.length ? '<div class="empty">Nobody’s waiting.</div>' :
-      '<table><thead><tr><th class="ck"><input type="checkbox" id="ckAll" title="Everyone"></th><th>Name</th><th>Email</th><th>Signed up</th><th>Invited to</th></tr></thead><tbody>' +
-      users.map(function(u) {
-        var has = (u.apps || []).map(function(a) { return '<span class="chip" style="--c:' + esc(COLORS[a] || '#888') + '">' + esc(a) + '</span>'; }).join('');
-        return '<tr><td class="ck"><input type="checkbox" value="' + esc(u.email) + '"></td><td>' + (esc(u.name) || '—') + '</td><td>' + esc(u.email) +
-          '</td><td class="when">' + when(u.created) + '</td><td>' + (has || '<span class="wait">Waiting</span>') + '</td></tr>';
-      }).join('') + '</tbody></table>';
-    sync();
-  }
-  // again: the Refresh button — it says it's working, then when the list was read (or what went wrong)
-  function load(again) {
-    var b = $('adminReload');
-    if (again) { b.disabled = true; b.textContent = 'Refreshing…'; }
-    post({ action: 'waitlist', t: Date.now() }).then(function(r) {
-      if (r && r.ok) {
-        show(r.users || []);
-        if (again) msg('Updated ' + new Date().toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit', second: '2-digit' }) + ' — ' + ((r.users || []).length || 'nobody') + ((r.users || []).length === 1 ? ' person' : (r.users || []).length ? ' people' : '') + ' on the list.');
-        return;
-      }
-      if (r && !r.not_admin && !r.need_auth) { document.body.classList.add('is-admin'); $('admin').hidden = false; msg(esc(r.error || 'Couldn’t read the Waiting Room'), true); }
-      else if (again) msg(r && r.need_auth ? 'Your sign-in has run out — sign in again, then Refresh.' : esc((r && r.error) || 'Couldn’t read the Waiting Room'), true);
-    }).catch(function(e) { if (again) msg('Couldn’t reach GameBoard — ' + esc(e.message || 'try again'), true); })
-      .then(function() { document.body.classList.remove('checking'); b.disabled = false; b.textContent = 'Refresh'; });
-  }
-  $('adminReload').onclick = function() { msg(''); load(true); };
-  $('adminList').addEventListener('click', function(ev) {
-    if (ev.target.id === 'ckAll') { document.querySelectorAll('#adminList tbody input').forEach(function(c) { c.checked = ev.target.checked; }); sync(); return; }
-    var tr = ev.target.closest('tbody tr'); if (!tr) return;
-    if (ev.target.tagName !== 'INPUT') { var c = tr.querySelector('input'); c.checked = !c.checked; }
-    sync();
-  });
-  $('adminInvite').addEventListener('change', sync);
-  $('adminGo').onclick = function() {
-    var who = picked(), which = apps(), b = $('adminGo'); if (!who.length || !which.length) return;
-    b.disabled = true; b.textContent = 'Inviting…'; msg('');
-    post({ action: 'letin', emails: JSON.stringify(who), apps: JSON.stringify(which) }).then(function(r) {
-      if (!r || !r.ok) throw new Error(r && r.error ? r.error : 'No response');
-      show(r.users || []);
-      var done = r.done || [], unmailed = done.filter(function(d) { return !d.mailed; });
-      var t = done.length ? '✓ Invited ' + done.length + (done.length === 1 ? ' person' : ' people') + ' — we emailed ' + (unmailed.length ? 'all but ' + unmailed.map(function(d) { return esc(d.email); }).join(', ') + ' (let them know yourself)' : 'them') + '.' : 'Nobody new to invite — they already had those apps.';
-      if ((r.errors || []).length) t += '<br>' + r.errors.map(esc).join('<br>');
-      msg(t, unmailed.length > 0 || (r.errors || []).length > 0);
-    }).catch(function(e) { msg(esc(e.message), true); sync(); });
-  };
-  load();
-})();
-</script>
 </body>
 </html>

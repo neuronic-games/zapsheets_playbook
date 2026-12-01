@@ -3,7 +3,7 @@
  * Admin — {base}admin  (only for Role = admin in the GameBoard Admin sheet; everyone else is sent to the dashboard)
  *
  *   Waiting Room  — who's waiting (and who's in only some apps): pick people and apps, Invite (gameboardAccount.php
- *                   waitlist / letin — the same as on /waiting)
+ *                   waitlist / letin). The only place admins do this; /waiting is just the waitlist message.
  *   Feedback      — the notes sent with the menus' Feedback, every app, newest first (adminfeedback)
  *   Active users  — everyone who's been let in, last seen first, with each app's state; search by name or email.
  *                   Click someone: their account (the Admin sheet's row, no password), each app's access, storage on
@@ -232,7 +232,7 @@ input[type=checkbox] { width:16px; height:16px; accent-color:var(--red); cursor:
   });
   window.addEventListener('popstate', function() { var p = fromPath(); showTab(p.tab); if (p.email) openUser(p.email, true); else closeUser(true); });
 
-  // ── Waiting Room (the same as /waiting's admin part) ──
+  // ── Waiting Room ──
   function wPicked() { return [].slice.call(document.querySelectorAll('#wList tbody input:checked')).map(function(c) { return c.value; }); }
   function wApps() { return [].slice.call(document.querySelectorAll('#wInvite input:checked')).map(function(c) { return c.value; }); }
   function wSync() {

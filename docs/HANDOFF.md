@@ -33,7 +33,7 @@ Last updated: 2026-11-26.
   - `js/gb-feedback.js` (v=1): the menu's **Feedback** in every app (Db owner + shared, Pb, Bb ×2, Cb designer + Designs page, GameBoard home). It posts to `push/feedback.php`, which saves the note the NoteBoard way (`gsubmitnote.py`) in the Admin sheet's `[App] notes` tab and lists the app in the Admin sheet's NoteBoard (`/{admin sheet id}/noteboard`). 10 notes an hour per IP.
 - **Admin pages** (`/admin`, `source/admin/index.php`; .htaccess + router.php): for Role = admin in the Admin sheet. Each view
   has its own path (reload / bookmark): /admin/waiting, /admin/users, /admin/users/{email} (that person's panel), /admin/feedback. Tabs:
-  Waiting Room (waitlist / letin, same as /waiting), Active users (`adminusers`; click one → `adminuser`: the row without
+  Waiting Room (waitlist / letin — the only admin Waiting Room), Active users (`adminusers`; click one → `adminuser`: the row without
   Password Hash, each app's access, storage `gbStorageOf`, sheets `gbSheetsList`, stats), Feedback (`adminfeedback`: the
   notes-{App}-en.json copies of the Admin sheet's "[App] notes" tabs; Refresh runs gfetchnotes.py). Every action checks
   `cbNeedAdmin()`. The account answer carries `admin` (from Role, `cbAccessFromUser` → role) so the GameBoard dashboard
@@ -92,7 +92,8 @@ Last updated: 2026-11-26.
 - **Waiting Room** (`source/waiting/index.php`, route `/waiting` in `.htaccess` and `router.php`):
   - While WaitingRoomOn, a new sign-up gets `Status = waiting`, no free week, and no token: sign-up / log-in answer
     `{error, waiting: true}` and every client goes to `/waiting`.
-  - Admins (Role = admin) see only the list on /waiting: oldest first, tick people + apps, **Invite**. That writes
+  - /waiting is only the waitlist message. Admins (Role = admin) use **Admin → Waiting Room** (/admin/waiting): oldest
+    first, tick people + apps, **Invite**. That writes
     **Trial Apps** ("DevBoard 2026-12-02 23:11:33, PitchBoard …", one end per app), sets Status = trial, and emails
     them ("You're invited to …", button to `gameboard?login`, which opens the log-in form).
   - Apps not invited to have state **`uninvited`** (gameboardAuth `cbAccessFromUser`). A full-page screen

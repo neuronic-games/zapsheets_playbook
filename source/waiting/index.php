@@ -202,13 +202,22 @@ footer { text-align:center; font-size:.8rem; color:var(--muted); padding:1.2rem;
       }).join('') + '</tbody></table>';
     sync();
   }
-  function load() {
-    post({ action: 'waitlist' }).then(function(r) {
-      if (r && r.ok) return show(r.users || []);
+  // again: the Refresh button — it says it's working, then when the list was read (or what went wrong)
+  function load(again) {
+    var b = $('adminReload');
+    if (again) { b.disabled = true; b.textContent = 'Refreshing…'; }
+    post({ action: 'waitlist', t: Date.now() }).then(function(r) {
+      if (r && r.ok) {
+        show(r.users || []);
+        if (again) msg('Updated ' + new Date().toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit', second: '2-digit' }) + ' — ' + ((r.users || []).length || 'nobody') + ((r.users || []).length === 1 ? ' person' : (r.users || []).length ? ' people' : '') + ' on the list.');
+        return;
+      }
       if (r && !r.not_admin && !r.need_auth) { document.body.classList.add('is-admin'); $('admin').hidden = false; msg(esc(r.error || 'Couldn’t read the Waiting Room'), true); }
-    }).catch(function() {}).then(function() { document.body.classList.remove('checking'); });
+      else if (again) msg(r && r.need_auth ? 'Your sign-in has run out — sign in again, then Refresh.' : esc((r && r.error) || 'Couldn’t read the Waiting Room'), true);
+    }).catch(function(e) { if (again) msg('Couldn’t reach GameBoard — ' + esc(e.message || 'try again'), true); })
+      .then(function() { document.body.classList.remove('checking'); b.disabled = false; b.textContent = 'Refresh'; });
   }
-  $('adminReload').onclick = function() { msg(''); load(); };
+  $('adminReload').onclick = function() { msg(''); load(true); };
   $('adminList').addEventListener('click', function(ev) {
     if (ev.target.id === 'ckAll') { document.querySelectorAll('#adminList tbody input').forEach(function(c) { c.checked = ev.target.checked; }); sync(); return; }
     var tr = ev.target.closest('tbody tr'); if (!tr) return;

@@ -109,8 +109,11 @@ function ruledFace(face, row, designing) {
   groups.forEach(function(g) { gm[g.id] = g; });
   var els = [];
   (face.els || []).forEach(function(e) {
-    var c = ruled(e, row), g = e.group && gm[e.group];
-    if (g && (g.dx || g.dy)) { if (c === e) c = Object.assign({}, e); c.x = (+c.x || 0) + (+g.dx || 0); c.y = (+c.y || 0) + (+g.dy || 0); }
+    var c = ruled(e, row);
+    gChainIn(gm, e.group).forEach(function(gid) {   // every group it's in carries it along (a group in a group too)
+      var g = gm[gid]; if (!(g.dx || g.dy)) return;
+      if (c === e) c = Object.assign({}, e); c.x = (+c.x || 0) + (+g.dx || 0); c.y = (+c.y || 0) + (+g.dy || 0);
+    });
     if (c._hide) { if (!designing || !isSel(e.id)) return; c._faint = true; }
     els.push(c);
   });
@@ -535,7 +538,7 @@ function renderCardHTML(lay, row, designing, ctx) {
     var cls = 'el k-' + e.kind + (hasAuto(e) ? (e.autoW ? ' auto-w' : '') + (e.autoH ? ' auto-h' : '') : '') + (dataIsImage(e) ? ' as-image' : '') + (e.valign === 'middle' ? ' v-middle' : e.valign === 'bottom' ? ' v-bottom' : '') + (designing && isSel(e.id) ? ' picked' + (multi.length ? ' multi' : '') : '');
     if (designing && UPLOADING[e.id]) cls += ' img-loading';
     if (keyIds.indexOf(e.id) >= 0) cls += ' key';
-    if ((e.group && off[e.group]) || e._faint) cls += ' when-off';
+    if (offOf(e) || e._faint) cls += ' when-off';
     var st = elStyle(e, lay.card);
     if (list && hasAuto(e)) st = st.replace(/transform:[^;]*;/, '') + (e.rot ? 'transform:rotate(' + e.rot + 'deg);' : '');   // in a list it flows; no anchoring
     if (list) {   // sized by its contents along the list: as wide (or as tall) as it needs, up to its own box
@@ -550,16 +553,20 @@ function renderCardHTML(lay, row, designing, ctx) {
       : inner) + '</div>';
   }
   // Groups set out as a horizontal or vertical list flow their members, in Layers order, from the group's top-left corner
-  var lists = {}, selG = designing && multi.length ? selGroupId() : '';
-  (face.groups || []).forEach(function(g) { if (g.list === 'h' || g.list === 'v') lists[g.id] = g; });
+  // (a group of groups is always free: only a group of elements can be a list, or be repeated)
+  var lists = {}, selG = designing && multi.length ? selGroupId() : '', fgs = {}, parentOf = {};
+  (face.groups || []).forEach(function(g) { fgs[g.id] = g; if (g.parent) parentOf[g.parent] = 1; });
+  (face.groups || []).forEach(function(g) { if ((g.list === 'h' || g.list === 'v') && !parentOf[g.id]) lists[g.id] = g; });
+  function chainOf(e) { return gChainIn(fgs, e.group); }
   // A group a rule hides on this card (faint while designing, so it can still be picked)
   var off = {};
   (face.groups || []).forEach(function(g) { if (g._hide) off[g.id] = 1; });
   // …and while designing, only once it (or one of its members) is picked in the Layers list
   var picked = designing ? selIdsNow() : [];
-  Object.keys(off).forEach(function(gid) { if (!face.els.some(function(e) { return e.group === gid && picked.indexOf(e.id) >= 0; })) off[gid] = 2; });
-  var sorted = face.els.filter(function(e) { return !(e.group && off[e.group] && (!designing || off[e.group] === 2)); }).sort(function(a, b) { return (a.z || 1) - (b.z || 1); });
-  var reps = {}; (face.groups || []).forEach(function(g) { if (g.rep) reps[g.id] = g; });
+  Object.keys(off).forEach(function(gid) { if (!face.els.some(function(e) { return chainOf(e).indexOf(gid) >= 0 && picked.indexOf(e.id) >= 0; })) off[gid] = 2; });
+  function offOf(e) { var o = 0; chainOf(e).forEach(function(gid) { if (off[gid]) o = Math.max(o, off[gid]); }); return o; }   // hidden with any group it's in
+  var sorted = face.els.filter(function(e) { var o = offOf(e); return !(o && (!designing || o === 2)); }).sort(function(a, b) { return (a.z || 1) - (b.z || 1); });
+  var reps = {}; (face.groups || []).forEach(function(g) { if (g.rep && !parentOf[g.id]) reps[g.id] = g; });
   // Repeated: an element (or a whole group) drawn n times side by side or one under another, from its corner
   function repWrap(rep, x, y, z, attr, inner, n, picked, box) {   // box: {w, h, rx, ry} of one copy   // none on this card: shown faint only while it's selected (to work on it)
     var gap = rep.gap == null ? 2 : +rep.gap || 0, out = '';
@@ -584,6 +591,12 @@ function renderCardHTML(lay, row, designing, ctx) {
     return list ? w.replace('class="el-rep ', 'class="el-rep in-list ') : w;
   }
   sorted.forEach(function(e) {
+    // The look (box) of each free group it's in, outermost first, drawn once — where the group's bottom element is
+    chainOf(e).slice().reverse().forEach(function(gid) {
+      var fg = fgs[gid]; if (lists[gid] || reps[gid] || !groupHasLook(fg)) return;
+      var fm = sorted.filter(function(x) { return chainOf(x).indexOf(gid) >= 0; });
+      if (fm[0] === e) h += groupBoxHTML(fg, fm, e.z);
+    });
     var rg = e.group && reps[e.group];
     if (rg) {   // a repeated group: its members (as a list, if it is one) in a block, the block repeated
       var gm = sorted.filter(function(x) { return x.group === rg.id; });
@@ -598,11 +611,7 @@ function renderCardHTML(lay, row, designing, ctx) {
       return;
     }
     var g = e.group && lists[e.group];
-    if (!g) {
-      var fg = e.group && !lists[e.group] && (face.groups || []).filter(function(x) { return x.id === e.group; })[0];
-      if (fg && groupHasLook(fg)) { var fm = sorted.filter(function(x) { return x.group === fg.id; }); if (fm[0] === e) h += groupBoxHTML(fg, fm, e.z); }
-      h += repEl(e); return;
-    }
+    if (!g) { h += repEl(e); return; }
     var members = sorted.filter(function(x) { return x.group === g.id; });
     if (members[members.length - 1] !== e) return;   // the list is drawn once, where its top member sits
     var bb = cornerBox(members), gap = g.gap == null ? 4 : +g.gap || 0, al = { start: 'flex-start', center: 'center', end: 'flex-end' }[listAlign(g)];
@@ -1421,16 +1430,13 @@ function render() {
 // line it up with the rest of its group — the cost centred on its coin — instead of with the card.
 function alignPlan() {
   var sel = selEls(); if (!sel.length) return null;
-  if (sel.length === 1 && sel[0].group && !(groupById(sel[0].group) || {}).list) {   // (a list group sets its layers out itself)
-    var rest = groupMembers(sel[0].group).filter(function(x) { return x.id !== sel[0].id; });
+  // (a group inside a group counts as one layer too; a list group sets its layers out itself)
+  var pg = selParentGid(), pgo = pg && groupById(pg);
+  if (pgo && !(pgo.list && !groupKids(pg).length)) {
+    var rest = groupMembers(pg).filter(function(x) { return !isSel(x.id); });
     if (rest.length) return { card: false, key: true, layer: true, units: [sel], ref: selBox(rest) };
   }
-  var seen = {}, units = [];
-  if (!selGroupId()) sel.forEach(function(e) {
-    if (e.group && groupMembers(e.group).every(function(m) { return isSel(m.id); })) {
-      if (seen[e.group]) return; seen[e.group] = true; units.push(groupMembers(e.group));
-    } else units.push([e]);
-  });
+  var units = selGroupId() ? [] : selUnits().map(function(u) { return u.els; });
   var ku = keyUnit();
   if (ku && units.length > 1) {
     var kids = ku.map(function(x) { return x.id; });
@@ -2056,6 +2062,20 @@ function setRowCell(e, value, fmt) {   // kept in this browser until Save
     toast('Couldn\'t change it — ' + err.message, true);
   });
 }
+// What a click on element e picks (unit), and what a click without dragging then goes in to (drill).
+// Nothing of its group picked: its outermost group. Its group (at some level) picked: that group stays picked
+// (so it can be dragged), and a plain click goes one level in. Something else inside the same group picked
+// (a layer or a group within it): the thing at that same level.
+function clickUnit(e) {
+  function ids(a) { return a.map(function(x) { return x.id; }); }
+  var ch = e.group ? groupChain(e.group) : [];   // inner first
+  if (!ch.length || (isSel(e.id) && !multi.length)) return { unit: [e.id] };
+  var sg = selGroupId(), k = sg ? ch.indexOf(sg) : -1;
+  if (k >= 0) return { unit: ids(groupMembers(sg)), drill: k === 0 ? [e.id] : ids(groupMembers(ch[k - 1])) };
+  var cc = groupChain(selParentGid()), j = -1;   // the nearest group around what's picked that's also around e
+  for (var i = 0; i < cc.length && j < 0; i++) j = ch.indexOf(cc[i]);
+  return { unit: j === 0 ? [e.id] : ids(groupMembers(ch[j > 0 ? j - 1 : ch.length - 1])) };
+}
 // Move / resize elements on the card
 $('cardHolder').addEventListener('pointerdown', function(ev) {
   if (phonePortrait()) return;   // too narrow for the panels (phone, iPad upright): only look through the cards (swipe left / right)
@@ -2064,17 +2084,17 @@ $('cardHolder').addEventListener('pointerdown', function(ev) {
   var e = elById(elDom.dataset.id); if (!e) return;
   ev.preventDefault();
   var handle = ev.target.dataset.h || '';
+  var cu = clickUnit(e), unit = cu.unit;
   if (!hasAccess()) {   // read only: clicking selects (to see its attributes), nothing moves
-    var u = e.group ? groupMembers(e.group).map(function(x) { return x.id; }) : [e.id];
-    if (!u.every(isSel) || multi.length) setSel(u);
+    var u = cu.drill || unit;
+    if (!(u.length === selIdsNow().length && u.every(isSel))) setSel(u);
     return;
   }
   if (handle === 'rot' && isSel(e.id) && !multi.length) { rotateDrag(ev, e, elDom); return; }   // before Shift-click, so Shift can snap the angle
-  // Clicking part of a group picks the whole group; Shift/⌘-click adds to (or takes from) the selection.
-  // A member picked on its own (in Layers, or by clicking it again while its group is picked) moves and resizes alone.
-  var alone = !!e.group && isSel(e.id) && !multi.length;
-  var unit = e.group && !alone ? groupMembers(e.group).map(function(x) { return x.id; }) : [e.id];
-  var groupWasPicked = !!e.group && !alone && unit.length > 1 && unit.every(isSel) && multi.length === unit.length;
+  // Clicking part of a group picks the whole (outermost) group; Shift/⌘-click adds to (or takes from) the selection.
+  // Clicking again while a group is picked goes one level in — the group inside it, then the element on its own —
+  // which then moves, resizes and lines up on its own.
+  var groupWasPicked = !!cu.drill;
   if (ev.shiftKey || ev.metaKey || ev.ctrlKey) {
     var cur = selIdsNow(), has = unit.every(function(id) { return cur.indexOf(id) >= 0; });
     setSel(has ? cur.filter(function(id) { return unit.indexOf(id) < 0; }) : cur.concat(unit));
@@ -2143,7 +2163,7 @@ $('cardHolder').addEventListener('pointerdown', function(ev) {
     document.removeEventListener('pointermove', mv); document.removeEventListener('pointerup', up);
     $('cardHolder').classList.remove('moving');
     if (moved) changed(!group);   // a group's panel shows its position, so refresh it
-    else if (groupWasPicked) setSel([e.id]);   // a second click on a group's member: that member on its own
+    else if (groupWasPicked) setSel(cu.drill);   // a second click inside a picked group: one level in
     else if (wasSel && clickedSel) { keyId = keyId === e.id || (keyUnit() || []).some(function(x) { return x.id === e.id; }) ? null : e.id; render(); renderAttrs(); }   // pick (or drop) the key object
   }
   document.addEventListener('pointermove', mv); document.addEventListener('pointerup', up);
@@ -2189,7 +2209,7 @@ document.addEventListener('keydown', function(ev) {
     else if (ev.key === 'ArrowUp') firstCard(); else lastCard();
     return;
   }
-  if (!typing && _activeTab === 'design' && layout && ev.key === 'Escape' && selEls().length) { selectEl(null); return; }
+  if (!typing && _activeTab === 'design' && layout && ev.key === 'Escape' && selEls().length) { var upG = selParentGid(); if (upG) setSel(groupMembers(upG).map(function(x) { return x.id; })); else selectEl(null); return; }   // out one level: to the group it's in, then nothing
   if (typing || _activeTab !== 'design' || !layout || !hasAccess()) return;   // read-only once the free week is over
   if (mod && ev.key.toLowerCase() === 'z') { ev.preventDefault(); if (ev.shiftKey) redo(); else undo(); return; }
   if (mod && ev.key.toLowerCase() === 'd') { ev.preventDefault(); duplicateSel(); return; }
@@ -2198,6 +2218,13 @@ document.addEventListener('keydown', function(ev) {
   var sel = selEls(); if (!sel.length) return;
   if (ev.key === 'Delete' || ev.key === 'Backspace') { ev.preventDefault(); deleteSel(); return; }
   if (ev.key === 'Escape') { selectEl(null); return; }
+  // ⌥↑ / ⌥↓: up or down one layer, among the things at its own level (a group it passes is stepped over whole);
+  // ⌥→: into the picked group (its top layer), ⌥←: out to the group it's in
+  if (ev.altKey && /^Arrow(Up|Down|Left|Right)$/.test(ev.key)) {
+    ev.preventDefault();
+    if (ev.key === 'ArrowUp' || ev.key === 'ArrowDown') stepLayer(ev.key === 'ArrowUp' ? 1 : -1); else stepLevel(ev.key === 'ArrowRight');
+    return;
+  }
   var step = ev.shiftKey ? 10 : 1, d = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[ev.key];
   if (d) { ev.preventDefault(); snapshot(); sel.forEach(function(x) { x.x = r1(x.x + d[0]); x.y = r1(x.y + d[1]); }); changed(true); if (sel.length === 1) syncGeomInputs(sel[0]); }
 });
@@ -2631,7 +2658,7 @@ window.addEventListener('beforeunload', function(ev) { if (_saving) { ev.prevent
 var CLIP_MARK = 'cardboard-elements:';
 function clipData() {
   var sel = selEls().sort(function(a, b) { return (a.z || 1) - (b.z || 1); }); if (!sel.length) return null;
-  var gids = []; sel.forEach(function(e) { if (e.group && gids.indexOf(e.group) < 0) gids.push(e.group); });
+  var gids = []; sel.forEach(function(e) { groupChain(e.group).forEach(function(g) { if (gids.indexOf(g) < 0) gids.push(g); }); });   // with the groups around them
   return { v: 1, from: curTab + ':' + side, els: JSON.parse(JSON.stringify(sel)),
            groups: gids.map(function(g) { return groupById(g); }).filter(Boolean).map(function(g) { return JSON.parse(JSON.stringify(g)); }) };
 }
@@ -2667,8 +2694,14 @@ function pasteClip(d) {
     n.x = r1(clamp(n.x + off, -n.w + 6, c.w - 6)); n.y = r1(clamp(n.y + off, -n.h + 6, c.h - 6));   // keep it on this card, which may be smaller
     if (n.kind === 'gen') n.seed = uid();
     if (n.group) {
-      if (!gmap[n.group]) { var g = (d.groups || []).filter(function(x) { return x.id === n.group; })[0] || { name: 'Group' }; var gid = newGroup(g.name); var ng = groupById(gid); if (g.list) ng.list = g.list; if (g.gap != null) ng.gap = g.gap; if (g.align) ng.align = g.align; gmap[n.group] = gid; }
-      n.group = gmap[n.group];
+      var pasteG = function(old) {   // a new group for each copied one, inside the copy of its parent
+        if (gmap[old]) return gmap[old];
+        var g = (d.groups || []).filter(function(x) { return x.id === old; })[0] || { name: 'Group' }; var gid = newGroup(g.name); var ng = groupById(gid); if (g.list) ng.list = g.list; if (g.gap != null) ng.gap = g.gap; if (g.align) ng.align = g.align;
+        gmap[old] = gid;
+        if (g.parent && (d.groups || []).some(function(x) { return x.id === g.parent; })) ng.parent = pasteG(g.parent);
+        return gid;
+      };
+      n.group = pasteG(n.group);
     }
     if (n.kind === 'data' && FIELDS.length && FIELDS.indexOf(n.field) < 0 && missing.indexOf(n.field) < 0) missing.push(n.field);
     els.push(n); ids.push(n.id);
@@ -2698,9 +2731,16 @@ function duplicateSel() {
   sel.sort(function(a, b) { return (a.z || 1) - (b.z || 1); }).forEach(function(e) {
     var c = JSON.parse(JSON.stringify(e)); c.id = uid(); c.x = r1(c.x + 8); c.y = r1(c.y + 8); c.z = ++top;
     if (c.kind === 'gen') c.seed = uid();   // a copy draws its own random values
-    if (c.group) {   // copies of a group become a new group
-      if (!gmap[c.group]) { var g = groupById(c.group); gmap[c.group] = newGroup((g ? g.name : 'Group') + ' copy'); }
-      c.group = gmap[c.group];
+    if (c.group) {   // copies of a group become a new group (inside a copy of its parent, when that's copied too)
+      var dupG = function(old) {
+        if (gmap[old]) return gmap[old];
+        var g = groupById(old), up = g && g.parent && groupMembers(g.parent).every(function(m) { return isSel(m.id); }) ? g.parent : '';
+        gmap[old] = newGroup((g ? g.name : 'Group') + (up ? '' : ' copy'));
+        var ng = groupById(gmap[old]);
+        if (up) ng.parent = dupG(up); else if (g && g.parent) ng.parent = g.parent;   // a group duplicated inside its parent stays there
+        return gmap[old];
+      };
+      c.group = dupG(c.group);
     }
     curEls().push(c); ids.push(c.id);
   });
@@ -2732,8 +2772,7 @@ var keyId = null;
 function keyUnit() {
   if (!keyId || multi.length < 2 || multi.indexOf(keyId) < 0) return null;
   var e = elById(keyId); if (!e) return null;
-  if (e.group && groupMembers(e.group).every(function(m) { return isSel(m.id); })) return groupMembers(e.group);
-  return [e];
+  return unitOf(e);
 }
 function setSel(ids) { closeImagePicker(); setSelQuiet(ids); render(); renderAttrs(); }
 function fixSel() { setSelQuiet(selIdsNow()); }
@@ -2743,56 +2782,156 @@ function selBox(els) {
   els.forEach(function(e) { x1 = Math.min(x1, e.x); y1 = Math.min(y1, e.y); x2 = Math.max(x2, e.x + e.w); y2 = Math.max(y2, e.y + e.h); });
   // A list group is as big as it's drawn on the card (it fits this row's contents), from its top-left corner
   var gid = els[0].group, lg = gid && els.every(function(e) { return e.group === gid; }) && groupMembers(gid).length === els.length && groupById(gid);
+  if (lg && groupKids(gid).length) lg = null;   // a group of groups is never a list
   var node = lg && lg.list && $('cardHolder') && $('cardHolder').querySelector('.el-list[data-g="' + gid + '"]');
   if (node && zoom) { var r = node.getBoundingClientRect(), k = zoom * PX; var cd = node.parentNode, cr = cd.getBoundingClientRect(); return { x: r1((r.left - cr.left) / k - cd.clientLeft / PX), y: r1((r.top - cr.top) / k - cd.clientTop / PX), w: r1(r.width / k), h: r1(r.height / k) }; }
   return { x: r1(x1), y: r1(y1), w: r1(x2 - x1), h: r1(y2 - y1) };
 }
 function cornerBox(els) { var x = Infinity, y = Infinity; els.forEach(function(e) { x = Math.min(x, e.x); y = Math.min(y, e.y); }); return { x: r1(x), y: r1(y) }; }
 function groupById(gid) { return (face().groups || []).filter(function(g) { return g.id === gid; })[0]; }
-function groupMembers(gid) { return curEls().filter(function(x) { return x.group === gid; }); }
-function newGroup(name) { var f = face(); f.groups = f.groups || []; var g = { id: 'g' + uid().slice(1), name: name }; f.groups.push(g); return g.id; }
-// The selected group's id, when the selection is exactly one whole group
-function selGroupId() {
-  var sel = selEls(); if (sel.length < 2) return '';
-  var gid = sel[0].group; if (!gid || !sel.every(function(x) { return x.group === gid; })) return '';
-  return groupMembers(gid).length === sel.length ? gid : '';
-}
-function cleanGroups() {   // drop groups left with fewer than two members
-  [layout, layout.back].forEach(function(f) {
-    f.groups = (f.groups || []).filter(function(g) {
-      var n = f.els.filter(function(x) { return x.group === g.id; });
-      if (n.length < 2) { n.forEach(function(x) { delete x.group; }); return false; }
-      return true;
-    });
-  });
-}
-// Stacking order as a list of entries, back to front: an element, or a group with its members
-function entries() {
-  var els = curEls().slice().sort(function(a, b) { return (a.z || 1) - (b.z || 1); }), out = [];
-  els.forEach(function(e, i) {
-    if (!e.group) { out.push({ el: e }); return; }
-    var members = els.filter(function(x) { return x.group === e.group; });
-    if (members[members.length - 1] === e) out.push({ group: e.group, els: members });   // the group sits where its top member is
-  });
+// Groups can hold groups: a group may name the group it sits in (g.parent). An element's "group" is the
+// innermost one; a group's members are everything inside it, at any depth, and it moves as one element.
+function gMap(f) { var m = {}; ((f || face()).groups || []).forEach(function(g) { m[g.id] = g; }); return m; }
+function gChainIn(gs, gid) {   // [gid, its parent, …, the outermost] — inner first
+  var out = [];
+  while (gid && gs[gid] && out.indexOf(gid) < 0) { out.push(gid); gid = gs[gid].parent; }
   return out;
 }
+function groupChain(gid) { return gChainIn(gMap(), gid); }
+function inGroup(e, gid, gs) { return !!e.group && gChainIn(gs || gMap(), e.group).indexOf(gid) >= 0; }
+function groupMembers(gid) { var gs = gMap(); return curEls().filter(function(x) { return inGroup(x, gid, gs); }); }
+function groupKids(gid) { return (face().groups || []).filter(function(g) { return g.parent === gid; }); }   // the groups straight inside it
+function newGroup(name) { var f = face(); f.groups = f.groups || []; var g = { id: 'g' + uid().slice(1), name: name }; f.groups.push(g); return g.id; }
+// The selected group's id, when the selection is exactly one whole group (the innermost one that fits)
+function selGroupId() {
+  var sel = selEls(); if (sel.length < 2 || !sel[0].group) return '';
+  var ids = sel.map(function(x) { return x.id; }), ch = groupChain(sel[0].group);
+  for (var i = 0; i < ch.length; i++) {
+    var m = groupMembers(ch[i]);
+    if (m.length > sel.length) return '';
+    if (m.length === sel.length && m.every(function(x) { return ids.indexOf(x.id) >= 0; })) return ch[i];
+  }
+  return '';
+}
+// What one element belongs to as a unit of the selection: the outermost group around it that's picked whole
+function unitGid(e) {
+  if (!e.group) return '';
+  var ch = groupChain(e.group), best = '';
+  ch.forEach(function(gid) { if (groupMembers(gid).every(function(m) { return isSel(m.id); })) best = gid; });
+  return best;
+}
+function unitOf(e) { var g = unitGid(e); return g ? groupMembers(g) : [e]; }
+// The selection as units: each a whole picked group (its outermost) or one element
+function selUnits() {
+  var seen = {}, units = [];
+  selEls().forEach(function(e) {
+    var g = unitGid(e);
+    if (!g) units.push({ els: [e], el: e }); else if (!seen[g]) { seen[g] = 1; units.push({ els: groupMembers(g), g: g }); }
+  });
+  return units;
+}
+// The group the picked unit sits in (one element, or one whole group), if any
+function selParentGid() {
+  var sg = selGroupId(); if (sg) return (groupById(sg) || {}).parent || '';
+  var s = selEls(); return s.length === 1 ? s[0].group || '' : '';
+}
+function cleanGroups() {   // a group needs two things in it (elements or groups); otherwise what's left moves up to its parent
+  [layout, layout.back].forEach(function(f) {
+    f.groups = f.groups || [];
+    for (var pass = 0; pass < 50; pass++) {
+      var gs = gMap(f), drop = null;
+      f.groups.forEach(function(g) { if (g.parent && (!gs[g.parent] || gChainIn(gs, g.parent).indexOf(g.id) >= 0)) delete g.parent; });   // gone, or a loop
+      f.els.forEach(function(x) { if (x.group && !gs[x.group]) delete x.group; });
+      f.groups.some(function(g) {
+        var n = f.els.filter(function(x) { return x.group === g.id; }).length + f.groups.filter(function(k) { return k.parent === g.id; }).length;
+        if (n < 2) { drop = g; return true; }
+      });
+      if (!drop) break;
+      f.els.forEach(function(x) { if (x.group === drop.id) { if (drop.parent) x.group = drop.parent; else delete x.group; } });
+      f.groups.forEach(function(k) { if (k.parent === drop.id) { if (drop.parent) k.parent = drop.parent; else delete k.parent; } });
+      f.groups = f.groups.filter(function(g) { return g !== drop; });
+    }
+  });
+}
+// Stacking order as a tree of entries, back to front: an element, or a group with what's in it (kids) and all
+// its elements (els). Things in a group always sit next to each other, so a group moves up and down as one.
+function entries() {
+  var els = curEls().slice().sort(function(a, b) { return (a.z || 1) - (b.z || 1); }), gs = gMap();
+  var top = {};   // a group sits where its top element is
+  els.forEach(function(e, i) { gChainIn(gs, e.group).forEach(function(g) { top[g] = i; }); });
+  function build(pid) {
+    var items = [];
+    els.forEach(function(e, i) { if ((e.group && gs[e.group] ? e.group : '') === pid) items.push({ k: i, en: { el: e } }); });
+    (face().groups || []).forEach(function(g) {
+      if ((g.parent || '') !== pid || top[g.id] == null) return;
+      var kids = build(g.id);
+      items.push({ k: top[g.id], en: { group: g.id, kids: kids, els: flatEls(kids) } });
+    });
+    return items.sort(function(a, b) { return a.k - b.k; }).map(function(x) { return x.en; });
+  }
+  return build('');
+}
+function flatEls(list) { var out = []; list.forEach(function(en) { if (en.group) out.push.apply(out, flatEls(en.kids)); else out.push(en.el); }); return out; }
 function applyEntries(list) {   // list back to front → z 1, 2, 3…
   var z = 1;
-  list.forEach(function(en) { (en.group ? en.els : [en.el]).forEach(function(x) { x.z = z++; }); });
+  flatEls(list).forEach(function(x) { x.z = z++; });
 }
 function normalizeZ() { cleanGroups(); applyEntries(entries()); }
+// Group what's picked: whole groups go in as they are (a group of groups); the new group sits where they shared a parent
 function groupSel() {
-  var sel = selEls(); if (sel.length < 2) return;
+  var units = selUnits(); if (units.length < 2) return;
   snapshot();
-  var gid = newGroup('Group ' + ((face().groups || []).length + 1));
-  sel.forEach(function(x) { x.group = gid; });
-  normalizeZ(); setSelQuiet(sel.map(function(x) { return x.id; })); changed();
-  toast('Grouped ' + sel.length + ' elements');
+  var gs = gMap(), parents = units.map(function(u) { return u.g ? gChainIn(gs, gs[u.g].parent) : gChainIn(gs, u.el.group); });
+  var common = (parents[0] || []).filter(function(g) { return parents.every(function(p) { return p.indexOf(g) >= 0; }); })[0] || '';
+  var gid = newGroup('Group ' + ((face().groups || []).length + 1)), ng = groupById(gid);
+  if (common) ng.parent = common;
+  units.forEach(function(u) { if (u.g) groupById(u.g).parent = gid; else u.el.group = gid; });
+  var ids = selIdsNow(); normalizeZ(); setSelQuiet(ids); changed();
+  toast('Grouped ' + units.length + (units.some(function(u) { return u.g; }) ? ' things' : ' elements'));
 }
+// Ungroup: a picked group lets go of what's in it (they stay in its parent, if it has one); picked elements leave their group
 function ungroupSel() {
-  var sel = selEls(), gids = []; sel.forEach(function(x) { if (x.group && gids.indexOf(x.group) < 0) gids.push(x.group); });
-  if (!gids.length) return; snapshot();
-  sel.forEach(function(x) { delete x.group; }); normalizeZ(); changed();
+  var sg = selGroupId(), gs = gMap(), drop = [], free = [];
+  if (sg) drop.push(sg);
+  else selUnits().forEach(function(u) { if (u.g) drop.push(u.g); else if (u.el.group) free.push(u.el); });
+  if (!drop.length && !free.length) return; snapshot();
+  drop.forEach(function(gid) {
+    var g = gs[gid], up = g.parent;
+    curEls().forEach(function(x) { if (x.group === gid) { if (up) x.group = up; else delete x.group; } });
+    (face().groups || []).forEach(function(k) { if (k.parent === gid) { if (up) k.parent = up; else delete k.parent; } });
+    face().groups = face().groups.filter(function(x) { return x.id !== gid; });
+  });
+  free.forEach(function(x) { var up = (gs[x.group] || {}).parent; if (up) x.group = up; else delete x.group; });
+  normalizeZ(); changed();
+}
+// The list of things at the picked units' level (back to front) and where each picked one is in it
+function levelOf(units) {
+  var tree = entries(), pids = units.map(function(u) { return u.g ? (groupById(u.g) || {}).parent || '' : u.el.group || ''; });
+  if (pids.some(function(p) { return p !== pids[0]; })) return null;   // not all at one level
+  function find(items, pid) {
+    if (pid === pids[0]) return items;
+    for (var i = 0; i < items.length; i++) if (items[i].group) { var f = find(items[i].kids, items[i].group); if (f) return f; }
+  }
+  var items = find(tree, ''); if (!items) return null;
+  var at = units.map(function(u) { return items.findIndex(function(en) { return u.g ? en.group === u.g : en.el === u.el; }); });
+  return at.some(function(i) { return i < 0; }) ? null : { tree: tree, items: items, at: at };
+}
+function stepLayer(dir) {   // dir 1: up (toward the front), -1: down
+  var units = selUnits(); if (!units.length) return;
+  var sg = selGroupId(); if (sg) units = [{ g: sg, els: groupMembers(sg) }];
+  var lv = levelOf(units);
+  if (!lv) { toast('Pick things in the same group to move them up or down'); return; }
+  var at = lv.at.slice().sort(function(a, b) { return dir > 0 ? b - a : a - b; });   // the one nearest the edge goes first
+  if (dir > 0 ? at[0] >= lv.items.length - 1 : at[0] <= 0) { toast(dir > 0 ? 'Already at the top of its level' : 'Already at the bottom of its level'); return; }
+  snapshot();
+  at.forEach(function(i) { var j = i + dir, t = lv.items[j]; lv.items[j] = lv.items[i]; lv.items[i] = t; });
+  applyEntries(lv.tree); changed(true);
+}
+function stepLevel(into) {
+  if (!into) { var up = selParentGid(); if (up) setSel(groupMembers(up).map(function(x) { return x.id; })); return; }
+  var sg = selGroupId(); if (!sg) return;
+  var lv = levelOf([{ g: sg }]), en = lv && lv.items[lv.at[0]], top = en && en.kids[en.kids.length - 1];   // its front-most layer
+  if (top) setSel(top.group ? groupMembers(top.group).map(function(x) { return x.id; }) : [top.el.id]);
 }
 function renameGroup(gid, name) { var g = groupById(gid); if (!g || !name.trim() || g.name === name.trim()) return; snapshot(); g.name = name.trim(); changed(true); }
 
@@ -2837,26 +2976,29 @@ function renderLayers() {
   btn.classList.toggle('on', _layersOpen);
   box.style.display = _layersOpen && layout ? 'block' : 'none';
   if (!_layersOpen || !layout) return;
-  var list = entries().slice().reverse(), n = curEls().length, sel = selIdsNow(), gsel = selGroupId();
+  var n = curEls().length, sel = selIdsNow(), gsel = selGroupId();
   var h = '<div class="ly-head"><b>Layers</b><span>' + (side === 'back' ? 'Back' : 'Front') + ' · ' + n + '</span>' +
-          (sel.length > 1 && !gsel ? '<button type="button" class="ly-act" onclick="groupSel()" title="⌘G">Group ' + sel.length + '</button>' : '') +
+          (selUnits().length > 1 ? '<button type="button" class="ly-act" onclick="groupSel()" title="⌘G">Group ' + selUnits().length + '</button>' : '') +
           (gsel ? '<button type="button" class="ly-act" onclick="ungroupSel()" title="⇧⌘G">Ungroup</button>' : '') + '</div>';
   if (!n) h += '<div class="muted" style="padding:.4rem .2rem">Nothing on this side yet.</div>';
   h += '<div class="ly-list" id="lyList">';
-  list.forEach(function(en) {
-    if (en.group) {
-      var g = groupById(en.group) || { name: 'Group' }, open = !_layerFold[en.group], all = en.els.every(function(x) { return sel.indexOf(x.id) >= 0; });
-      h += '<div class="ly-row ly-group' + (all ? ' on' : '') + '" draggable="true" data-g="' + en.group + '">' +
-           '<span class="ly-cb' + (all ? ' on' : '') + '" data-cb title="Select (with others)"></span>' + '<span class="ly-chev' + (open ? ' open' : '') + '" data-fold="' + en.group + '">▸</span>' +
-           '<span class="ly-ico">▣</span><span class="ly-name" title="Double-click to rename">' + esc(g.name) + '</span><span class="ly-n">' + en.els.length + '</span></div>';
-      if (open) en.els.slice().reverse().forEach(function(e) {
-        h += '<div class="ly-row ly-child' + (sel.indexOf(e.id) >= 0 ? ' on' : '') + '" draggable="true" data-id="' + e.id + '" data-in="' + en.group + '">' + '<span class="ly-cb' + (sel.indexOf(e.id) >= 0 ? ' on' : '') + '" data-cb title="Select (with others)"></span>' + elIcon(e) + '<span class="ly-name">' + esc(elLabel(e)) + '</span><span class="ly-kind">' + KIND_NAME[e.kind] + '</span></div>';
-      });
-    } else {
-      var e = en.el;
-      h += '<div class="ly-row' + (sel.indexOf(e.id) >= 0 ? ' on' : '') + '" draggable="true" data-id="' + e.id + '">' + '<span class="ly-cb' + (sel.indexOf(e.id) >= 0 ? ' on' : '') + '" data-cb title="Select (with others)"></span>' + elIcon(e) + '<span class="ly-name">' + esc(elLabel(e)) + '</span><span class="ly-kind">' + KIND_NAME[e.kind] + '</span></div>';
-    }
-  });
+  // Front-most at the top; what's in a group sits under it, indented a step for each level
+  function rows(items, pid, depth) {
+    items.slice().reverse().forEach(function(en) {
+      var ind = depth ? ' style="margin-left:' + (1.1 * depth) + 'rem"' : '', inAttr = pid ? ' data-in="' + pid + '"' : '';
+      if (en.group) {
+        var g = groupById(en.group) || { name: 'Group' }, open = !_layerFold[en.group], all = en.els.every(function(x) { return sel.indexOf(x.id) >= 0; });
+        h += '<div class="ly-row ly-group' + (all ? ' on' : '') + '" draggable="true" data-g="' + en.group + '"' + inAttr + ind + '>' +
+             '<span class="ly-cb' + (all ? ' on' : '') + '" data-cb title="Select (with others)"></span>' + '<span class="ly-chev' + (open ? ' open' : '') + '" data-fold="' + en.group + '">▸</span>' +
+             '<span class="ly-ico">' + (en.kids.some(function(k) { return k.group; }) ? '⧉' : '▣') + '</span><span class="ly-name" title="Double-click to rename">' + esc(g.name) + '</span><span class="ly-n">' + en.els.length + '</span></div>';
+        if (open) rows(en.kids, en.group, depth + 1);
+      } else {
+        var e = en.el, on = sel.indexOf(e.id) >= 0;
+        h += '<div class="ly-row' + (on ? ' on' : '') + '" draggable="true" data-id="' + e.id + '"' + inAttr + ind + '>' + '<span class="ly-cb' + (on ? ' on' : '') + '" data-cb title="Select (with others)"></span>' + elIcon(e) + '<span class="ly-name">' + esc(elLabel(e)) + '</span><span class="ly-kind">' + KIND_NAME[e.kind] + '</span></div>';
+      }
+    });
+  }
+  rows(entries(), '', 0);
   h += '</div><p class="ly-tip">Drag to reorder · tick the boxes (or Shift/⌘-click) to select several, then Group</p>';
   box.innerHTML = h;
 }
@@ -2915,28 +3057,34 @@ function renderLayers() {
     var t = m.row.dataset, after = m.after;   // the list runs front to back, so "after" means lower
     if ((d.id && d.id === t.id) || (d.g && d.g === t.g)) { renderLayers(); return; }
     snapshot();
-    var list = entries().slice().reverse();   // front to back, like the list
-    function take() {   // remove the dragged thing from the list; returns its entry
-      if (d.g) { var k = list.findIndex(function(en) { return en.group === d.g; }); return list.splice(k, 1)[0]; }
-      var el = elById(d.id);
-      for (var i = 0; i < list.length; i++) {
-        if (list[i].el === el) return list.splice(i, 1)[0];
-        if (list[i].group) { var j = list[i].els.indexOf(el); if (j >= 0) { list[i].els.splice(j, 1); return { el: el }; } }
+    // Work on the tree, front to back like the list. Dropped next to something inside a group, it goes into
+    // that group (a group too: a group of groups); next to something at the top, it comes out of its groups.
+    var tree = entries();
+    function front(items) { return items.slice().reverse().map(function(en) { return en.group ? { group: en.group, kids: front(en.kids) } : en; }); }
+    function back(items) { return items.slice().reverse().map(function(en) { return en.group ? { group: en.group, kids: back(en.kids) } : en; }); }
+    var list = front(tree);
+    function take(items) {   // remove the dragged thing; returns its entry
+      for (var i = 0; i < items.length; i++) {
+        var en = items[i];
+        if ((d.g && en.group === d.g) || (d.id && en.el && en.el.id === d.id)) return items.splice(i, 1)[0];
+        if (en.group) { var got = take(en.kids); if (got) return got; }
       }
     }
-    var moving = take();
-    if (t.in && moving.el && (d.inG === t.in || !d.g)) {
-      // into (or within) a group, next to one of its members
-      var en = list.filter(function(x) { return x.group === t.in; })[0], tgt = elById(t.id);
-      var front = en.els.slice().reverse(), pos = front.indexOf(tgt) + (after ? 1 : 0);
-      front.splice(pos, 0, moving.el); en.els = front.reverse(); moving.el.group = t.in;
-    } else {
-      if (moving.el) delete moving.el.group;   // dragged out of its group
-      var idx = list.findIndex(function(x) { return t.g ? x.group === t.g : (x.el && x.el.id === t.id) || (x.group && x.group === t.in); });
-      if (idx < 0) idx = list.length;
-      list.splice(idx + (after ? 1 : 0), 0, moving);
+    function find(items, pid) {   // the list the target sits in, and where
+      for (var i = 0; i < items.length; i++) {
+        var en = items[i];
+        if ((t.g && en.group === t.g) || (!t.g && en.el && en.el.id === t.id)) return { items: items, i: i, pid: pid };
+        if (en.group) { var f = find(en.kids, en.group); if (f) return f; }
+      }
     }
-    applyEntries(list.slice().reverse()); cleanGroups(); changed(true);
+    var into = t.in || '';
+    if (d.g && into && groupChain(into).indexOf(d.g) >= 0) { renderLayers(); return; }   // not into itself
+    var moving = take(list), spot = moving && find(list, '');
+    if (!moving || !spot) { renderLayers(); return; }
+    spot.items.splice(spot.i + (after ? 1 : 0), 0, moving);
+    if (moving.el) { if (spot.pid) moving.el.group = spot.pid; else delete moving.el.group; }
+    else { var mg = groupById(moving.group); if (spot.pid) mg.parent = spot.pid; else delete mg.parent; }
+    applyEntries(back(list)); cleanGroups(); normalizeZ(); changed(true);
   });
 })();
 
@@ -2949,8 +3097,10 @@ function multiAttrs() {
        '<div><span class="mini">X</span><input class="inp" type="number" step=".5" value="' + bb.x + '" onchange="moveSelTo(\'x\',this.value)"></div>' +
        '<div><span class="mini">Y</span><input class="inp" type="number" step=".5" value="' + bb.y + '" onchange="moveSelTo(\'y\',this.value)"></div></div>';
   h += '<p class="muted" style="margin:.35rem 0 0">' + r1(bb.w) + ' × ' + r1(bb.h) + ' pt. Drag on the card or use the arrow keys to move ' + (g ? 'the group' : 'them') + ' together.</p>';
-  if (!g) { var ku = keyUnit(); h += '<p class="muted" style="margin:.35rem 0 0">' + (ku ? 'Lining up to <b>' + esc(ku.length > 1 && ku[0].group ? (groupById(ku[0].group) || { name: 'the group' }).name : elLabel(ku[0])) + '</b> — the dots around it line the others up with it. Click it again to line up with each other.' : 'Click one of them to make it the <b>key object</b>: the others line up with it.') + '</p>'; }
-  if (g) {
+  if (!g) { var ku = keyUnit(); h += '<p class="muted" style="margin:.35rem 0 0">' + (ku ? 'Lining up to <b>' + esc(ku.length > 1 && unitGid(ku[0]) ? (groupById(unitGid(ku[0])) || { name: 'the group' }).name : elLabel(ku[0])) + '</b> — the dots around it line the others up with it. Click it again to line up with each other.' : 'Click one of them to make it the <b>key object</b>: the others line up with it.') + '</p>'; }
+  var gKids = g ? groupKids(gid) : [];
+  if (g && gKids.length) h += '<p class="muted" style="margin:.35rem 0 0">A group of groups: ' + gKids.length + ' group' + (gKids.length === 1 ? '' : 's') + ' inside it. Click again on the card to pick what\'s inside.</p>';
+  if (g && !gKids.length) {
     var mode = g.list === 'h' || g.list === 'v' ? g.list : '';
     // The list buttons: click to choose, or press and hold for the alignments (slide to one and let go).
     // The chosen list shows its alignment in its icon.
@@ -2969,9 +3119,9 @@ function multiAttrs() {
   }
   if (g) h += groupLookAttrs(g);
   if (g) h += rulesAttrs('g', gid, g);
-  if (g) h += repeatAttrs('g', gid, g.rep);
+  if (g && !gKids.length) h += repeatAttrs('g', gid, g.rep);
   h += actionsHTML(g ? 'ungroup' : 'group');
-  h += '<span class="lbl">Shortcuts</span><p class="muted" style="margin:0">⌘G group · ⇧⌘G ungroup · ⌘A select all · Shift or ⌘-click to add to the selection</p>';
+  h += '<span class="lbl">Shortcuts</span><p class="muted" style="margin:0">⌘G group · ⇧⌘G ungroup · ⌥↑ ⌥↓ up / down a layer · ⌥→ ⌥← into / out of a group · ⌘A select all · Shift or ⌘-click to add to the selection</p>';
   return h;
 }
 var LIST_ICONS = {
@@ -3354,9 +3504,10 @@ function setCard(key, val, num) {
 function keepRelative(ow, oh) {
   var dw = layout.card.w - ow, dh = layout.card.h - oh; if (!dw && !dh) return;
   [layout, layout.back].forEach(function(f) {
-    var gs = {}; (f.groups || []).forEach(function(g) { gs[g.id] = g; });
+    var gs = gMap(f);
     f.els.forEach(function(e) {
-      var g = e.group && gs[e.group], rx = g && g.rx ? g.rx : e.rx, ry = g && g.ry ? g.ry : e.ry;   // a group placed from an edge moves as one
+      var rx = e.rx, ry = e.ry;   // a group placed from an edge moves as one (the outermost such group wins)
+      gChainIn(gs, e.group).forEach(function(gid) { var g = gs[gid]; if (g.rx) rx = g.rx; if (g.ry) ry = g.ry; });
       if (rx === 'center' || rx === 'right') e.x = r1(e.x + dw * (rx === 'center' ? .5 : 1));
       if (ry === 'middle' || ry === 'bottom') e.y = r1(e.y + dh * (ry === 'middle' ? .5 : 1));
     });
@@ -3570,7 +3721,7 @@ function _renderAttrs() {
          [['', 'Rectangle'], ['circle', 'Circle'], ['hex', 'Hexagon']].map(function(o) { return '<option value="' + o[0] + '"' + ((c.shape || '') === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></div>';
     h += '<div class="row2" style="margin-top:.45rem">' + (c.shape ? '<div></div>' : numInp('c_r', 'Corner radius (pt)', c.radius, 'setCard', 'radius')) + numInp('c_bw', 'Border (pt)', c.borderW, 'setCard', 'borderW', .5) + '</div>';
     h += '<div style="margin-top:.45rem">' + colorRow('Border color', 'borderColor', c.borderColor, false, 'setCard') + '</div>';
-    h += '<span class="lbl">Shortcuts</span><p class="muted" style="margin:0">Arrows nudge 1 pt (Shift: 10) · ⌘← ⌘→ previous / next card (⌘↑ ⌘↓ first / last) · Alt while dragging: fine moves · Shift+corner: keep a shape\'s proportions · ⌘D duplicate · Delete removes · ⌘Z undo · ⌘S save</p>';
+    h += '<span class="lbl">Shortcuts</span><p class="muted" style="margin:0">Arrows nudge 1 pt (Shift: 10) · ⌥↑ ⌥↓ up / down a layer (⌥← out to its group) · ⌘← ⌘→ previous / next card (⌘↑ ⌘↓ first / last) · Alt while dragging: fine moves · Shift+corner: keep a shape\'s proportions · ⌘D duplicate · Delete removes · ⌘Z undo · ⌘S save</p>';
     if (hasAccess() && readClip()) h += actionsHTML('paste');
     p.innerHTML = h; return;
   }

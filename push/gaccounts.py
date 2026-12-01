@@ -192,7 +192,7 @@ def main():
         people = []
         for x in (rec(r) for r in rows):
             ta = app_codes(x.get('Trial Apps', ''))
-            if x.get('Email') and (is_waiting(x) or (ta and any(a not in ta for a in ALL4))):
+            if x.get('Email') and is_waiting(x):   # only new requests: once invited (to any app), they're off the list
                 people.append({'Email': x.get('Email', ''), 'Name': x.get('Name', ''), 'Created': x.get('Created', ''),
                                'Waiting': is_waiting(x), 'Apps': [a for a in ALL4 if a in ta]})
         people.sort(key=lambda x: x['Created'] or '9')

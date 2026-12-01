@@ -92,8 +92,8 @@ Last updated: 2026-11-26.
 - **Waiting Room** (`source/waiting/index.php`, route `/waiting` in `.htaccess` and `router.php`):
   - While WaitingRoomOn, a new sign-up gets `Status = waiting`, no free week, and no token: sign-up / log-in answer
     `{error, waiting: true}` and every client goes to `/waiting`.
-  - /waiting is only the waitlist message. Admins (Role = admin) use **Admin → Waiting Room** (/admin/waiting): oldest
-    first, tick people + apps, **Invite**. That writes
+  - /waiting is only the waitlist message. Admins (Role = admin) use **Admin → Waiting Room** (/admin/waiting): new requests only
+    (Status = waiting; invited people leave the list), oldest first, tick people + apps, **Invite**. That writes
     **Trial Apps** ("DevBoard 2026-12-02 23:11:33, PitchBoard …", one end per app), sets Status = trial, and emails
     them ("You're invited to …", button to `gameboard?login`, which opens the log-in form).
   - Apps not invited to have state **`uninvited`** (gameboardAuth `cbAccessFromUser`). A full-page screen

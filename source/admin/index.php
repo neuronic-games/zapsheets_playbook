@@ -2,7 +2,7 @@
 /**
  * Admin — {base}admin  (only for Role = admin in the GameBoard Admin sheet; everyone else is sent to the dashboard)
  *
- *   Waiting Room  — who's waiting (and who's in only some apps): pick people and apps, Invite (gameboardAccount.php
+ *   Waiting Room  — who's waiting (new requests only; invited people leave the list): pick people and apps, Invite (gameboardAccount.php
  *                   waitlist / letin). The only place admins do this; /waiting is just the waitlist message.
  *   Feedback      — the notes sent with the menus' Feedback, every app, newest first (adminfeedback)
  *   Active users  — everyone who's been let in, last seen first, with each app's state; search by name or email.
@@ -151,7 +151,7 @@ input[type=checkbox] { width:16px; height:16px; accent-color:var(--red); cursor:
   <div class="denied" id="denied" hidden><h2>Admins only</h2><p id="deniedMsg">Sign in with an admin account on the GameBoard dashboard, then come back.</p><a class="btn" href="dashboard">Go to the dashboard</a></div>
 
   <section class="card" id="vWaiting" hidden>
-    <div class="hd"><h2>Waiting Room</h2><span class="sub">Who’s waiting, and who’s in only some apps — oldest first</span><span class="grow"></span><button type="button" class="btn ghost" id="wReload">Refresh</button></div>
+    <div class="hd"><h2>Waiting Room</h2><span class="sub">New requests, oldest first — once invited, they leave the list</span><span class="grow"></span><button type="button" class="btn ghost" id="wReload">Refresh</button></div>
     <div id="wList"><div class="loading">Loading…</div></div>
     <div class="invite" id="wInvite" hidden>
       <span class="lab">Invite to</span>

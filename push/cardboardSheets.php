@@ -49,6 +49,8 @@ if (($_POST['action'] ?? '') === 'thumb') {
         csOut(['ok' => true]);
     }
     if (!@move_uploaded_file($tmp, csDir($id) . '/_cardboard_thumb.jpg')) csOut(['error' => 'Couldn’t keep the picture']);
+    $cw = (float) ($_POST['cw'] ?? 0); $ch = (float) ($_POST['ch'] ?? 0);   // its card's size (pt), so the Designs page draws it to scale
+    if ($cw > 0 && $ch > 0 && $cw < 2000 && $ch < 2000) @file_put_contents(csDir($id) . '/_cardboard_thumb.json', json_encode(['w' => $cw, 'h' => $ch]), LOCK_EX);
     if ($tab !== '') { @copy(csDir($id) . '/_cardboard_thumb.jpg', csDir($id) . '/_cardboard_thumb_' . md5($tab) . '.jpg'); @unlink(csDir($id) . '/_templates.json'); }
     @touch(csDir($id) . '/_cardboard_edited');
     // the sheet's name and decks, as the designer has them (the tile shows them)
@@ -93,10 +95,12 @@ foreach ($ids as $id) {
         if (is_file($d . '/' . $f)) $edited = max($edited, (int) filemtime($d . '/' . $f));
     }
     $hasThumb = is_file($d . '/_cardboard_thumb.jpg');
+    $tsz = $hasThumb ? (json_decode((string) @file_get_contents($d . '/_cardboard_thumb.json'), true) ?: []) : [];
     $out[] = [
         'id' => $id, 'title' => $title, 'decks' => array_values((array) ($info['decks'] ?? [])), 'designed' => array_values((array) ($info['designed'] ?? [])),
         'edited' => $edited, 'mine' => $isMine,
         'thumb' => $hasThumb ? 'push/cardboardSheets.php?thumb=' . rawurlencode($id) . '&v=' . filemtime($d . '/_cardboard_thumb.jpg') : '',
+        'cw' => (float) ($tsz['w'] ?? 0), 'ch' => (float) ($tsz['h'] ?? 0),   // the picture's card size (0: not known yet)
     ];
 }
 csOut(['ok' => true, 'sheets' => $out]);

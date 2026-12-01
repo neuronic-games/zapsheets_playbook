@@ -748,10 +748,13 @@ body.designs .app { display:flex; flex-direction:column; }
       return;
     }
     if (!show.length) { $('dGrid').innerHTML = '<div class="d-empty"><b>Nothing matches</b>' + (q ? 'No design or deck called “' + esc(q) + '”.' : '') + '</div>'; return; }
+    // Pictures at one scale, so the cards show their real sizes side by side (a picture made before sizes were kept: a poker card)
+    var dBig = Math.max.apply(null, show.map(function(x) { return Math.max(+x.ch || 252, (+x.cw || 180) * 3 / 4); }).concat([252])), dk = .86 / dBig;
     $('dGrid').innerHTML = '<div class="d-grid">' + show.map(function(x) {
       var n = (x.decks || []).length, title = x.title || 'Untitled sheet';
+      var dsz = ' style="max-width:none;max-height:none;width:' + ((+x.cw || 180) * dk * 75).toFixed(2) + '%;height:' + ((+x.ch || 252) * dk * 100).toFixed(2) + '%"';
       return '<a class="d-card" href="' + esc(x.id) + '/cardboard" data-id="' + esc(x.id) + '">' +
-        '<div class="d-thumb">' + (x.thumb ? '<img src="' + esc(x.thumb) + '" alt="" loading="lazy" onerror="this.outerHTML=\'<div class=ph>' + CARD_SVG.replace(/"/g, '&quot;') + '</div>\'">' : '<div class="ph">' + CARD_SVG + '</div>') + '</div>' +
+        '<div class="d-thumb">' + (x.thumb ? '<img src="' + esc(x.thumb) + '" alt="" loading="lazy"' + dsz + ' onerror="this.outerHTML=\'<div class=ph>' + CARD_SVG.replace(/"/g, '&quot;') + '</div>\'">' : '<div class="ph">' + CARD_SVG + '</div>') + '</div>' +
         '<div class="d-info"><div class="t" title="' + esc(title) + '">' + esc(title) + '</div>' +
         '<div class="m"><span>' + (x.when ? (x.mine ? 'Edited ' : 'Viewed ') + ago(x.when) : '&nbsp;') + '<br><span class="d-tag' + (x.mine ? '' : ' view') + '">' + (x.mine ? 'Yours' : 'View only') + '</span></span>' +
         '<span class="r" title="' + esc((x.decks || []).join(', ')) + '">' + DECK_SVG + n + (n === 1 ? ' deck' : ' decks') + '</span></div>' +

@@ -4344,7 +4344,7 @@ function keepThumb() {
   var lay = JSON.parse(JSON.stringify(layout)), row = ROWS[0], c = lay.card, w = 360;
   var html = renderCardHTML(lay, row, false, { card: 0, row: 0, proxy: true });
   var decks = TABS.filter(function(t) { return !t.pending; }).map(function(t) { return t.title; });
-  var sig = 'q2:' + String(html.length) + ':' + hashStr(html + '|' + decks.join('|') + '|' + SHEET_TITLE), k = 'cb_thumb:' + SHEET_ID + ':' + curTab, tab = curTab;   // per deck
+  var sig = 'q3:' + String(html.length) + ':' + hashStr(html + '|' + decks.join('|') + '|' + SHEET_TITLE), k = 'cb_thumb:' + SHEET_ID + ':' + curTab, tab = curTab;   // per deck
   try { if (localStorage.getItem(k) === sig) return; } catch (e) {}
   _thumbBusy = true;
   _drawQueue = _drawQueue.then(function() {
@@ -4357,7 +4357,7 @@ function keepThumb() {
       .then(function(b) {
         if (!b) return;
         var fd = new FormData(); fd.append('action', 'thumb'); fd.append('id', SHEET_ID); fd.append('file', b, 'thumb.jpg');
-        fd.append('title', SHEET_TITLE || ''); fd.append('decks', JSON.stringify(decks)); fd.append('tab', tab);
+        fd.append('title', SHEET_TITLE || ''); fd.append('decks', JSON.stringify(decks)); fd.append('tab', tab); fd.append('cw', c.w); fd.append('ch', c.h);
         if (ACCT && ACCT.token) fd.append('cbt', ACCT.token);
         return fetch(APP_BASE + 'push/cardboardSheets.php', { method: 'POST', body: fd }).then(function(r) { return r.json(); })
           .then(function(r) { if (r && r.ok) { try { localStorage.setItem(k, sig); } catch (e) {} } });

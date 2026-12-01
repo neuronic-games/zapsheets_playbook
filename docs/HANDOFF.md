@@ -139,7 +139,12 @@ Last updated: 2026-11-26.
   from that edge, `listPlace`). x / y stay the top-left corner; `keepRelative` shifts them when the card size changes.
 - **Templates** (Designs page → Templates): every deck *with a layout* in the Sea Creatures sample sheet
   (`CB_TEMPLATES_SHEET` in cardboardData.php) is a template; its layout's `desc` is the line under it. List:
-  cardboardData `templates` (gcardboard.py `templates`, cached 10 min in `sheets/{id}/_templates.json`). Pictures:
+  cardboardData `templates` (gcardboard.py `templates`, cached 10 min in `sheets/{id}/_templates.json`).
+  **Now served from `data/cardboard-templates.json`** (tracked; `{source, exported, templates:[{name, desc, w, h, values
+  (formulas kept), layout}]}`): `templates` and `fromtemplate` read only that file (no sheet reads); the sheet path above is
+  the fallback when the file is missing. **"Update templates"** = in the browser pane, signed in as the templates sheet's
+  owner, POST `push/cardboardData.php` `{id: CB_TEMPLATES_SHEET, action: templatesexport, cbt: token}` → save the answer
+  (pretty-printed) as `data/cardboard-templates.json`, commit, the user pushes. Card sizes include **Micro** 1.25 × 1.75 in (90 × 126 pt). Pictures:
   each deck's own thumb `_cardboard_thumb_{md5(tab)}.jpg`, sent by the designer's `keepThumb` (owner only) — open
   each template deck once in the designer to make them. Use this layout → the Link Sheet dialog → after claim,
   `fromtemplate` copies the tab's values (formulas kept), heading style and layout into the new sheet (its empty

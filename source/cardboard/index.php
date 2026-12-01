@@ -500,7 +500,7 @@ body.designs .app { display:flex; flex-direction:column; }
       <label class="set-lbl" for="setSizeSel">Card size for new decks</label>
       <select class="set-sel" id="setSizeSel">
         <option value="poker">Poker — 2.5 × 3.5 in</option><option value="bridge">Bridge — 2.25 × 3.5 in</option><option value="tarot">Tarot — 2.75 × 4.75 in</option>
-        <option value="mini">Mini — 1.75 × 2.5 in</option><option value="square">Square — 2.5 × 2.5 in</option><option value="euro">Euro — 59 × 92 mm</option><option value="circle">Circle — 3.5 in</option><option value="hex">Hex — 3.75 × 3.25 in</option>
+        <option value="mini">Mini — 1.75 × 2.5 in</option><option value="micro">Micro — 1.25 × 1.75 in</option><option value="square">Square — 2.5 × 2.5 in</option><option value="euro">Euro — 59 × 92 mm</option><option value="circle">Circle — 3.5 in</option><option value="hex">Hex — 3.75 × 3.25 in</option>
       </select>
       <label class="set-lbl" for="setViewSel">Open designs in</label>
       <select class="set-sel" id="setViewSel"><option value="design">Layout</option><option value="data">Cards</option><option value="print">Print</option></select>

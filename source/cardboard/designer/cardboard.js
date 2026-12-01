@@ -20,6 +20,7 @@ var CARD_SIZES = [
   { id: 'bridge', name: 'Bridge — 2.25 × 3.5 in', w: 162, h: 252 },
   { id: 'tarot',  name: 'Tarot — 2.75 × 4.75 in', w: 198, h: 342 },
   { id: 'mini',   name: 'Mini — 1.75 × 2.5 in',   w: 126, h: 180 },
+  { id: 'micro',  name: 'Micro — 1.25 × 1.75 in', w: 90,  h: 126 },
   { id: 'square', name: 'Square — 2.5 × 2.5 in',  w: 180, h: 180 },
   { id: 'euro',   name: 'Euro — 59 × 92 mm',      w: 167, h: 261 },
   { id: 'circle', name: 'Circle — 3.5 in (89 mm)', w: 252, h: 252, shape: 'circle' },

@@ -405,6 +405,10 @@ table.grid thead th[data-c]:hover, table.grid thead th.menu-open { background:#e
 .el-rep .rep-copy .hdl, .el-rep > .rep-copy > .hdl { display:none; }
 .designing .el-rep.rep-none { opacity:.3; }
 .el-list > .el-rep.in-list { position:relative; left:auto !important; top:auto !important; flex:0 0 auto; }
+/* A group of groups as a list: each group inside is one block in the flow (drawn inside it as it sits); a list inside flows itself */
+.el-list > .rep-block { position:relative; flex:0 0 auto; }
+.el-list .rep-block > .rep-shift { position:absolute; }
+.el-list > .el-list.in-list { position:relative; left:auto !important; top:auto !important; right:auto !important; bottom:auto !important; transform:none !important; margin:0 !important; flex:0 0 auto; }
 .designing .el-list.picked { outline:calc(1.5px / var(--z)) dashed #4b3fa8; outline-offset:calc(2px / var(--z)); z-index:50 !important; }
 .arr-row { display:flex; gap:.45rem; align-items:stretch; }
 .arr-row .seg button { display:flex; align-items:center; justify-content:center; height:2.1rem; padding:0 .55rem; }

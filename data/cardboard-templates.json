@@ -1,0 +1,2963 @@
+{
+ "source": "1sy20Ig_fmfpTfnpkEUXibgErXj2XISiqr-Ag6Xe3uRc",
+ "exported": "2026-12-01T10:00:57+00:00",
+ "templates": [
+  {
+   "name": "Sea Creatures",
+   "desc": "A sample deck that showcases CardBoard features.",
+   "w": 180,
+   "h": 252,
+   "values": [
+    [
+     "Name",
+     "Type",
+     "Zone",
+     "Points",
+     "Text",
+     "Art",
+     "Count",
+     "Player"
+    ],
+    [
+     "Red Diver",
+     "Diver",
+     "Surface",
+     0,
+     "Get 1 [creature] now.",
+     "https://mygameboard.app/images/1sy20Ig_fmfpTfnpkEUXibgErXj2XISiqr-Ag6Xe3uRc/0ea2d1a0349874fe7c79.webp",
+     1,
+     "Red"
+    ],
+    [
+     "Green Diver",
+     "Diver",
+     "Surface",
+     0,
+     "Treasure hunter: draw 1 extra [treasure].",
+     "https://mygameboard.app/images/1sy20Ig_fmfpTfnpkEUXibgErXj2XISiqr-Ag6Xe3uRc/f694922dada3b6081579.webp",
+     1,
+     "Green"
+    ],
+    [
+     "Yellow Diver",
+     "Diver",
+     "Surface",
+     0,
+     "Lamp keeper: you always have a [lantern].",
+     "https://mygameboard.app/images/1sy20Ig_fmfpTfnpkEUXibgErXj2XISiqr-Ag6Xe3uRc/0a3cf9bdc6ef8766abf6.webp",
+     1,
+     "Yellow"
+    ],
+    [
+     "Pink Diver",
+     "Diver",
+     "Surface",
+     0,
+     "Lucky: once per dive, roll the [die] again.",
+     "https://mygameboard.app/images/1sy20Ig_fmfpTfnpkEUXibgErXj2XISiqr-Ag6Xe3uRc/a00706032d8aba8a9791.webp",
+     1,
+     "Pink"
+    ],
+    [
+     "Snapjaw Crab",
+     "Creature",
+     "Reef",
+     -2,
+     "Pinch! Drop a [treasure], or lose 1 [air].",
+     "https://mygameboard.app/images/1sy20Ig_fmfpTfnpkEUXibgErXj2XISiqr-Ag6Xe3uRc/ff346075b6aa4d213f77.webp",
+     2
+    ],
+    [
+     "Gulper Fish",
+     "Creature",
+     "Deep",
+     -3,
+     "Gulp! Your [lantern] goes back in the deck.",
+     "https://mygameboard.app/images/1sy20Ig_fmfpTfnpkEUXibgErXj2XISiqr-Ag6Xe3uRc/539d04966d97089e432c.webp",
+     2
+    ],
+    [
+     "Gator Eel",
+     "Creature",
+     "Deep",
+     -3,
+     "It wraps around you: skip your next [move].",
+     "https://mygameboard.app/images/1sy20Ig_fmfpTfnpkEUXibgErXj2XISiqr-Ag6Xe3uRc/fa737f04c512ee7df4f1.webp",
+     1
+    ]
+   ],
+   "layout": {
+    "v": 3,
+    "card": {
+     "size": "poker",
+     "w": 180,
+     "h": 252,
+     "bg": "#0b3540",
+     "radius": 9,
+     "borderColor": "#0b2730",
+     "borderW": 0
+    },
+    "els": [
+     {
+      "id": "sbg",
+      "kind": "image",
+      "src": "https://mygameboard.app/images/1sy20Ig_fmfpTfnpkEUXibgErXj2XISiqr-Ag6Xe3uRc/89e6c58f86ffb562cea9.webp",
+      "fit": "cover",
+      "x": 0,
+      "y": 0,
+      "w": 180,
+      "h": 252,
+      "z": 1
+     },
+     {
+      "id": "spc",
+      "kind": "shape",
+      "shape": "ellipse",
+      "fill": "#f2c14e",
+      "stroke": "#7a5a12",
+      "strokeW": 1.5,
+      "x": 8,
+      "y": 8,
+      "w": 26,
+      "h": 26,
+      "z": 2,
+      "group": "gk0buj54"
+     },
+     {
+      "font": "DINBlack",
+      "size": 11,
+      "color": "#3b2a06",
+      "align": "center",
+      "valign": "middle",
+      "pad": 0,
+      "id": "spt",
+      "kind": "data",
+      "field": "Points",
+      "as": "text",
+      "x": 8,
+      "y": 6,
+      "w": 26,
+      "h": 26,
+      "z": 3,
+      "group": "gk0buj54"
+     },
+     {
+      "font": "DINBlack",
+      "size": 12.5,
+      "color": "#ffffff",
+      "align": "center",
+      "valign": "middle",
+      "pad": 0,
+      "id": "snm",
+      "kind": "data",
+      "field": "Name",
+      "as": "text",
+      "x": 36,
+      "y": 9,
+      "w": 108,
+      "h": 24,
+      "z": 4,
+      "map": {
+       "items": []
+      }
+     },
+     {
+      "id": "sty",
+      "kind": "data",
+      "field": "Type",
+      "as": "map",
+      "fit": "contain",
+      "x": 146,
+      "y": 7,
+      "w": 28,
+      "h": 28,
+      "z": 11,
+      "map": {
+       "items": [
+        {
+         "v": "Diver",
+         "src": ""
+        },
+        {
+         "v": "Creature",
+         "src": "https://mygameboard.app/images/1sy20Ig_fmfpTfnpkEUXibgErXj2XISiqr-Ag6Xe3uRc/13e8cb131e3942b45152.webp"
+        },
+        {
+         "v": "Treasure",
+         "src": "https://mygameboard.app/images/1sy20Ig_fmfpTfnpkEUXibgErXj2XISiqr-Ag6Xe3uRc/e74eb8c0418e1340bd24.webp"
+        },
+        {
+         "v": "Gear",
+         "src": ""
+        },
+        {
+         "v": "Hazard",
+         "src": ""
+        }
+       ]
+      },
+      "group": "gphyqglw"
+     },
+     {
+      "id": "sar",
+      "kind": "data",
+      "field": "Art",
+      "as": "image",
+      "fit": "contain",
+      "radius": 54,
+      "x": 36,
+      "y": 46,
+      "w": 108,
+      "h": 108,
+      "z": 5,
+      "group": "g4lou4dd"
+     },
+     {
+      "id": "sph",
+      "kind": "image",
+      "src": "https://mygameboard.app/images/1sy20Ig_fmfpTfnpkEUXibgErXj2XISiqr-Ag6Xe3uRc/3846a0dc3c77ac633df5.webp",
+      "fit": "contain",
+      "x": 24,
+      "y": 34,
+      "w": 132,
+      "h": 132,
+      "z": 6,
+      "group": "g4lou4dd"
+     },
+     {
+      "font": "DINBlack",
+      "size": 7.5,
+      "color": "#f2c14e",
+      "align": "center",
+      "valign": "middle",
+      "upper": true,
+      "pad": 0,
+      "id": "szn",
+      "kind": "data",
+      "field": "Zone",
+      "as": "map",
+      "x": 20,
+      "y": 170,
+      "w": 140,
+      "h": 14,
+      "z": 7,
+      "map": {
+       "items": [
+        {
+         "v": "Surface",
+         "t": "☀  Surface"
+        },
+        {
+         "v": "Reef",
+         "t": "≈  Reef · 20 m"
+        },
+        {
+         "v": "Deep",
+         "t": "▼  Deep · 200 m"
+        },
+        {
+         "v": "Abyss",
+         "t": "▼▼  Abyss · 2000 m"
+        }
+       ]
+      }
+     },
+     {
+      "id": "spn",
+      "kind": "shape",
+      "shape": "round",
+      "radius": 8,
+      "fill": "#ffffffa3",
+      "stroke": "#2f7f8c",
+      "strokeW": 1,
+      "opacity": 0.82,
+      "x": 10,
+      "y": 188,
+      "w": 160,
+      "h": 46,
+      "z": 8
+     },
+     {
+      "font": "DINRegular",
+      "size": 14,
+      "color": "#ffffff",
+      "align": "center",
+      "valign": "middle",
+      "lh": 1.2,
+      "pad": 4,
+      "id": "stx",
+      "kind": "data",
+      "field": "Text",
+      "as": "text",
+      "x": 12,
+      "y": 189,
+      "w": 156,
+      "h": 44,
+      "z": 9,
+      "group": "g6olpexk"
+     },
+     {
+      "font": "DINBlack",
+      "size": 5.5,
+      "color": "#7fb3bb",
+      "align": "center",
+      "valign": "middle",
+      "pad": 2,
+      "id": "sno",
+      "kind": "gen",
+      "mode": "seq",
+      "per": "row",
+      "start": 1,
+      "step": 1,
+      "prefix": "",
+      "suffix": "",
+      "x": 60,
+      "y": 237,
+      "w": 60,
+      "h": 11,
+      "z": 10,
+      "group": "g6olpexk"
+     },
+     {
+      "kind": "data",
+      "field": "Count",
+      "as": "text",
+      "w": 15,
+      "h": 15,
+      "font": "DINRegular",
+      "size": 11,
+      "color": "#f2c14e",
+      "align": "center",
+      "x": 153,
+      "y": 32,
+      "id": "ehxkbj2o",
+      "z": 12,
+      "map": {
+       "items": [
+        {
+         "v": "1",
+         "src": ""
+        }
+       ]
+      },
+      "group": "gphyqglw"
+     }
+    ],
+    "back": {
+     "bg": "#0b3540",
+     "groups": [],
+     "els": [
+      {
+       "id": "bbg",
+       "kind": "data",
+       "fit": "cover",
+       "x": 0,
+       "y": 0,
+       "w": 180,
+       "h": 252,
+       "z": 1,
+       "was": {
+        "kind": "image",
+        "src": "https://mygameboard.app/images/1sy20Ig_fmfpTfnpkEUXibgErXj2XISiqr-Ag6Xe3uRc/50568ec8f91df76379be.webp"
+       },
+       "field": "Type",
+       "as": "map",
+       "map": {
+        "items": [
+         {
+          "v": "Creature",
+          "src": "https://mygameboard.app/images/1sy20Ig_fmfpTfnpkEUXibgErXj2XISiqr-Ag6Xe3uRc/5f884dfe41eeae606ff9.webp"
+         },
+         {
+          "v": "Treasure",
+          "src": ""
+         },
+         {
+          "v": "Gear",
+          "src": ""
+         },
+         {
+          "v": "Hazard",
+          "src": ""
+         },
+         {
+          "v": "Diver",
+          "src": "https://mygameboard.app/images/1sy20Ig_fmfpTfnpkEUXibgErXj2XISiqr-Ag6Xe3uRc/9203630316fc30cce3d9.webp"
+         }
+        ]
+       }
+      },
+      {
+       "id": "bfr",
+       "kind": "shape",
+       "shape": "round",
+       "radius": 7,
+       "fill": "",
+       "stroke": "#f2c14e",
+       "strokeW": 2,
+       "x": 6,
+       "y": 6,
+       "w": 168,
+       "h": 240,
+       "z": 2
+      },
+      {
+       "kind": "data",
+       "field": "Player",
+       "as": "map",
+       "w": 103,
+       "h": 127,
+       "font": "DINRegular",
+       "size": 11,
+       "color": "#1b1b2b",
+       "align": "left",
+       "x": 38.5,
+       "y": 62.5,
+       "id": "ep70sx56",
+       "z": 3,
+       "map": {
+        "items": [
+         {
+          "v": "Red",
+          "src": "https://mygameboard.app/images/1sy20Ig_fmfpTfnpkEUXibgErXj2XISiqr-Ag6Xe3uRc/0ea2d1a0349874fe7c79.webp"
+         },
+         {
+          "v": "Blue",
+          "src": "https://mygameboard.app/images/1sy20Ig_fmfpTfnpkEUXibgErXj2XISiqr-Ag6Xe3uRc/55b67a602dc5464d54a8.webp"
+         },
+         {
+          "v": "Green",
+          "src": "https://mygameboard.app/images/1sy20Ig_fmfpTfnpkEUXibgErXj2XISiqr-Ag6Xe3uRc/f694922dada3b6081579.webp"
+         },
+         {
+          "v": "Yellow",
+          "src": "https://mygameboard.app/images/1sy20Ig_fmfpTfnpkEUXibgErXj2XISiqr-Ag6Xe3uRc/0a3cf9bdc6ef8766abf6.webp"
+         },
+         {
+          "v": "Orange",
+          "src": "https://mygameboard.app/images/1sy20Ig_fmfpTfnpkEUXibgErXj2XISiqr-Ag6Xe3uRc/4659783b844225b8c557.webp"
+         },
+         {
+          "v": "Pink",
+          "src": "https://mygameboard.app/images/1sy20Ig_fmfpTfnpkEUXibgErXj2XISiqr-Ag6Xe3uRc/a00706032d8aba8a9791.webp"
+         }
+        ]
+       }
+      }
+     ]
+    },
+    "groups": [
+     {
+      "id": "gk0buj54",
+      "name": "Points",
+      "when": {
+       "field": "Type",
+       "values": [
+        "Creature"
+       ]
+      }
+     },
+     {
+      "id": "g4lou4dd",
+      "name": "Art"
+     },
+     {
+      "id": "g6olpexk",
+      "name": "Title"
+     },
+     {
+      "id": "gphyqglw",
+      "name": "Count",
+      "when": {
+       "field": "Type",
+       "values": [
+        "Creature"
+       ]
+      }
+     }
+    ],
+    "hidden": [],
+    "maps": {
+     "Type": {
+      "items": [
+       {
+        "v": "Creature",
+        "src": "https://mygameboard.app/images/1sy20Ig_fmfpTfnpkEUXibgErXj2XISiqr-Ag6Xe3uRc/5f884dfe41eeae606ff9.webp"
+       },
+       {
+        "v": "Treasure",
+        "src": ""
+       },
+       {
+        "v": "Gear",
+        "src": ""
+       },
+       {
+        "v": "Hazard",
+        "src": ""
+       },
+       {
+        "v": "Diver",
+        "src": "https://mygameboard.app/images/1sy20Ig_fmfpTfnpkEUXibgErXj2XISiqr-Ag6Xe3uRc/9203630316fc30cce3d9.webp"
+       }
+      ]
+     },
+     "Zone": {
+      "items": [
+       {
+        "v": "Surface",
+        "t": "☀  Surface"
+       },
+       {
+        "v": "Reef",
+        "t": "≈  Reef · 20 m"
+       },
+       {
+        "v": "Deep",
+        "t": "▼  Deep · 200 m"
+       },
+       {
+        "v": "Abyss",
+        "t": "▼▼  Abyss · 2000 m"
+       }
+      ]
+     },
+     "Player": {
+      "items": [
+       {
+        "v": "Red",
+        "src": "https://mygameboard.app/images/1sy20Ig_fmfpTfnpkEUXibgErXj2XISiqr-Ag6Xe3uRc/0ea2d1a0349874fe7c79.webp"
+       },
+       {
+        "v": "Blue",
+        "src": "https://mygameboard.app/images/1sy20Ig_fmfpTfnpkEUXibgErXj2XISiqr-Ag6Xe3uRc/55b67a602dc5464d54a8.webp"
+       },
+       {
+        "v": "Green",
+        "src": "https://mygameboard.app/images/1sy20Ig_fmfpTfnpkEUXibgErXj2XISiqr-Ag6Xe3uRc/f694922dada3b6081579.webp"
+       },
+       {
+        "v": "Yellow",
+        "src": "https://mygameboard.app/images/1sy20Ig_fmfpTfnpkEUXibgErXj2XISiqr-Ag6Xe3uRc/0a3cf9bdc6ef8766abf6.webp"
+       },
+       {
+        "v": "Orange",
+        "src": "https://mygameboard.app/images/1sy20Ig_fmfpTfnpkEUXibgErXj2XISiqr-Ag6Xe3uRc/4659783b844225b8c557.webp"
+       },
+       {
+        "v": "Pink",
+        "src": "https://mygameboard.app/images/1sy20Ig_fmfpTfnpkEUXibgErXj2XISiqr-Ag6Xe3uRc/a00706032d8aba8a9791.webp"
+       }
+      ]
+     },
+     "Count": {
+      "items": [
+       {
+        "v": "1",
+        "src": ""
+       }
+      ]
+     }
+    },
+    "desc": "A sample deck that showcases CardBoard features."
+   }
+  },
+  {
+   "name": "Tile",
+   "desc": "A square card: the picture fills it, with the name on a band and a value in the corner — for tiles and tokens.",
+   "w": 180,
+   "h": 180,
+   "values": [
+    [
+     "Name",
+     "Kind",
+     "Value",
+     "Art",
+     "Count"
+    ],
+    [
+     "Meadow",
+     "Grassland",
+     1,
+     "https://mygameboard.app/images/cardboard-templates/meadow.webp",
+     6
+    ],
+    [
+     "Crystal Lake",
+     "Water",
+     2,
+     "https://mygameboard.app/images/cardboard-templates/lake.webp",
+     4
+    ],
+    [
+     "Ashfall Peak",
+     "Volcano",
+     4,
+     "https://mygameboard.app/images/cardboard-templates/volcano.webp",
+     1
+    ],
+    [
+     "Mirefen",
+     "Swamp",
+     0,
+     "https://mygameboard.app/images/cardboard-templates/swamp.webp",
+     3
+    ],
+    [
+     "Frostfield",
+     "Tundra",
+     2,
+     "https://mygameboard.app/images/cardboard-templates/snow.webp",
+     3
+    ]
+   ],
+   "layout": {
+    "v": 3,
+    "card": {
+     "size": "square",
+     "w": 180,
+     "h": 180,
+     "radius": 8,
+     "borderColor": "#222222",
+     "borderW": 0,
+     "bg": "#1d2b22"
+    },
+    "els": [
+     {
+      "kind": "data",
+      "field": "Art",
+      "as": "image",
+      "fit": "cover",
+      "x": 0,
+      "y": 0,
+      "w": 180,
+      "h": 180,
+      "id": "t068",
+      "z": 1
+     },
+     {
+      "kind": "shape",
+      "shape": "rect",
+      "fill": "#14201acc",
+      "stroke": "",
+      "strokeW": 0,
+      "x": 0,
+      "y": 136,
+      "w": 180,
+      "h": 44,
+      "id": "t069",
+      "z": 2
+     },
+     {
+      "font": "Lilita One",
+      "size": 17,
+      "color": "#ffffff",
+      "align": "center",
+      "valign": "middle",
+      "pad": 0,
+      "upper": true,
+      "x": 8,
+      "y": 138,
+      "w": 164,
+      "h": 24,
+      "id": "t070",
+      "kind": "data",
+      "field": "Name",
+      "as": "text",
+      "z": 3
+     },
+     {
+      "font": "DINBlack",
+      "size": 6.5,
+      "color": "#cfe8a8",
+      "align": "center",
+      "valign": "middle",
+      "pad": 0,
+      "upper": true,
+      "x": 8,
+      "y": 161,
+      "w": 164,
+      "h": 12,
+      "id": "t071",
+      "kind": "data",
+      "field": "Kind",
+      "as": "text",
+      "z": 4
+     },
+     {
+      "kind": "shape",
+      "shape": "ellipse",
+      "fill": "#f2c14e",
+      "stroke": "#ffffff",
+      "strokeW": 2,
+      "x": 8,
+      "y": 8,
+      "w": 30,
+      "h": 30,
+      "id": "t072",
+      "z": 5
+     },
+     {
+      "font": "DINBlack",
+      "size": 14,
+      "color": "#2b2433",
+      "align": "center",
+      "valign": "middle",
+      "pad": 0,
+      "x": 8,
+      "y": 8,
+      "w": 30,
+      "h": 30,
+      "id": "t073",
+      "kind": "data",
+      "field": "Value",
+      "as": "text",
+      "z": 6
+     },
+     {
+      "kind": "shape",
+      "shape": "round",
+      "fill": "",
+      "stroke": "#ffffff",
+      "strokeW": 1.5,
+      "radius": 8,
+      "opacity": 0.5,
+      "x": 4,
+      "y": 4,
+      "w": 172,
+      "h": 172,
+      "id": "t074",
+      "z": 7
+     }
+    ],
+    "back": {
+     "bg": "#23402f",
+     "els": [
+      {
+       "kind": "shape",
+       "shape": "round",
+       "fill": "",
+       "stroke": "#cfe8a8",
+       "strokeW": 1.5,
+       "radius": 8,
+       "x": 6,
+       "y": 6,
+       "w": 168,
+       "h": 168,
+       "id": "t075",
+       "z": 1
+      },
+      {
+       "kind": "shape",
+       "shape": "hexagon",
+       "fill": "#cfe8a8",
+       "stroke": "",
+       "strokeW": 0,
+       "x": 62,
+       "y": 48,
+       "w": 56,
+       "h": 50,
+       "id": "t076",
+       "z": 2
+      },
+      {
+       "font": "Lilita One",
+       "size": 18,
+       "color": "#ffffff",
+       "align": "center",
+       "valign": "middle",
+       "pad": 0,
+       "x": 10,
+       "y": 110,
+       "w": 160,
+       "h": 26,
+       "id": "t077",
+       "kind": "text",
+       "text": "TILES",
+       "z": 3
+      }
+     ],
+     "groups": []
+    },
+    "groups": [],
+    "hidden": [],
+    "desc": "A square card: the picture fills it, with the name on a band and a value in the corner — for tiles and tokens."
+   }
+  },
+  {
+   "name": "Token",
+   "desc": "A round card, 3.5 in across: a big picture, its name and a number on top — for status and effect tokens.",
+   "w": 252,
+   "h": 252,
+   "values": [
+    [
+     "Name",
+     "Effect",
+     "Turns",
+     "Art",
+     "Count"
+    ],
+    [
+     "Poisoned",
+     "Lose 1 health each turn",
+     3,
+     "https://mygameboard.app/images/cardboard-templates/poison.webp",
+     6
+    ],
+    [
+     "Warded",
+     "Ignore the next attack",
+     1,
+     "https://mygameboard.app/images/cardboard-templates/ward.webp",
+     4
+    ],
+    [
+     "Stunned",
+     "Skip your next action",
+     1,
+     "https://mygameboard.app/images/cardboard-templates/stun.webp",
+     4
+    ],
+    [
+     "Blessed",
+     "=+1 to every roll",
+     2,
+     "https://mygameboard.app/images/cardboard-templates/bless.webp",
+     3
+    ],
+    [
+     "Burning",
+     "Lose 2 health each turn",
+     2,
+     "https://mygameboard.app/images/cardboard-templates/burn.webp",
+     4
+    ]
+   ],
+   "layout": {
+    "v": 3,
+    "card": {
+     "size": "circle",
+     "shape": "circle",
+     "w": 252,
+     "h": 252,
+     "radius": 0,
+     "borderColor": "#222222",
+     "borderW": 0,
+     "bg": "#1b1530"
+    },
+    "els": [
+     {
+      "kind": "data",
+      "field": "Art",
+      "as": "image",
+      "fit": "cover",
+      "radius": 126,
+      "x": 0,
+      "y": 0,
+      "w": 252,
+      "h": 252,
+      "id": "t078",
+      "z": 1
+     },
+     {
+      "kind": "shape",
+      "shape": "ellipse",
+      "fill": "",
+      "stroke": "#ffffff",
+      "strokeW": 3,
+      "opacity": 0.7,
+      "x": 8,
+      "y": 8,
+      "w": 236,
+      "h": 236,
+      "id": "t079",
+      "z": 2
+     },
+     {
+      "kind": "shape",
+      "shape": "round",
+      "fill": "#1b1530dd",
+      "stroke": "",
+      "strokeW": 0,
+      "radius": 14,
+      "x": 46,
+      "y": 172,
+      "w": 160,
+      "h": 30,
+      "id": "t080",
+      "z": 3
+     },
+     {
+      "font": "Lilita One",
+      "size": 17,
+      "color": "#ffffff",
+      "align": "center",
+      "valign": "middle",
+      "pad": 0,
+      "upper": true,
+      "x": 46,
+      "y": 172,
+      "w": 160,
+      "h": 30,
+      "id": "t081",
+      "kind": "data",
+      "field": "Name",
+      "as": "text",
+      "z": 4
+     },
+     {
+      "font": "DINBlack",
+      "size": 8,
+      "color": "#ffffff",
+      "align": "center",
+      "valign": "middle",
+      "pad": 0,
+      "x": 66,
+      "y": 204,
+      "w": 120,
+      "h": 22,
+      "id": "t082",
+      "kind": "data",
+      "field": "Effect",
+      "as": "text",
+      "z": 5
+     },
+     {
+      "kind": "shape",
+      "shape": "ellipse",
+      "fill": "#ffffff",
+      "stroke": "#1b1530",
+      "strokeW": 2,
+      "x": 108,
+      "y": 14,
+      "w": 36,
+      "h": 36,
+      "id": "t083",
+      "z": 6
+     },
+     {
+      "font": "DINBlack",
+      "size": 16,
+      "color": "#1b1530",
+      "align": "center",
+      "valign": "middle",
+      "pad": 0,
+      "x": 108,
+      "y": 14,
+      "w": 36,
+      "h": 36,
+      "id": "t084",
+      "kind": "data",
+      "field": "Turns",
+      "as": "text",
+      "z": 7
+     }
+    ],
+    "back": {
+     "bg": "#2e2763",
+     "els": [
+      {
+       "kind": "shape",
+       "shape": "ellipse",
+       "fill": "",
+       "stroke": "#f2c14e",
+       "strokeW": 3,
+       "x": 14,
+       "y": 14,
+       "w": 224,
+       "h": 224,
+       "id": "t085",
+       "z": 1
+      },
+      {
+       "kind": "shape",
+       "shape": "star",
+       "fill": "#f2c14e",
+       "stroke": "",
+       "strokeW": 0,
+       "x": 96,
+       "y": 70,
+       "w": 60,
+       "h": 60,
+       "id": "t086",
+       "z": 2
+      },
+      {
+       "font": "Lilita One",
+       "size": 22,
+       "color": "#ffffff",
+       "align": "center",
+       "valign": "middle",
+       "pad": 0,
+       "x": 26,
+       "y": 140,
+       "w": 200,
+       "h": 32,
+       "id": "t087",
+       "kind": "text",
+       "text": "TOKEN",
+       "z": 3
+      }
+     ],
+     "groups": []
+    },
+    "groups": [],
+    "hidden": [],
+    "desc": "A round card, 3.5 in across: a big picture, its name and a number on top — for status and effect tokens."
+   }
+  },
+  {
+   "name": "Hex",
+   "desc": "A hexagon tile, 3.75 × 3.25 in: the land fills it, a roll number in the middle and the name below — for maps.",
+   "w": 270,
+   "h": 234,
+   "values": [
+    [
+     "Name",
+     "Yields",
+     "Roll",
+     "Art",
+     "Count"
+    ],
+    [
+     "Hills",
+     "Brick",
+     6,
+     "https://mygameboard.app/images/cardboard-templates/hills.webp",
+     3
+    ],
+    [
+     "Fields",
+     "Grain",
+     9,
+     "https://mygameboard.app/images/cardboard-templates/field.webp",
+     4
+    ],
+    [
+     "Woods",
+     "Lumber",
+     4,
+     "https://mygameboard.app/images/cardboard-templates/woods.webp",
+     4
+    ],
+    [
+     "Coast",
+     "Fish",
+     10,
+     "https://mygameboard.app/images/cardboard-templates/sea.webp",
+     3
+    ],
+    [
+     "Mesa",
+     "Ore",
+     5,
+     "https://mygameboard.app/images/cardboard-templates/mesa.webp",
+     3
+    ]
+   ],
+   "layout": {
+    "v": 3,
+    "card": {
+     "size": "hex",
+     "shape": "hex",
+     "w": 270,
+     "h": 234,
+     "radius": 0,
+     "borderColor": "#3a2a14",
+     "borderW": 2,
+     "bg": "#e9e2cc"
+    },
+    "els": [
+     {
+      "kind": "data",
+      "field": "Art",
+      "as": "image",
+      "fit": "cover",
+      "x": 0,
+      "y": 0,
+      "w": 270,
+      "h": 234,
+      "id": "t088",
+      "z": 1
+     },
+     {
+      "kind": "shape",
+      "shape": "ellipse",
+      "fill": "#fbf3dc",
+      "stroke": "#5b4326",
+      "strokeW": 2,
+      "x": 111,
+      "y": 93,
+      "w": 48,
+      "h": 48,
+      "id": "t089",
+      "z": 2
+     },
+     {
+      "font": "DINBlack",
+      "size": 20,
+      "color": "#3a2a14",
+      "align": "center",
+      "valign": "middle",
+      "pad": 0,
+      "x": 111,
+      "y": 93,
+      "w": 48,
+      "h": 48,
+      "id": "t090",
+      "kind": "data",
+      "field": "Roll",
+      "as": "text",
+      "z": 3
+     },
+     {
+      "kind": "shape",
+      "shape": "round",
+      "fill": "#1f2a1ccc",
+      "stroke": "",
+      "strokeW": 0,
+      "radius": 10,
+      "x": 75,
+      "y": 176,
+      "w": 120,
+      "h": 26,
+      "id": "t091",
+      "z": 4
+     },
+     {
+      "font": "Lilita One",
+      "size": 15,
+      "color": "#ffffff",
+      "align": "center",
+      "valign": "middle",
+      "pad": 0,
+      "upper": true,
+      "x": 75,
+      "y": 176,
+      "w": 120,
+      "h": 26,
+      "id": "t092",
+      "kind": "data",
+      "field": "Name",
+      "as": "text",
+      "z": 5
+     },
+     {
+      "kind": "shape",
+      "shape": "round",
+      "fill": "#fbf3dccc",
+      "stroke": "",
+      "strokeW": 0,
+      "radius": 8,
+      "x": 95,
+      "y": 40,
+      "w": 80,
+      "h": 16,
+      "id": "t093",
+      "z": 6
+     },
+     {
+      "font": "DINBlack",
+      "size": 7,
+      "color": "#3a2a14",
+      "align": "center",
+      "valign": "middle",
+      "pad": 0,
+      "upper": true,
+      "x": 95,
+      "y": 40,
+      "w": 80,
+      "h": 16,
+      "id": "t094",
+      "kind": "data",
+      "field": "Yields",
+      "as": "text",
+      "z": 7
+     }
+    ],
+    "back": {
+     "bg": "#23402f",
+     "els": [
+      {
+       "kind": "shape",
+       "shape": "hexagon",
+       "fill": "",
+       "stroke": "#cfe8a8",
+       "strokeW": 2,
+       "x": 20,
+       "y": 18,
+       "w": 230,
+       "h": 198,
+       "id": "t095",
+       "z": 1
+      },
+      {
+       "font": "Lilita One",
+       "size": 24,
+       "color": "#ffffff",
+       "align": "center",
+       "valign": "middle",
+       "pad": 0,
+       "x": 35,
+       "y": 100,
+       "w": 200,
+       "h": 34,
+       "id": "t096",
+       "kind": "text",
+       "text": "LAND",
+       "z": 2
+      }
+     ],
+     "groups": []
+    },
+    "groups": [],
+    "hidden": [],
+    "desc": "A hexagon tile, 3.75 × 3.25 in: the land fills it, a roll number in the middle and the name below — for maps."
+   }
+  },
+  {
+   "name": "Classic",
+   "desc": "Title and cost on top, a picture, rules text and a stat.",
+   "w": 180,
+   "h": 252,
+   "values": [
+    [
+     "Name",
+     "Cost",
+     "Type",
+     "Text",
+     "Power",
+     "Art",
+     "Count"
+    ],
+    [
+     "Ember Bolt",
+     1,
+     "Fire Spell",
+     "Deal 3 damage. Gain 1 mana.",
+     3,
+     "https://mygameboard.app/images/cardboard-templates/ember.webp",
+     3
+    ],
+    [
+     "Frost Ward",
+     2,
+     "Ice Spell",
+     "Prevent the next 4 damage this turn.",
+     0,
+     "https://mygameboard.app/images/cardboard-templates/frost.webp",
+     2
+    ],
+    [
+     "Tidal Surge",
+     3,
+     "Water Spell",
+     "Return a card to its owner's hand.",
+     4,
+     "https://mygameboard.app/images/cardboard-templates/tide.webp",
+     2
+    ],
+    [
+     "Stone Skin",
+     2,
+     "Earth Spell",
+     "Gain 2 shields until your next turn.",
+     2,
+     "https://mygameboard.app/images/cardboard-templates/stone.webp",
+     2
+    ],
+    [
+     "Arc Lightning",
+     4,
+     "Storm Spell",
+     "Deal 2 damage to up to three targets.",
+     5,
+     "https://mygameboard.app/images/cardboard-templates/arc.webp",
+     1
+    ],
+    [
+     "Verdant Growth",
+     1,
+     "Nature Spell",
+     "Gain 2 mana. Draw a card.",
+     1,
+     "https://mygameboard.app/images/cardboard-templates/grove.webp",
+     3
+    ]
+   ],
+   "layout": {
+    "v": 3,
+    "card": {
+     "size": "poker",
+     "w": 180,
+     "h": 252,
+     "radius": 9,
+     "borderColor": "#222222",
+     "borderW": 0,
+     "bg": "#fbf6ea"
+    },
+    "els": [
+     {
+      "kind": "shape",
+      "shape": "round",
+      "fill": "",
+      "stroke": "#3b2f63",
+      "strokeW": 2,
+      "radius": 7,
+      "x": 6,
+      "y": 6,
+      "w": 168,
+      "h": 240,
+      "id": "t001",
+      "z": 1
+     },
+     {
+      "font": "DINBlack",
+      "size": 13,
+      "color": "#2e2763",
+      "align": "left",
+      "valign": "middle",
+      "pad": 0,
+      "x": 14,
+      "y": 11,
+      "w": 126,
+      "h": 22,
+      "id": "t002",
+      "kind": "data",
+      "field": "Name",
+      "as": "text",
+      "z": 2
+     },
+     {
+      "kind": "shape",
+      "shape": "ellipse",
+      "fill": "#f2c14e",
+      "stroke": "#2e2763",
+      "strokeW": 1.5,
+      "x": 146,
+      "y": 9,
+      "w": 24,
+      "h": 24,
+      "id": "t003",
+      "z": 3
+     },
+     {
+      "font": "DINBlack",
+      "size": 13,
+      "color": "#2e2763",
+      "align": "center",
+      "valign": "middle",
+      "pad": 0,
+      "x": 146,
+      "y": 9,
+      "w": 24,
+      "h": 24,
+      "id": "t004",
+      "kind": "data",
+      "field": "Cost",
+      "as": "text",
+      "z": 4
+     },
+     {
+      "kind": "data",
+      "field": "Art",
+      "as": "image",
+      "fit": "cover",
+      "radius": 4,
+      "x": 12,
+      "y": 36,
+      "w": 156,
+      "h": 104,
+      "id": "t005",
+      "z": 5
+     },
+     {
+      "font": "DINBlack",
+      "size": 7.5,
+      "color": "#7b6cf6",
+      "align": "center",
+      "valign": "middle",
+      "pad": 0,
+      "upper": true,
+      "x": 12,
+      "y": 143,
+      "w": 156,
+      "h": 14,
+      "id": "t006",
+      "kind": "data",
+      "field": "Type",
+      "as": "text",
+      "z": 6
+     },
+     {
+      "kind": "shape",
+      "shape": "line",
+      "fill": "",
+      "stroke": "#d9d2f0",
+      "strokeW": 1,
+      "x": 40,
+      "y": 158,
+      "w": 100,
+      "h": 2,
+      "id": "t007",
+      "z": 7
+     },
+     {
+      "font": "DINRegular",
+      "size": 9.5,
+      "color": "#1b1b2b",
+      "align": "center",
+      "valign": "middle",
+      "pad": 0,
+      "lh": 1.25,
+      "x": 16,
+      "y": 162,
+      "w": 148,
+      "h": 56,
+      "id": "t008",
+      "kind": "data",
+      "field": "Text",
+      "as": "text",
+      "z": 8
+     },
+     {
+      "kind": "shape",
+      "shape": "round",
+      "fill": "#2e2763",
+      "stroke": "",
+      "strokeW": 0,
+      "radius": 6,
+      "x": 12,
+      "y": 222,
+      "w": 38,
+      "h": 18,
+      "id": "t009",
+      "z": 9
+     },
+     {
+      "font": "DINBlack",
+      "size": 10,
+      "color": "#ffffff",
+      "align": "center",
+      "valign": "middle",
+      "pad": 0,
+      "x": 12,
+      "y": 222,
+      "w": 38,
+      "h": 18,
+      "id": "t010",
+      "kind": "data",
+      "field": "Power",
+      "as": "text",
+      "z": 10
+     },
+     {
+      "kind": "gen",
+      "mode": "seq",
+      "per": "card",
+      "start": 1,
+      "step": 1,
+      "pad": 2,
+      "prefix": "#",
+      "suffix": "",
+      "font": "DINBlack",
+      "size": 7,
+      "color": "#9a93b8",
+      "align": "right",
+      "valign": "middle",
+      "x": 118,
+      "y": 224,
+      "w": 50,
+      "h": 14,
+      "id": "t011",
+      "z": 11
+     }
+    ],
+    "back": {
+     "bg": "#2e2763",
+     "els": [
+      {
+       "kind": "shape",
+       "shape": "round",
+       "fill": "",
+       "stroke": "#a99cff",
+       "strokeW": 2,
+       "radius": 7,
+       "x": 6,
+       "y": 6,
+       "w": 168,
+       "h": 240,
+       "id": "t012",
+       "z": 1
+      },
+      {
+       "kind": "shape",
+       "shape": "star",
+       "fill": "#f2c14e",
+       "stroke": "",
+       "strokeW": 0,
+       "x": 60,
+       "y": 76,
+       "w": 60,
+       "h": 60,
+       "id": "t013",
+       "z": 2
+      },
+      {
+       "font": "DINBlack",
+       "size": 15,
+       "color": "#ffffff",
+       "align": "center",
+       "valign": "middle",
+       "pad": 0,
+       "x": 10,
+       "y": 150,
+       "w": 160,
+       "h": 24,
+       "id": "t014",
+       "kind": "text",
+       "text": "SPELLS",
+       "z": 3
+      }
+     ],
+     "groups": []
+    },
+    "groups": [],
+    "hidden": [],
+    "desc": "Title and cost on top, a picture, rules text and a stat."
+   }
+  },
+  {
+   "name": "Hero",
+   "desc": "A full-card portrait with attack and health — for characters.",
+   "w": 180,
+   "h": 252,
+   "values": [
+    [
+     "Name",
+     "Title",
+     "Ability",
+     "Attack",
+     "Health",
+     "Art",
+     "Count"
+    ],
+    [
+     "Sir Aldric",
+     "The Iron Wall",
+     "Takes 1 less damage from every attack.",
+     3,
+     9,
+     "https://mygameboard.app/images/cardboard-templates/knight.webp",
+     1
+    ],
+    [
+     "Wren",
+     "Ranger of the Vale",
+     "Can attack from the back row.",
+     4,
+     6,
+     "https://mygameboard.app/images/cardboard-templates/ranger.webp",
+     1
+    ],
+    [
+     "Old Mirel",
+     "Keeper of Stars",
+     "Your spells cost 1 less.",
+     2,
+     5,
+     "https://mygameboard.app/images/cardboard-templates/mage.webp",
+     1
+    ],
+    [
+     "Kestrel",
+     "Night Blade",
+     "Strikes first when she attacks.",
+     5,
+     4,
+     "https://mygameboard.app/images/cardboard-templates/rogue.webp",
+     1
+    ]
+   ],
+   "layout": {
+    "v": 3,
+    "card": {
+     "size": "poker",
+     "w": 180,
+     "h": 252,
+     "radius": 9,
+     "borderColor": "#222222",
+     "borderW": 0,
+     "bg": "#1d1a33"
+    },
+    "els": [
+     {
+      "kind": "data",
+      "field": "Art",
+      "as": "image",
+      "fit": "cover",
+      "x": 0,
+      "y": 0,
+      "w": 180,
+      "h": 252,
+      "id": "t015",
+      "z": 1
+     },
+     {
+      "kind": "shape",
+      "shape": "rect",
+      "fill": "#0d0b1ccc",
+      "stroke": "",
+      "strokeW": 0,
+      "x": 0,
+      "y": 170,
+      "w": 180,
+      "h": 82,
+      "id": "t016",
+      "z": 2
+     },
+     {
+      "font": "Bangers",
+      "size": 20,
+      "color": "#ffffff",
+      "align": "center",
+      "valign": "middle",
+      "pad": 0,
+      "x": 10,
+      "y": 172,
+      "w": 160,
+      "h": 24,
+      "id": "t017",
+      "kind": "data",
+      "field": "Name",
+      "as": "text",
+      "z": 3
+     },
+     {
+      "font": "DINBlack",
+      "size": 7,
+      "color": "#f2c14e",
+      "align": "center",
+      "valign": "middle",
+      "pad": 0,
+      "upper": true,
+      "x": 10,
+      "y": 195,
+      "w": 160,
+      "h": 12,
+      "id": "t018",
+      "kind": "data",
+      "field": "Title",
+      "as": "text",
+      "z": 4
+     },
+     {
+      "font": "DINRegular",
+      "size": 8.5,
+      "color": "#e8e6f4",
+      "align": "center",
+      "valign": "middle",
+      "pad": 0,
+      "lh": 1.2,
+      "x": 40,
+      "y": 208,
+      "w": 100,
+      "h": 38,
+      "id": "t019",
+      "kind": "data",
+      "field": "Ability",
+      "as": "text",
+      "z": 5
+     },
+     {
+      "kind": "shape",
+      "shape": "hexagon",
+      "fill": "#c0392b",
+      "stroke": "#ffffff",
+      "strokeW": 1.5,
+      "x": 6,
+      "y": 212,
+      "w": 32,
+      "h": 30,
+      "id": "t020",
+      "z": 6
+     },
+     {
+      "font": "DINBlack",
+      "size": 13,
+      "color": "#ffffff",
+      "align": "center",
+      "valign": "middle",
+      "pad": 0,
+      "x": 6,
+      "y": 212,
+      "w": 32,
+      "h": 30,
+      "id": "t021",
+      "kind": "data",
+      "field": "Attack",
+      "as": "text",
+      "z": 7
+     },
+     {
+      "kind": "shape",
+      "shape": "ellipse",
+      "fill": "#27ae60",
+      "stroke": "#ffffff",
+      "strokeW": 1.5,
+      "x": 142,
+      "y": 211,
+      "w": 32,
+      "h": 32,
+      "id": "t022",
+      "z": 8
+     },
+     {
+      "font": "DINBlack",
+      "size": 13,
+      "color": "#ffffff",
+      "align": "center",
+      "valign": "middle",
+      "pad": 0,
+      "x": 142,
+      "y": 211,
+      "w": 32,
+      "h": 32,
+      "id": "t023",
+      "kind": "data",
+      "field": "Health",
+      "as": "text",
+      "z": 9
+     }
+    ],
+    "back": {
+     "bg": "#3a1f6e",
+     "els": [
+      {
+       "kind": "shape",
+       "shape": "round",
+       "fill": "",
+       "stroke": "#f2c14e",
+       "strokeW": 2,
+       "radius": 7,
+       "x": 6,
+       "y": 6,
+       "w": 168,
+       "h": 240,
+       "id": "t024",
+       "z": 1
+      },
+      {
+       "kind": "shape",
+       "shape": "hexagon",
+       "fill": "#f2c14e",
+       "stroke": "",
+       "strokeW": 0,
+       "x": 55,
+       "y": 86,
+       "w": 70,
+       "h": 62,
+       "id": "t025",
+       "z": 2
+      },
+      {
+       "font": "Bangers",
+       "size": 22,
+       "color": "#ffffff",
+       "align": "center",
+       "valign": "middle",
+       "pad": 0,
+       "x": 10,
+       "y": 158,
+       "w": 160,
+       "h": 28,
+       "id": "t026",
+       "kind": "text",
+       "text": "HEROES",
+       "z": 3
+      }
+     ],
+     "groups": []
+    },
+    "groups": [],
+    "hidden": [],
+    "desc": "A full-card portrait with attack and health — for characters."
+   }
+  },
+  {
+   "name": "Event",
+   "desc": "Words first: a big title, the effect and flavour text. No pictures needed.",
+   "w": 180,
+   "h": 252,
+   "values": [
+    [
+     "Name",
+     "Type",
+     "Text",
+     "Flavor",
+     "Count"
+    ],
+    [
+     "A Storm Rolls In",
+     "Event",
+     "Every player discards a card. Ships can’t move this round.",
+     "“The sky went green, and then it went black.”",
+     2
+    ],
+    [
+     "Market Day",
+     "Event",
+     "Everyone may trade 2 goods with the bank for 1 of their choice.",
+     "Bread, gossip and stolen silver — all for sale.",
+     2
+    ],
+    [
+     "The King’s Tax",
+     "Event",
+     "Pay 1 gold for every 3 gold you have.",
+     "“It is for your own protection.”",
+     1
+    ],
+    [
+     "Bountiful Harvest",
+     "Event",
+     "Each farm makes 1 extra grain this round.",
+     "The barns could not hold it all.",
+     2
+    ],
+    [
+     "Plague of Rats",
+     "Event",
+     "Lose half your grain, rounded down.",
+     "They came at night, and they were hungry.",
+     1
+    ]
+   ],
+   "layout": {
+    "v": 3,
+    "card": {
+     "size": "poker",
+     "w": 180,
+     "h": 252,
+     "radius": 9,
+     "borderColor": "#222222",
+     "borderW": 0,
+     "bg": "#1f1b2e"
+    },
+    "els": [
+     {
+      "kind": "shape",
+      "shape": "round",
+      "fill": "",
+      "stroke": "#c9a24a",
+      "strokeW": 1.5,
+      "radius": 6,
+      "x": 8,
+      "y": 8,
+      "w": 164,
+      "h": 236,
+      "id": "t027",
+      "z": 1
+     },
+     {
+      "kind": "shape",
+      "shape": "round",
+      "fill": "",
+      "stroke": "#c9a24a",
+      "strokeW": 0.75,
+      "radius": 4,
+      "x": 12,
+      "y": 12,
+      "w": 156,
+      "h": 228,
+      "id": "t028",
+      "z": 2
+     },
+     {
+      "font": "Cinzel",
+      "size": 7.5,
+      "color": "#c9a24a",
+      "align": "center",
+      "valign": "middle",
+      "pad": 0,
+      "upper": true,
+      "x": 20,
+      "y": 22,
+      "w": 140,
+      "h": 14,
+      "id": "t029",
+      "kind": "data",
+      "field": "Type",
+      "as": "text",
+      "z": 3
+     },
+     {
+      "font": "Cinzel",
+      "size": 17,
+      "color": "#ffffff",
+      "align": "center",
+      "valign": "middle",
+      "pad": 0,
+      "bold": true,
+      "lh": 1.1,
+      "x": 18,
+      "y": 40,
+      "w": 144,
+      "h": 50,
+      "id": "t030",
+      "kind": "data",
+      "field": "Name",
+      "as": "text",
+      "z": 4
+     },
+     {
+      "kind": "shape",
+      "shape": "diamond",
+      "fill": "#c9a24a",
+      "stroke": "",
+      "strokeW": 0,
+      "x": 84,
+      "y": 94,
+      "w": 12,
+      "h": 12,
+      "id": "t031",
+      "z": 5
+     },
+     {
+      "kind": "shape",
+      "shape": "line",
+      "fill": "",
+      "stroke": "#c9a24a",
+      "strokeW": 0.75,
+      "x": 30,
+      "y": 99,
+      "w": 48,
+      "h": 2,
+      "id": "t032",
+      "z": 6
+     },
+     {
+      "kind": "shape",
+      "shape": "line",
+      "fill": "",
+      "stroke": "#c9a24a",
+      "strokeW": 0.75,
+      "x": 102,
+      "y": 99,
+      "w": 48,
+      "h": 2,
+      "id": "t033",
+      "z": 7
+     },
+     {
+      "font": "Merriweather",
+      "size": 9.5,
+      "color": "#f3efe2",
+      "align": "center",
+      "valign": "middle",
+      "pad": 0,
+      "lh": 1.35,
+      "x": 22,
+      "y": 114,
+      "w": 136,
+      "h": 72,
+      "id": "t034",
+      "kind": "data",
+      "field": "Text",
+      "as": "text",
+      "z": 8
+     },
+     {
+      "font": "Merriweather",
+      "size": 7.5,
+      "color": "#b8b0c8",
+      "align": "center",
+      "valign": "middle",
+      "pad": 0,
+      "italic": true,
+      "lh": 1.3,
+      "x": 24,
+      "y": 190,
+      "w": 132,
+      "h": 36,
+      "id": "t035",
+      "kind": "data",
+      "field": "Flavor",
+      "as": "text",
+      "z": 9
+     },
+     {
+      "kind": "gen",
+      "mode": "seq",
+      "per": "card",
+      "start": 1,
+      "step": 1,
+      "pad": 2,
+      "prefix": "",
+      "suffix": "",
+      "font": "DINBlack",
+      "size": 6,
+      "color": "#6d6588",
+      "align": "center",
+      "valign": "middle",
+      "x": 65,
+      "y": 228,
+      "w": 50,
+      "h": 10,
+      "id": "t036",
+      "z": 10
+     }
+    ],
+    "back": {
+     "bg": "#1f1b2e",
+     "els": [
+      {
+       "kind": "shape",
+       "shape": "round",
+       "fill": "",
+       "stroke": "#c9a24a",
+       "strokeW": 1.5,
+       "radius": 6,
+       "x": 8,
+       "y": 8,
+       "w": 164,
+       "h": 236,
+       "id": "t037",
+       "z": 1
+      },
+      {
+       "kind": "shape",
+       "shape": "diamond",
+       "fill": "#c9a24a",
+       "stroke": "",
+       "strokeW": 0,
+       "x": 70,
+       "y": 96,
+       "w": 40,
+       "h": 60,
+       "id": "t038",
+       "z": 2
+      },
+      {
+       "font": "Cinzel",
+       "size": 14,
+       "color": "#c9a24a",
+       "align": "center",
+       "valign": "middle",
+       "pad": 0,
+       "x": 10,
+       "y": 170,
+       "w": 160,
+       "h": 22,
+       "id": "t039",
+       "kind": "text",
+       "text": "EVENTS",
+       "z": 3
+      }
+     ],
+     "groups": []
+    },
+    "groups": [],
+    "hidden": [],
+    "desc": "Words first: a big title, the effect and flavour text. No pictures needed."
+   }
+  },
+  {
+   "name": "Resource",
+   "desc": "A big round picture, a bold name and its value as stars — for goods and tokens.",
+   "w": 180,
+   "h": 252,
+   "values": [
+    [
+     "Name",
+     "Value",
+     "Note",
+     "Art",
+     "Count"
+    ],
+    [
+     "Wood",
+     1,
+     "Build roads and huts",
+     "https://mygameboard.app/images/cardboard-templates/wood.webp",
+     8
+    ],
+    [
+     "Ore",
+     2,
+     "Forge tools and walls",
+     "https://mygameboard.app/images/cardboard-templates/ore.webp",
+     6
+    ],
+    [
+     "Grain",
+     1,
+     "Feed your people",
+     "https://mygameboard.app/images/cardboard-templates/grain.webp",
+     8
+    ],
+    [
+     "Gold",
+     3,
+     "Counts as any resource",
+     "https://mygameboard.app/images/cardboard-templates/gold.webp",
+     4
+    ],
+    [
+     "Crystal",
+     4,
+     "Powers the great spells",
+     "https://mygameboard.app/images/cardboard-templates/crystal.webp",
+     2
+    ]
+   ],
+   "layout": {
+    "v": 3,
+    "card": {
+     "size": "poker",
+     "w": 180,
+     "h": 252,
+     "radius": 9,
+     "borderColor": "#222222",
+     "borderW": 0,
+     "bg": "#3b6fb5"
+    },
+    "els": [
+     {
+      "kind": "shape",
+      "shape": "round",
+      "fill": "",
+      "stroke": "#ffffff",
+      "strokeW": 2,
+      "radius": 8,
+      "opacity": 0.6,
+      "x": 7,
+      "y": 7,
+      "w": 166,
+      "h": 238,
+      "id": "t040",
+      "z": 1
+     },
+     {
+      "kind": "data",
+      "field": "Art",
+      "as": "image",
+      "fit": "cover",
+      "radius": 60,
+      "x": 30,
+      "y": 34,
+      "w": 120,
+      "h": 120,
+      "id": "t041",
+      "z": 2
+     },
+     {
+      "kind": "shape",
+      "shape": "ellipse",
+      "fill": "",
+      "stroke": "#ffffff",
+      "strokeW": 4,
+      "x": 28,
+      "y": 32,
+      "w": 124,
+      "h": 124,
+      "id": "t042",
+      "z": 3
+     },
+     {
+      "font": "Lilita One",
+      "size": 20,
+      "color": "#ffffff",
+      "align": "center",
+      "valign": "middle",
+      "pad": 0,
+      "upper": true,
+      "x": 10,
+      "y": 166,
+      "w": 160,
+      "h": 28,
+      "id": "t043",
+      "kind": "data",
+      "field": "Name",
+      "as": "text",
+      "z": 4
+     },
+     {
+      "kind": "shape",
+      "shape": "star",
+      "fill": "#ffffff",
+      "stroke": "",
+      "strokeW": 0,
+      "x": 82,
+      "y": 198,
+      "w": 16,
+      "h": 16,
+      "id": "t044",
+      "rep": {
+       "field": "Value",
+       "dir": "h",
+       "gap": 4
+      },
+      "rx": "center",
+      "z": 5
+     },
+     {
+      "font": "DINRegular",
+      "size": 7.5,
+      "color": "#ffffff",
+      "align": "center",
+      "valign": "middle",
+      "pad": 0,
+      "opacity": 0.85,
+      "x": 14,
+      "y": 222,
+      "w": 152,
+      "h": 16,
+      "id": "t045",
+      "kind": "data",
+      "field": "Note",
+      "as": "text",
+      "z": 6
+     }
+    ],
+    "back": {
+     "bg": "#2e2763",
+     "els": [
+      {
+       "kind": "shape",
+       "shape": "ellipse",
+       "fill": "#ffffff33",
+       "stroke": "",
+       "strokeW": 0,
+       "x": 40,
+       "y": 76,
+       "w": 100,
+       "h": 100,
+       "id": "t046",
+       "z": 1
+      },
+      {
+       "font": "Lilita One",
+       "size": 16,
+       "color": "#ffffff",
+       "align": "center",
+       "valign": "middle",
+       "pad": 0,
+       "x": 10,
+       "y": 190,
+       "w": 160,
+       "h": 24,
+       "id": "t047",
+       "kind": "text",
+       "text": "RESOURCE",
+       "z": 2
+      }
+     ],
+     "groups": []
+    },
+    "groups": [],
+    "hidden": [],
+    "desc": "A big round picture, a bold name and its value as stars — for goods and tokens."
+   }
+  },
+  {
+   "name": "Location",
+   "desc": "A landscape card: picture on the left, the place and its reward on the right.",
+   "w": 252,
+   "h": 180,
+   "values": [
+    [
+     "Name",
+     "Region",
+     "Text",
+     "Reward",
+     "Art",
+     "Count"
+    ],
+    [
+     "Whisperwood",
+     "The North",
+     "Explore: draw 2 cards, keep 1.",
+     "Gain 1 Wood each round",
+     "https://mygameboard.app/images/cardboard-templates/forest.webp",
+     1
+    ],
+    [
+     "The Glass Dunes",
+     "The South",
+     "Moving here costs 1 extra water.",
+     "Gain 2 Gold on arrival",
+     "https://mygameboard.app/images/cardboard-templates/desert.webp",
+     1
+    ],
+    [
+     "Frostpeak Pass",
+     "The Mountains",
+     "Only one player may be here at a time.",
+     "Gain 1 Ore each round",
+     "https://mygameboard.app/images/cardboard-templates/peaks.webp",
+     1
+    ],
+    [
+     "Saltwind Harbor",
+     "The Coast",
+     "Trade any 2 goods for 1 of your choice.",
+     "Trade 2 for 1",
+     "https://mygameboard.app/images/cardboard-templates/harbor.webp",
+     1
+    ],
+    [
+     "Castle Dawnmere",
+     "The Heartland",
+     "The first player here becomes the Steward.",
+     "Worth 3 points",
+     "https://mygameboard.app/images/cardboard-templates/castle.webp",
+     1
+    ]
+   ],
+   "layout": {
+    "v": 3,
+    "card": {
+     "size": "custom",
+     "w": 252,
+     "h": 180,
+     "radius": 9,
+     "borderColor": "#222222",
+     "borderW": 0,
+     "bg": "#f7f3e8"
+    },
+    "els": [
+     {
+      "kind": "data",
+      "field": "Art",
+      "as": "image",
+      "fit": "cover",
+      "x": 0,
+      "y": 0,
+      "w": 118,
+      "h": 180,
+      "id": "t048",
+      "z": 1
+     },
+     {
+      "kind": "shape",
+      "shape": "rect",
+      "fill": "#f7f3e8",
+      "stroke": "",
+      "strokeW": 0,
+      "x": 118,
+      "y": 0,
+      "w": 134,
+      "h": 180,
+      "id": "t049",
+      "z": 2
+     },
+     {
+      "font": "DINBlack",
+      "size": 7,
+      "color": "#a07a3a",
+      "align": "left",
+      "valign": "middle",
+      "pad": 0,
+      "upper": true,
+      "x": 128,
+      "y": 12,
+      "w": 116,
+      "h": 12,
+      "id": "t050",
+      "kind": "data",
+      "field": "Region",
+      "as": "text",
+      "z": 3
+     },
+     {
+      "font": "Merriweather",
+      "size": 13,
+      "color": "#2b2433",
+      "align": "left",
+      "valign": "middle",
+      "pad": 0,
+      "bold": true,
+      "lh": 1.1,
+      "x": 128,
+      "y": 24,
+      "w": 116,
+      "h": 38,
+      "id": "t051",
+      "kind": "data",
+      "field": "Name",
+      "as": "text",
+      "z": 4
+     },
+     {
+      "kind": "shape",
+      "shape": "line",
+      "fill": "",
+      "stroke": "#d8cdb5",
+      "strokeW": 1,
+      "x": 128,
+      "y": 64,
+      "w": 110,
+      "h": 2,
+      "id": "t052",
+      "z": 5
+     },
+     {
+      "font": "DINRegular",
+      "size": 8.5,
+      "color": "#3a3346",
+      "align": "left",
+      "valign": "top",
+      "pad": 0,
+      "lh": 1.3,
+      "x": 128,
+      "y": 72,
+      "w": 114,
+      "h": 60,
+      "id": "t053",
+      "kind": "data",
+      "field": "Text",
+      "as": "text",
+      "z": 6
+     },
+     {
+      "kind": "shape",
+      "shape": "round",
+      "fill": "#2b2433",
+      "stroke": "",
+      "strokeW": 0,
+      "radius": 6,
+      "x": 128,
+      "y": 140,
+      "w": 114,
+      "h": 28,
+      "id": "t054",
+      "z": 7
+     },
+     {
+      "font": "DINBlack",
+      "size": 8.5,
+      "color": "#f2c14e",
+      "align": "center",
+      "valign": "middle",
+      "pad": 0,
+      "x": 132,
+      "y": 140,
+      "w": 106,
+      "h": 28,
+      "id": "t055",
+      "kind": "data",
+      "field": "Reward",
+      "as": "text",
+      "z": 8
+     }
+    ],
+    "back": {
+     "bg": "#2b2433",
+     "els": [
+      {
+       "kind": "shape",
+       "shape": "round",
+       "fill": "",
+       "stroke": "#f2c14e",
+       "strokeW": 2,
+       "radius": 7,
+       "x": 6,
+       "y": 6,
+       "w": 240,
+       "h": 168,
+       "id": "t056",
+       "z": 1
+      },
+      {
+       "font": "Merriweather",
+       "size": 18,
+       "color": "#ffffff",
+       "align": "center",
+       "valign": "middle",
+       "pad": 0,
+       "bold": true,
+       "x": 10,
+       "y": 74,
+       "w": 232,
+       "h": 32,
+       "id": "t057",
+       "kind": "text",
+       "text": "LOCATIONS",
+       "z": 2
+      }
+     ],
+     "groups": []
+    },
+    "groups": [],
+    "hidden": [],
+    "desc": "A landscape card: picture on the left, the place and its reward on the right."
+   }
+  },
+  {
+   "name": "Tarot",
+   "desc": "A tall card with a gold double frame — for oracle and tarot decks.",
+   "w": 198,
+   "h": 342,
+   "values": [
+    [
+     "Number",
+     "Name",
+     "Meaning",
+     "Art",
+     "Count"
+    ],
+    [
+     "XIX",
+     "The Sun",
+     "Joy, success, warmth",
+     "https://mygameboard.app/images/cardboard-templates/sun.webp",
+     1
+    ],
+    [
+     "XVIII",
+     "The Moon",
+     "Dreams, doubt, the unknown",
+     "https://mygameboard.app/images/cardboard-templates/moon.webp",
+     1
+    ],
+    [
+     "XVII",
+     "The Star",
+     "Hope, calm, renewal",
+     "https://mygameboard.app/images/cardboard-templates/star.webp",
+     1
+    ],
+    [
+     "XVI",
+     "The Tower",
+     "Sudden change, upheaval",
+     "https://mygameboard.app/images/cardboard-templates/tower.webp",
+     1
+    ]
+   ],
+   "layout": {
+    "v": 3,
+    "card": {
+     "size": "tarot",
+     "w": 198,
+     "h": 342,
+     "radius": 8,
+     "borderColor": "#222222",
+     "borderW": 0,
+     "bg": "#1a1730"
+    },
+    "els": [
+     {
+      "kind": "shape",
+      "shape": "rect",
+      "fill": "",
+      "stroke": "#c9a24a",
+      "strokeW": 2,
+      "x": 8,
+      "y": 8,
+      "w": 182,
+      "h": 326,
+      "id": "t058",
+      "z": 1
+     },
+     {
+      "kind": "shape",
+      "shape": "rect",
+      "fill": "",
+      "stroke": "#c9a24a",
+      "strokeW": 0.75,
+      "x": 13,
+      "y": 13,
+      "w": 172,
+      "h": 316,
+      "id": "t059",
+      "z": 2
+     },
+     {
+      "font": "Cinzel",
+      "size": 13,
+      "color": "#c9a24a",
+      "align": "center",
+      "valign": "middle",
+      "pad": 0,
+      "bold": true,
+      "x": 20,
+      "y": 18,
+      "w": 158,
+      "h": 22,
+      "id": "t060",
+      "kind": "data",
+      "field": "Number",
+      "as": "text",
+      "z": 3
+     },
+     {
+      "kind": "data",
+      "field": "Art",
+      "as": "image",
+      "fit": "cover",
+      "x": 22,
+      "y": 44,
+      "w": 154,
+      "h": 220,
+      "id": "t061",
+      "z": 4
+     },
+     {
+      "kind": "shape",
+      "shape": "rect",
+      "fill": "",
+      "stroke": "#c9a24a",
+      "strokeW": 1,
+      "x": 22,
+      "y": 44,
+      "w": 154,
+      "h": 220,
+      "id": "t062",
+      "z": 5
+     },
+     {
+      "font": "Cinzel",
+      "size": 15,
+      "color": "#f3efe2",
+      "align": "center",
+      "valign": "middle",
+      "pad": 0,
+      "bold": true,
+      "upper": true,
+      "x": 16,
+      "y": 270,
+      "w": 166,
+      "h": 26,
+      "id": "t063",
+      "kind": "data",
+      "field": "Name",
+      "as": "text",
+      "z": 6
+     },
+     {
+      "font": "Merriweather",
+      "size": 7.5,
+      "color": "#b8b0c8",
+      "align": "center",
+      "valign": "middle",
+      "pad": 0,
+      "italic": true,
+      "x": 22,
+      "y": 296,
+      "w": 154,
+      "h": 28,
+      "id": "t064",
+      "kind": "data",
+      "field": "Meaning",
+      "as": "text",
+      "z": 7
+     }
+    ],
+    "back": {
+     "bg": "#1a1730",
+     "els": [
+      {
+       "kind": "shape",
+       "shape": "rect",
+       "fill": "",
+       "stroke": "#c9a24a",
+       "strokeW": 2,
+       "x": 8,
+       "y": 8,
+       "w": 182,
+       "h": 326,
+       "id": "t065",
+       "z": 1
+      },
+      {
+       "kind": "shape",
+       "shape": "star",
+       "fill": "#c9a24a",
+       "stroke": "",
+       "strokeW": 0,
+       "x": 64,
+       "y": 136,
+       "w": 70,
+       "h": 70,
+       "id": "t066",
+       "z": 2
+      },
+      {
+       "kind": "shape",
+       "shape": "ellipse",
+       "fill": "",
+       "stroke": "#c9a24a",
+       "strokeW": 1,
+       "x": 44,
+       "y": 116,
+       "w": 110,
+       "h": 110,
+       "id": "t067",
+       "z": 3
+      }
+     ],
+     "groups": []
+    },
+    "groups": [],
+    "hidden": [],
+    "desc": "A tall card with a gold double frame — for oracle and tarot decks."
+   }
+  },
+  {
+   "name": "Micro",
+   "desc": "A micro card, 1.25 × 1.75 in: a picture, a value coin, a name and one line of text — for coins, goods and small extras.",
+   "w": 90,
+   "h": 126,
+   "values": [
+    [
+     "Name",
+     "Kind",
+     "Value",
+     "Art",
+     "Text",
+     "Count"
+    ],
+    [
+     "Gold",
+     "Coin",
+     3,
+     "https://mygameboard.app/images/cardboard-templates/gold.webp",
+     "Pay for anything.",
+     8
+    ],
+    [
+     "Ore",
+     "Metal",
+     2,
+     "https://mygameboard.app/images/cardboard-templates/ore.webp",
+     "Build tools and walls.",
+     6
+    ],
+    [
+     "Wood",
+     "Material",
+     1,
+     "https://mygameboard.app/images/cardboard-templates/wood.webp",
+     "Build roads and boats.",
+     8
+    ],
+    [
+     "Grain",
+     "Food",
+     1,
+     "https://mygameboard.app/images/cardboard-templates/grain.webp",
+     "Feed one worker.",
+     8
+    ],
+    [
+     "Crystal",
+     "Magic",
+     4,
+     "https://mygameboard.app/images/cardboard-templates/crystal.webp",
+     "Cast one spell.",
+     3
+    ],
+    [
+     "Stone",
+     "Material",
+     2,
+     "https://mygameboard.app/images/cardboard-templates/stone.webp",
+     "Build a tower.",
+     6
+    ]
+   ],
+   "layout": {
+    "v": 3,
+    "card": {
+     "size": "micro",
+     "w": 90,
+     "h": 126,
+     "radius": 5,
+     "borderColor": "#222222",
+     "borderW": 0,
+     "bg": "#2b2433"
+    },
+    "els": [
+     {
+      "id": "m01",
+      "kind": "data",
+      "field": "Art",
+      "as": "image",
+      "fit": "cover",
+      "x": 5,
+      "y": 5,
+      "w": 80,
+      "h": 64,
+      "radius": 4,
+      "z": 1
+     },
+     {
+      "id": "m02",
+      "kind": "shape",
+      "shape": "ellipse",
+      "fill": "#f2c14e",
+      "stroke": "#ffffff",
+      "strokeW": 1.2,
+      "x": 3,
+      "y": 3,
+      "w": 20,
+      "h": 20,
+      "z": 2
+     },
+     {
+      "id": "m03",
+      "kind": "data",
+      "field": "Value",
+      "as": "text",
+      "font": "DINBlack",
+      "size": 10,
+      "color": "#2b2433",
+      "align": "center",
+      "valign": "middle",
+      "pad": 0,
+      "x": 3,
+      "y": 3,
+      "w": 20,
+      "h": 20,
+      "z": 3
+     },
+     {
+      "id": "m04",
+      "kind": "data",
+      "field": "Name",
+      "as": "text",
+      "font": "Lilita One",
+      "size": 11.5,
+      "color": "#ffffff",
+      "align": "center",
+      "valign": "middle",
+      "pad": 0,
+      "upper": true,
+      "x": 4,
+      "y": 72,
+      "w": 82,
+      "h": 15,
+      "z": 4
+     },
+     {
+      "id": "m05",
+      "kind": "data",
+      "field": "Kind",
+      "as": "text",
+      "font": "DINBlack",
+      "size": 5,
+      "color": "#f2c14e",
+      "align": "center",
+      "valign": "middle",
+      "pad": 0,
+      "upper": true,
+      "x": 4,
+      "y": 87,
+      "w": 82,
+      "h": 8,
+      "z": 5
+     },
+     {
+      "id": "m06",
+      "kind": "shape",
+      "shape": "line",
+      "stroke": "#f2c14e",
+      "strokeW": 0.6,
+      "opacity": 0.6,
+      "x": 28,
+      "y": 97,
+      "w": 34,
+      "h": 1,
+      "z": 6
+     },
+     {
+      "id": "m07",
+      "kind": "data",
+      "field": "Text",
+      "as": "text",
+      "font": "DINRegular",
+      "size": 6,
+      "color": "#e4dff0",
+      "align": "center",
+      "valign": "middle",
+      "pad": 0,
+      "x": 6,
+      "y": 100,
+      "w": 78,
+      "h": 20,
+      "z": 7
+     },
+     {
+      "id": "m08",
+      "kind": "shape",
+      "shape": "round",
+      "fill": "",
+      "stroke": "#ffffff",
+      "strokeW": 0.8,
+      "radius": 4,
+      "opacity": 0.35,
+      "x": 2,
+      "y": 2,
+      "w": 86,
+      "h": 122,
+      "z": 8
+     }
+    ],
+    "back": {
+     "bg": "#3a3150",
+     "els": [
+      {
+       "id": "m09",
+       "kind": "shape",
+       "shape": "round",
+       "fill": "",
+       "stroke": "#f2c14e",
+       "strokeW": 1,
+       "radius": 4,
+       "x": 4,
+       "y": 4,
+       "w": 82,
+       "h": 118,
+       "z": 1
+      },
+      {
+       "id": "m10",
+       "kind": "shape",
+       "shape": "star",
+       "fill": "#f2c14e",
+       "stroke": "",
+       "strokeW": 0,
+       "x": 29,
+       "y": 36,
+       "w": 32,
+       "h": 32,
+       "z": 2
+      },
+      {
+       "id": "m11",
+       "kind": "text",
+       "text": "MICRO",
+       "font": "Lilita One",
+       "size": 11,
+       "color": "#ffffff",
+       "align": "center",
+       "valign": "middle",
+       "pad": 0,
+       "x": 5,
+       "y": 74,
+       "w": 80,
+       "h": 16,
+       "z": 3
+      }
+     ],
+     "groups": []
+    },
+    "groups": [],
+    "hidden": [],
+    "desc": "A micro card, 1.25 × 1.75 in: a picture, a value coin, a name and one line of text — for coins, goods and small extras."
+   }
+  }
+ ]
+}

@@ -274,6 +274,8 @@ body.designs .app { display:flex; flex-direction:column; }
 .t-go { display:block; margin-top:auto; align-self:stretch; text-align:center; height:40px; line-height:40px; margin-top:.9rem; border-radius:999px; background:#4b3fa8; color:#fff; font-family:'DINBlack',sans-serif; font-size:.74rem; letter-spacing:.08em; text-transform:uppercase; cursor:pointer; }
 .t-go:hover { background:#3b3190; }
 .t-card .d-info .m { flex:1; }
+.t-card .d-thumb img { max-width:none; max-height:none; object-fit:contain; }   /* drawn to its card's size (relative to the others) */
+.t-size { margin-top:.2rem; font-family:'DINBlack',sans-serif; font-size:.68rem; letter-spacing:.06em; text-transform:uppercase; color:#4b3fa8; }
 .t-card .ph-t { width:auto; height:70%; aspect-ratio:var(--ar, 5 / 7); border-radius:8px; background:#fff; border:2px dashed #c9cde0; display:flex; align-items:center; justify-content:center; color:#9aa0b8; font-family:'DINBlack',sans-serif; font-size:.8rem; letter-spacing:.06em; text-transform:uppercase; padding:.5rem; text-align:center; }
 .tpl-note { display:flex; align-items:center; gap:.8rem; margin-right:2.4rem !important; background:#f3f1ff; border:1px solid #d9d3ff; color:#2e2763; border-radius:10px; padding:.7rem .9rem; margin:0 0 1rem; font-size:.92rem; }
 .tpl-note img { width:42px; border-radius:5px; box-shadow:0 2px 6px rgba(20,20,50,.2); }
@@ -877,13 +879,25 @@ body.designs .app { display:flex; flex-direction:column; }
       TPLS = r.templates || []; tRender();
     }).catch(function(e) { $('tGrid').innerHTML = '<div class="d-empty"><b>Couldn’t load the templates</b>' + esc(e.message || '') + '</div>'; });
   }
+  // A template's card size in words: its name (when it's one of CardBoard's sizes) and inches
+  var T_SIZES = { '180x252': 'Poker', '162x252': 'Bridge', '198x342': 'Tarot', '126x180': 'Mini', '90x126': 'Micro', '180x180': 'Square', '167x261': 'Euro', '252x252': 'Circle', '270x234': 'Hex' };
+  function tSize(t) {
+    var w = +t.w || 180, h = +t.h || 252, nm = T_SIZES[w + 'x' + h] || T_SIZES[h + 'x' + w] || '';
+    function inch(v) { return String(Math.round(v / 72 * 100) / 100); }
+    if (nm === 'Euro') return 'Euro · 59 × 92 mm' + (w > h ? ' · landscape' : '');
+    if (nm === 'Circle') return 'Circle · ' + inch(w) + ' in across';
+    return (nm ? nm + ' · ' : '') + inch(w) + ' × ' + inch(h) + ' in' + (nm && nm !== 'Hex' && nm !== 'Square' && w > h ? ' · landscape' : '');
+  }
   function tRender() {
     if (!TPLS.length) { $('tGrid').innerHTML = '<div class="d-empty"><b>No templates yet</b></div>'; return; }
+    // Every picture at the same scale, so the cards show their real sizes side by side (the biggest fills its box)
+    var big = Math.max.apply(null, TPLS.map(function(t) { return Math.max(+t.h || 252, (+t.w || 180) * 3 / 4); })), k = .86 / big;
     $('tGrid').innerHTML = '<div class="d-grid">' + TPLS.map(function(t, i) {
-      var ar = (t.w || 180) + ' / ' + (t.h || 252);
+      var w = +t.w || 180, h = +t.h || 252, ar = w + ' / ' + h;
+      var sz = 'width:' + (w * k * 75).toFixed(2) + '%;height:' + (h * k * 100).toFixed(2) + '%';   // the box is 4 : 3
       return '<button type="button" class="t-card" data-i="' + i + '" onclick="useTemplate(' + i + ')">' +
-        '<div class="d-thumb">' + (t.thumb ? '<img src="' + esc(APP_BASE + t.thumb) + '" alt="" loading="lazy">' : '<div class="ph-t" style="--ar:' + ar + '">' + esc(t.name) + '</div>') + '</div>' +
-        '<div class="d-info"><div class="t">' + esc(t.name) + '</div><div class="m">' + esc(t.desc || ((t.w > t.h ? 'Landscape' : 'Portrait') + ' card')) + '</div>' +
+        '<div class="d-thumb">' + (t.thumb ? '<img src="' + esc(APP_BASE + t.thumb) + '" alt="" loading="lazy" style="' + sz + '">' : '<div class="ph-t" style="--ar:' + ar + ';' + sz + '">' + esc(t.name) + '</div>') + '</div>' +
+        '<div class="d-info"><div class="t">' + esc(t.name) + '</div><div class="t-size">' + esc(tSize(t)) + '</div><div class="m">' + esc(t.desc || ((t.w > t.h ? 'Landscape' : 'Portrait') + ' card')) + '</div>' +
         '<span class="t-go" role="button" onclick="event.stopPropagation();useTemplate(' + i + ')">Use this design</span></div></button>';
     }).join('') + '</div>';
   }

@@ -1417,8 +1417,14 @@ function render() {
 // Dots past the card's right and bottom edges. With one element or one group selected they
 // line it up with the card's edges or middle; with several, they line those up with each other.
 // A whole group in the selection moves as one unit.
+// One layer of a group picked on its own (clicked again while its group is picked, or picked in Layers): the dots
+// line it up with the rest of its group — the cost centred on its coin — instead of with the card.
 function alignPlan() {
   var sel = selEls(); if (!sel.length) return null;
+  if (sel.length === 1 && sel[0].group && !(groupById(sel[0].group) || {}).list) {   // (a list group sets its layers out itself)
+    var rest = groupMembers(sel[0].group).filter(function(x) { return x.id !== sel[0].id; });
+    if (rest.length) return { card: false, key: true, layer: true, units: [sel], ref: selBox(rest) };
+  }
   var seen = {}, units = [];
   if (!selGroupId()) sel.forEach(function(e) {
     if (e.group && groupMembers(e.group).every(function(m) { return isSel(m.id); })) {
@@ -1434,6 +1440,7 @@ function alignPlan() {
   return { card: true, units: [sel], gid: selGroupId(), ref: { x: 0, y: 0, w: layout.card.w, h: layout.card.h } };
 }
 var ALIGN_TITLES = {
+  layer: { top: 'Line up its top with the rest of the group', middle: 'Center it up and down on the rest of the group', bottom: 'Line up its bottom with the rest of the group', left: 'Line up its left edge with the rest of the group', center: 'Center it across the rest of the group', right: 'Line up its right edge with the rest of the group' },
   key:  { top: 'Line up the tops with the key object', middle: 'Line up the middles with the key object', bottom: 'Line up the bottoms with the key object', left: 'Line up the left edges with the key object', center: 'Line up the centers with the key object', right: 'Line up the right edges with the key object' },
   sel:  { top: 'Line up the tops', middle: 'Line up the middles', bottom: 'Line up the bottoms', left: 'Line up the left edges', center: 'Line up the centers', right: 'Line up the right edges' },
   card: { top: 'Move to the top of the card', middle: 'Center up and down on the card', bottom: 'Move to the bottom of the card', left: 'Move to the left edge of the card', center: 'Center across the card', right: 'Move to the right edge of the card' }
@@ -1441,7 +1448,7 @@ var ALIGN_TITLES = {
 function alignDotsHTML() {
   if (!hasAccess()) return '';   // read only: nothing to line up
   var plan = alignPlan(); if (!plan) return '';
-  var bb = plan.ref, T = ALIGN_TITLES[plan.card ? 'card' : plan.key ? 'key' : 'sel'], k = PX * zoom, W = layout.card.w * k, H = layout.card.h * k, h = '';
+  var bb = plan.ref, T = ALIGN_TITLES[plan.card ? 'card' : plan.layer ? 'layer' : plan.key ? 'key' : 'sel'], k = PX * zoom, W = layout.card.w * k, H = layout.card.h * k, h = '';
   var ys = { top: bb.y, middle: bb.y + bb.h / 2, bottom: bb.y + bb.h }, xs = { left: bb.x, center: bb.x + bb.w / 2, right: bb.x + bb.w };
   var rel = function(axis, n) { return plan.card && relOn(plan, axis, n); };
   var dot = function(n, axis, pos) {
@@ -1546,7 +1553,7 @@ function alignSel(edge) {
     if (!moved) { snapshot(); moved = true; }
     u.forEach(function(e) { e.x = r1(e.x + dx); e.y = r1(e.y + dy); if (!keepRel && e[axis] && e[axis] !== edge) delete e[axis]; });
   });
-  if (!moved) { toast(plan.card ? 'Already there' : 'Already lined up'); return; }
+  if (!moved) { toast(plan.card ? 'Already there' : plan.layer ? 'Already lined up with the rest of the group' : 'Already lined up'); return; }
   changed(true); var one = elById(selId); if (one) syncGeomInputs(one); else renderAttrs();
 }
 // Turn the card over, with a flip animation

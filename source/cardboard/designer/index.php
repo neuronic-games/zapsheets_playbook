@@ -453,6 +453,7 @@ img.el-img { -webkit-user-drag:none; user-select:none; }
 /* designer-only: selection + handles (sized against the zoom with --z) */
 .designing .el { cursor:move; outline:calc(1px / var(--z)) dashed transparent; overflow:visible; }
 .designing .el > .el-inner { overflow:hidden; width:100%; height:100%; display:flex; flex-direction:column; justify-content:inherit; }
+.designing .el:not(.k-shape) > .el-inner { border-radius:inherit; }   /* clip to the element's rounded corners, as on the printed card (a shape draws its own) */
 .designing .el:hover { outline-color:rgba(75,63,168,.45); }
 .designing .el.picked { outline:calc(1.5px / var(--z)) solid #4b3fa8; z-index:50; }
 .hdl { position:absolute; width:calc(9px / var(--z)); height:calc(9px / var(--z)); background:#fff; border:calc(1.5px / var(--z)) solid #4b3fa8; border-radius:calc(2px / var(--z)); display:none; z-index:60; }

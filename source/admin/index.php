@@ -254,14 +254,23 @@ input[type=checkbox] { width:16px; height:16px; accent-color:var(--red); cursor:
       }).join('') + '</tbody></table>';
     wSync();
   }
-  function loadWaiting() {
-    return post({ action: 'waitlist' }).then(function(r) {
-      if (r && r.ok) { wShow(r.users || []); return true; }
-      if (r && (r.not_admin || r.need_auth)) return false;
+  // again: the Refresh button — it says it's working, then when the list was read (or what went wrong)
+  function loadWaiting(again) {
+    var b = $('wReload');
+    if (again) { b.disabled = true; b.textContent = 'Refreshing…'; }
+    return post({ action: 'waitlist', t: Date.now() }).then(function(r) {
+      if (r && r.ok) {
+        wShow(r.users || []);
+        var n = (r.users || []).length;
+        if (again) wMsg('Updated ' + new Date().toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit', second: '2-digit' }) + ' — ' + (n ? n + (n === 1 ? ' person' : ' people') : 'nobody') + ' on the list.');
+        return true;
+      }
+      if (r && (r.not_admin || r.need_auth)) { if (again) wMsg(r.need_auth ? 'Your sign-in has run out — sign in again, then Refresh.' : esc(r.error || 'Only admins can see this'), true); return false; }
       wMsg(esc((r && r.error) || 'Couldn’t read the Waiting Room'), true); return true;
-    });
+    }, function(e) { if (again) { wMsg('Couldn’t reach GameBoard — ' + esc((e && e.message) || 'try again'), true); return true; } throw e; })
+      .then(function(ok) { b.disabled = false; b.textContent = 'Refresh'; return ok; }, function(e) { b.disabled = false; b.textContent = 'Refresh'; throw e; });
   }
-  $('wReload').onclick = function() { wMsg(''); loadWaiting(); };
+  $('wReload').onclick = function() { wMsg(''); loadWaiting(true); };
   $('wList').addEventListener('click', function(ev) {
     if (ev.target.id === 'wAll') { document.querySelectorAll('#wList tbody input').forEach(function(c) { c.checked = ev.target.checked; }); wSync(); return; }
     var tr = ev.target.closest('tbody tr'); if (!tr) return;

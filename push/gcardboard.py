@@ -224,21 +224,39 @@ def main():
             out_t.append({'name': w.title, 'desc': str(l.get('desc') or ''), 'w': c.get('w', 180), 'h': c.get('h', 252)})
         out({'ok': True, 'templates': out_t})
 
+    if action == 'templatesexport':
+        # Everything the templates need, for data/cardboard-templates.json (so the Templates page and "Use this layout"
+        # don't read the sheet): each deck with a layout — name, line, card size, its cells (formulas kept), its layout
+        lws = next((w for w in sheets if w.title.lower() == TAB), None)
+        lays = read_layouts(wb, lws)
+        decks = [w for w in sheets if w.title.lower() not in (TAB, TAGS_TAB) and not hidden(w) and w.title in lays]
+        got = wb.values_batch_get([q(w.title) for w in decks], params={'valueRenderOption': 'FORMULA'}).get('valueRanges', []) if decks else []
+        out_t = []
+        for i, w in enumerate(decks):
+            l = lays[w.title]; c = l.get('card') or {}
+            vals = got[i].get('values', []) if i < len(got) else []
+            out_t.append({'name': w.title, 'desc': str(l.get('desc') or ''), 'w': c.get('w', 180), 'h': c.get('h', 252), 'values': vals, 'layout': l})
+        out({'ok': True, 'source': sheet_id, 'templates': out_t})
+
     if action == 'fromtemplate':
         # A template (a deck of the templates sheet, src): its columns, sample cards and layout become a deck of this sheet.
         # A new sheet's only, empty tab (Sheet1) is used for it; otherwise a tab is added.
         src_id, name = str(data.get('src') or ''), str(data.get('tab') or '').strip()
-        try:
-            src = gspread.service_account(filename=credFileName).open_by_key(src_id)
-            sws = next((w for w in src.worksheets() if w.title == name), None)
-            if sws is None: out({'error': 'That template was not found'})
-            vals = src.values_get(q(name), params={'valueRenderOption': 'FORMULA'}).get('values', [])
-            lws = next((w for w in src.worksheets() if w.title.lower() == TAB), None)
-            lay = read_layouts(src, lws).get(name) if lws else None
-        except SystemExit:
-            raise
-        except Exception as e:
-            out({'error': 'Couldn\'t read the template: ' + str(e)})
+        tpl = data.get('template') if isinstance(data.get('template'), dict) else None
+        if tpl:   # from data/cardboard-templates.json: nothing to read from the templates sheet
+            vals, lay = tpl.get('values') or [], tpl.get('layout')
+        else:
+            try:
+                src = gspread.service_account(filename=credFileName).open_by_key(src_id)
+                sws = next((w for w in src.worksheets() if w.title == name), None)
+                if sws is None: out({'error': 'That template was not found'})
+                vals = src.values_get(q(name), params={'valueRenderOption': 'FORMULA'}).get('values', [])
+                lws = next((w for w in src.worksheets() if w.title.lower() == TAB), None)
+                lay = read_layouts(src, lws).get(name) if lws else None
+            except SystemExit:
+                raise
+            except Exception as e:
+                out({'error': 'Couldn\'t read the template: ' + str(e)})
         if not vals: out({'error': 'The template is empty'})
         titles = [w.title for w in sheets]
         target = name

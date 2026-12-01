@@ -72,12 +72,29 @@ function cbKeepInfo(string $sheetId, array $res): void {
     $info = ['title' => (string) ($res['title'] ?? ($old['title'] ?? '')), 'decks' => $decks, 'designed' => $lay];
     if ($info !== $old) @file_put_contents($f, json_encode($info, JSON_UNESCAPED_UNICODE), LOCK_EX);
 }
-// Templates (the Designs page): the decks of the templates sheet (the Sea Creatures sample), kept here for 10 minutes
+// Templates (the Designs page): the decks of the templates sheet (the Sea Creatures sample). They're read from
+// data/cardboard-templates.json — kept in the repo and updated by hand from the sheet (action templatesexport) —
+// so the Templates page and "Use this layout" never read the sheet. Without that file: the sheet, kept 10 minutes.
 const CB_TEMPLATES_SHEET = '1sy20Ig_fmfpTfnpkEUXibgErXj2XISiqr-Ag6Xe3uRc';
+function cbTemplatesFile(): ?array {
+    static $t = false;
+    if ($t === false) { $j = json_decode((string) @file_get_contents(dirname(__DIR__) . '/data/cardboard-templates.json'), true); $t = is_array($j) && !empty($j['templates']) ? $j : null; }
+    return $t;
+}
+// The whole template set from the sheet, for the file — only for the templates sheet's owner
+if ($action === 'templatesexport') {
+    $p = cbReadToken(cbRequestToken());
+    if (!$p || ($p['x'] ?? 0) < time() || !in_array(CB_TEMPLATES_SHEET, (array) ($p['sh'] ?? []), true)) { echo json_encode(['error' => 'Only the templates sheet\'s owner can export the templates', 'need_auth' => !$p]); exit; }
+    $r = cbRun($python, CB_TEMPLATES_SHEET, ['action' => 'templatesexport']);
+    if (!empty($r['ok'])) $r['exported'] = gmdate('c');
+    echo json_encode($r, JSON_UNESCAPED_UNICODE); exit;
+}
 if ($action === 'templates') {
+    $tf = cbTemplatesFile();
     $f = dirname(__DIR__) . '/sheets/' . CB_TEMPLATES_SHEET . '/_templates.json';
-    $res = json_decode((string) @file_get_contents($f), true);
-    if (!is_array($res) || !empty($_POST['force']) || @filemtime($f) < time() - 600) {
+    $res = $tf ? ['ok' => true, 'templates' => array_map(function ($t) { return ['name' => $t['name'], 'desc' => $t['desc'] ?? '', 'w' => $t['w'] ?? 180, 'h' => $t['h'] ?? 252]; }, $tf['templates'])]
+               : json_decode((string) @file_get_contents($f), true);
+    if (!$tf && (!is_array($res) || !empty($_POST['force']) || @filemtime($f) < time() - 600)) {
         $new = cbRun($python, CB_TEMPLATES_SHEET, ['action' => 'templates']);
         if (!empty($new['ok'])) {
             if (!is_dir(dirname($f))) @mkdir(dirname($f), 0755, true);
@@ -140,7 +157,10 @@ if ($action === 'renamefield') {
 if ($action === 'fromtemplate') {
     $tab = trim((string) ($_POST['tab'] ?? ''));
     if ($tab === '' || mb_strlen($tab) > 100 || strpbrk($tab, "/\\") !== false) { echo json_encode(['error' => 'That template can’t be used']); exit; }
-    echo json_encode(cbRun($python, $sheetId, ['action' => 'fromtemplate', 'src' => CB_TEMPLATES_SHEET, 'tab' => $tab]), JSON_UNESCAPED_UNICODE);
+    $req = ['action' => 'fromtemplate', 'src' => CB_TEMPLATES_SHEET, 'tab' => $tab];
+    foreach ((cbTemplatesFile()['templates'] ?? []) as $t) if (($t['name'] ?? '') === $tab) { $req['template'] = ['values' => $t['values'] ?? [], 'layout' => $t['layout'] ?? null]; break; }
+    if (cbTemplatesFile() && empty($req['template'])) { echo json_encode(['error' => 'That template can’t be used']); exit; }
+    echo json_encode(cbRun($python, $sheetId, $req), JSON_UNESCAPED_UNICODE);
     exit;
 }
 

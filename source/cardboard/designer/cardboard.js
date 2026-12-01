@@ -526,6 +526,12 @@ function listPlace(g, bb, card) {
   else s += 'top:' + bb.y + 'pt;';
   return s + (tf.length ? 'transform:' + tf.join(' ') + ';' : '');
 }
+// A turned element's resize handles show the arrow for the way they now point on the card
+function hdlCursor(d, rot) {
+  if (!+rot) return '';
+  var a = ((({ n: 0, ne: 45, e: 90, se: 135, s: 180, sw: 225, w: 270, nw: 315 })[d] + +rot) % 180 + 180) % 180;
+  return ' style="cursor:' + ['ns-resize', 'nesw-resize', 'ew-resize', 'nwse-resize'][Math.round(a / 45) % 4] + '"';
+}
 function renderCardHTML(lay, row, designing, ctx) {
   ctx = Object.assign({ card: 0, row: 0 }, ctx || {}, { designing: !!designing });
   var face = ruledFace(faceOf(lay, ctx.side), row, designing), cs = ctx.side === 'back' ? Object.assign({}, lay.card, { bg: lay.back.bg }) : lay.card;
@@ -548,7 +554,7 @@ function renderCardHTML(lay, row, designing, ctx) {
     }
     return '<div class="' + cls + '" data-id="' + e.id + '" style="' + st + '">' + (designing
       ? '<div class="el-inner">' + inner + '</div>' +
-        ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w'].map(function(d) { return '<span class="hdl ' + d + '" data-h="' + d + '"></span>'; }).join('') +
+        ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w'].map(function(d) { return '<span class="hdl ' + d + '" data-h="' + d + '"' + hdlCursor(d, e.rot) + '></span>'; }).join('') +
         '<span class="hdl rot" data-h="rot" title="Drag to rotate · Shift: 15° steps"></span>'
       : inner) + '</div>';
   }
@@ -2171,6 +2177,23 @@ $('cardHolder').addEventListener('pointerdown', function(ev) {
     }
     if (!handle) {
       e.x = r1(sn(clamp(o.x + dx, -o.w + 6, c.w - 6))); e.y = r1(sn(clamp(o.y + dy, -o.h + 6, c.h - 6)));
+    } else if (+e.rot) {
+      // Turned: the handles sit on its own (turned) sides, so the drag is measured along those sides, and the
+      // side or corner across from the handle stays where it is on the card (it turns about its middle)
+      var th = e.rot * Math.PI / 180, ct = Math.cos(th), st = Math.sin(th);
+      var lx = dx * ct + dy * st, ly = -dx * st + dy * ct, L = 0, T = 0, R = o.w, B = o.h;
+      if (handle.indexOf('w') >= 0) L = Math.min(sn(lx), R - 2);
+      if (handle.indexOf('e') >= 0) R = Math.max(o.w + sn(lx), L + 2);
+      if (handle.indexOf('n') >= 0) T = Math.min(sn(ly), B - 2);
+      if (handle.indexOf('s') >= 0) B = Math.max(o.h + sn(ly), T + 2);
+      if (m.shiftKey && e.kind === 'shape' && handle.length === 2) {   // Shift: keep proportions
+        var k2 = Math.max((R - L) / o.w, (B - T) / o.h);
+        if (handle.indexOf('w') >= 0) L = R - o.w * k2; else R = L + o.w * k2;
+        if (handle.indexOf('n') >= 0) T = B - o.h * k2; else B = T + o.h * k2;
+      }
+      var cxl = (L + R) / 2 - o.w / 2, cyl = (T + B) / 2 - o.h / 2;   // how far its middle moved, along its own sides
+      var cx = o.x + o.w / 2 + cxl * ct - cyl * st, cy = o.y + o.h / 2 + cxl * st + cyl * ct;
+      e.w = r1(R - L); e.h = r1(B - T); e.x = r1(cx - (R - L) / 2); e.y = r1(cy - (B - T) / 2);
     } else {
       var x1 = o.x, y1 = o.y, x2 = o.x + o.w, y2 = o.y + o.h;
       if (handle.indexOf('w') >= 0) x1 = Math.min(sn(o.x + dx), x2 - 2);

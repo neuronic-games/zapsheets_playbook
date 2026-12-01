@@ -2774,7 +2774,7 @@ function keyUnit() {
   var e = elById(keyId); if (!e) return null;
   return unitOf(e);
 }
-function setSel(ids) { closeImagePicker(); setSelQuiet(ids); render(); renderAttrs(); }
+function setSel(ids) { closeImagePicker(); setSelQuiet(ids); _lyFocus = true; render(); renderAttrs(); }
 function fixSel() { setSelQuiet(selIdsNow()); }
 function selBox(els) {
   if (!els.length) return null;
@@ -2925,7 +2925,7 @@ function stepLayer(dir) {   // dir 1: up (toward the front), -1: down
   if (dir > 0 ? at[0] >= lv.items.length - 1 : at[0] <= 0) { toast(dir > 0 ? 'Already at the top of its level' : 'Already at the bottom of its level'); return; }
   snapshot();
   at.forEach(function(i) { var j = i + dir, t = lv.items[j]; lv.items[j] = lv.items[i]; lv.items[i] = t; });
-  applyEntries(lv.tree); changed(true);
+  applyEntries(lv.tree); _lyFocus = true; changed(true);
 }
 function stepLevel(into) {
   if (!into) { var up = selParentGid(); if (up) setSel(groupMembers(up).map(function(x) { return x.id; })); return; }
@@ -2936,7 +2936,7 @@ function stepLevel(into) {
 function renameGroup(gid, name) { var g = groupById(gid); if (!g || !name.trim() || g.name === name.trim()) return; snapshot(); g.name = name.trim(); changed(true); }
 
 // The Layers list (toggled by the button at the top of the right-hand panel); front-most at the top
-var _layersOpen = false, _layerFold = {}, _lyClick = {};
+var _layersOpen = false, _layerFold = {}, _lyClick = {}, _lyFocus = false;   // _lyFocus: bring the picked row into view on the next draw
 try { _layersOpen = localStorage.getItem('cb_layers') === '1'; } catch (e) {}
 function toggleLayers() {
   _layersOpen = !_layersOpen;
@@ -2976,7 +2976,10 @@ function renderLayers() {
   btn.classList.toggle('on', _layersOpen);
   box.style.display = _layersOpen && layout ? 'block' : 'none';
   if (!_layersOpen || !layout) return;
-  var n = curEls().length, sel = selIdsNow(), gsel = selGroupId();
+  var n = curEls().length, sel = selIdsNow(), gsel = selGroupId(), focus = _lyFocus; _lyFocus = false;
+  if (focus) selUnits().forEach(function(u) {   // open the groups it's inside, so its row shows
+    groupChain(u.g ? (groupById(u.g) || {}).parent : u.el.group).forEach(function(g) { delete _layerFold[g]; });
+  });
   var h = '<div class="ly-head"><b>Layers</b><span>' + (side === 'back' ? 'Back' : 'Front') + ' · ' + n + '</span>' +
           (selUnits().length > 1 ? '<button type="button" class="ly-act" onclick="groupSel()" title="⌘G">Group ' + selUnits().length + '</button>' : '') +
           (gsel ? '<button type="button" class="ly-act" onclick="ungroupSel()" title="⇧⌘G">Ungroup</button>' : '') + '</div>';
@@ -3000,7 +3003,17 @@ function renderLayers() {
   }
   rows(entries(), '', 0);
   h += '</div><p class="ly-tip">Drag to reorder · tick the boxes (or Shift/⌘-click) to select several, then Group</p>';
-  box.innerHTML = h;
+  var keep = box.scrollTop;
+  box.innerHTML = h; box.scrollTop = keep;
+  if (focus) {   // keep the picked row in view (below the sticky heading) as it moves or the pick changes
+    var row = gsel ? box.querySelector('.ly-group[data-g="' + gsel + '"]') : box.querySelector('.ly-row.on');
+    if (row) {
+      var br = box.getBoundingClientRect(), rr = row.getBoundingClientRect(), hd = box.querySelector('.ly-head');
+      var topEdge = hd ? hd.getBoundingClientRect().bottom : br.top, pad = 6;
+      if (rr.top < topEdge + pad) box.scrollTop -= topEdge + pad - rr.top;
+      else if (rr.bottom > br.bottom - pad) box.scrollTop += rr.bottom - (br.bottom - pad);
+    }
+  }
 }
 // Clicks, renaming and drag-to-reorder in the Layers list
 (function() {
